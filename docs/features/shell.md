@@ -90,7 +90,7 @@ line, so the target is a good deal wider than the line looks.
   command bar's toggle does — and the toggle is told, so the next press opens it rather than being the
   press that appears to do nothing.
 
-**A layout is remembered per window and per combination of panels**, in `localStorage`, and only when
+**A layout is remembered per window and per combination of panels**, in the [preferences file](../frontend.md#where-a-preference-is-kept), and only when
 a *reader* moved it: a panel opening or the window being resized is not a new preference. Every
 divider is bounded so a drag cannot leave a panel too small to read what is in it — the cell editor
 stops at its own chrome plus a line of value, the column list at 420 px, and the grid keeps three
@@ -192,7 +192,7 @@ knows a settings dialog by. Sections are added to that rail — never a second d
 **A pick applies as it is made**, not behind an OK: the app behind the dialog is the preview, and a
 dialog that could be dismissed half-set would need a draft of every preference to do it. The footer
 therefore offers **Restore Defaults** and **Done**, and nothing that cancels. Everything is kept in
-`localStorage` under one key, `vibe-db.settings`, by `stores/settings.ts` — the one place a
+the [preferences file](../frontend.md#where-a-preference-is-kept) under one key, `vibe-db.settings`, by `stores/settings.ts` — the one place a
 preference is saved and put in force.
 
 ### The font list is the machine's

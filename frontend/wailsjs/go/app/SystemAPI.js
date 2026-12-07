@@ -18,8 +18,16 @@ export function ListFonts() {
   return window['go']['app']['SystemAPI']['ListFonts']();
 }
 
+export function LoadPreferences() {
+  return window['go']['app']['SystemAPI']['LoadPreferences']();
+}
+
 export function MCPCommand() {
   return window['go']['app']['SystemAPI']['MCPCommand']();
+}
+
+export function SavePreferences(arg1, arg2) {
+  return window['go']['app']['SystemAPI']['SavePreferences'](arg1, arg2);
 }
 
 export function SaveTextFile(arg1, arg2, arg3, arg4) {

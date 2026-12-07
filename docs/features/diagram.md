@@ -126,7 +126,7 @@ wants the room.
 
 ## Where it is kept, and taking it away
 
-The picture is written to `localStorage` under the namespace it belongs to, beside the code that
+The picture is written to the [preferences file](../frontend.md#where-a-preference-is-kept) under the namespace it belongs to, beside the code that
 reads it (`features/diagram/persist.ts`) — the same arrangement a table's column order and a
 connection's database filter have, and for the same reason: it is about **one thing**, it outlives the
 window, and no server would know what to do with it. It is written on a timer rather than on the

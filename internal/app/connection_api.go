@@ -175,6 +175,31 @@ func (a *ConnectionAPI) Connect(profileID, password string) (Session, error) {
 	return a.open(stored, password)
 }
 
+// RememberPassword keeps a password the reader typed into the prompt, after it has connected — so
+// the next start of the app, and every `vibe-db mcp` an agent starts, finds it in the credential
+// store instead of asking again (an agent has nobody to ask). It turns the profile's Save password
+// on, the box the reader would otherwise have had to find in the connection's dialog. A blank one
+// keeps nothing: an empty password is what an unprompted connect already sends.
+func (a *ConnectionAPI) RememberPassword(profileID, password string) (Profile, error) {
+	stored, err := a.profiles.Get(profileID)
+	if err != nil {
+		return Profile{}, wrapError(err)
+	}
+	if stored.Auth.Minted() || password == "" {
+		return a.profileDTO(stored), nil
+	}
+	if !stored.SavePassword {
+		stored.SavePassword = true
+		if err := a.profiles.Save(stored); err != nil {
+			return Profile{}, wrapError(err)
+		}
+	}
+	if err := a.secrets.Set(stored.ID, password); err != nil {
+		return Profile{}, wrapError(err)
+	}
+	return a.profileDTO(stored), nil
+}
+
 // open is Connect after the profile has been read, so an agent's session — which is opened from
 // the profile ForAgent answers with rather than the stored one — is dialled the one way there is.
 func (a *ConnectionAPI) open(stored domain.ConnectionProfile, password string) (Session, error) {

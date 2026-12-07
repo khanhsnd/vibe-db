@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { prefs } from '@/bridge/prefs'
 import { DEFAULT_PAGE_SIZE, DEFAULT_QUERY_ROWS } from '@/bridge/rows'
 import {
   applyDataFont,
@@ -36,10 +37,10 @@ const THEME_KEY = 'vibe-db.theme'
 function stored(): Settings {
   const legacy: Settings = {
     ...DEFAULT_SETTINGS,
-    theme: localStorage.getItem(THEME_KEY) === 'light' ? 'light' : DEFAULT_SETTINGS.theme,
+    theme: prefs.getItem(THEME_KEY) === 'light' ? 'light' : DEFAULT_SETTINGS.theme,
   }
 
-  const raw = localStorage.getItem(SETTINGS_KEY)
+  const raw = prefs.getItem(SETTINGS_KEY)
   if (raw === null) return legacy
 
   try {
@@ -52,7 +53,7 @@ function stored(): Settings {
 
 /** Saves the settings and puts them in force, which is the only way either ever happens. */
 function commit(settings: Settings): Settings {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  prefs.setItem(SETTINGS_KEY, JSON.stringify(settings))
   applyTheme(settings.theme)
   applyDataFont(settings.font)
   return settings

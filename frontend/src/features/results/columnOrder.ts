@@ -1,3 +1,4 @@
+import { prefs } from '@/bridge/prefs'
 import type { Namespace } from '@/bridge/connections'
 
 /**
@@ -62,7 +63,7 @@ const STORE_KEY = 'vibe-db.columns'
 
 /** Every stored order in one entry: a reader has as many of them as they have tables. */
 function stored(): Record<string, string[]> {
-  const raw = localStorage.getItem(STORE_KEY)
+  const raw = prefs.getItem(STORE_KEY)
   if (raw === null) return {}
 
   try {
@@ -77,5 +78,5 @@ export function loadColumnOrder(key: string): string[] {
 }
 
 export function saveColumnOrder(key: string, order: string[]): void {
-  localStorage.setItem(STORE_KEY, JSON.stringify({ ...stored(), [key]: order }))
+  prefs.setItem(STORE_KEY, JSON.stringify({ ...stored(), [key]: order }))
 }

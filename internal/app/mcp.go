@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"strings"
 
+	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/mcp"
 )
 
@@ -35,7 +37,12 @@ func (a *App) ServeMCP(ctx context.Context, in io.Reader, out io.Writer) error {
 	a.Queries.useContext(ctx)
 	defer a.sessions.CloseAll()
 
-	agent := &agent{connections: a.Connections, queries: a.Queries, sessions: map[string]Session{}}
+	agent := &agent{
+		connections: a.Connections,
+		queries:     a.Queries,
+		sessions:    map[string]Session{},
+		dialled:     map[string]domain.ConnectionProfile{},
+	}
 	server := mcp.Server{
 		Name:         "vibe-db",
 		Version:      a.version,
@@ -52,6 +59,9 @@ type agent struct {
 	queries     *QueryAPI
 	// sessions is keyed by profile id.
 	sessions map[string]Session
+	// dialled is the profile each session was opened from, so a connection the reader has edited
+	// since — another host, another user — is dialled again rather than read through the old one.
+	dialled map[string]domain.ConnectionProfile
 }
 
 // agentTarget is where a tool is pointed: a connection by its name, and optionally a namespace in
@@ -87,31 +97,25 @@ func (g *agent) tools() []mcp.Tool {
 			"Lists the databases on a connection's server.",
 			schema(nil, "connection"),
 			func(raw json.RawMessage) (any, error) {
-				id, _, err := g.open(raw)
-				if err != nil {
-					return nil, err
-				}
-				return g.connections.ListDatabases(id)
+				return g.with(raw, func(id string, _ Namespace) (any, error) {
+					return g.connections.ListDatabases(id)
+				})
 			}),
 		agentTool("list_schemas",
 			"Lists the schemas of one database. Empty on an engine whose database is its schema, such as MySQL.",
 			schema(nil, "connection", "database"),
 			func(raw json.RawMessage) (any, error) {
-				id, ns, err := g.open(raw)
-				if err != nil {
-					return nil, err
-				}
-				return g.connections.ListSchemas(id, ns.Database)
+				return g.with(raw, func(id string, ns Namespace) (any, error) {
+					return g.connections.ListSchemas(id, ns.Database)
+				})
 			}),
 		agentTool("list_tables",
 			"Lists the tables of a database (or schema), each with its column names.",
 			schema(nil, "connection", "database", "schema"),
 			func(raw json.RawMessage) (any, error) {
-				id, ns, err := g.open(raw)
-				if err != nil {
-					return nil, err
-				}
-				return g.connections.LoadTableSchemas(id, ns)
+				return g.with(raw, func(id string, ns Namespace) (any, error) {
+					return g.connections.LoadTableSchemas(id, ns)
+				})
 			}),
 		agentTool("describe_table",
 			"Describes one table: its columns with their types, its indexes and its foreign keys.",
@@ -121,11 +125,9 @@ func (g *agent) tools() []mcp.Tool {
 				var args struct {
 					Table string `json:"table"`
 				}
-				id, ns, err := g.open(raw, &args)
-				if err != nil {
-					return nil, err
-				}
-				return g.connections.LoadTableStructure(id, ns, args.Table)
+				return g.with(raw, func(id string, ns Namespace) (any, error) {
+					return g.connections.LoadTableStructure(id, ns, args.Table)
+				}, &args)
 			}),
 		agentTool("query",
 			"Runs a read-only statement in the engine's own language — SQL, a MongoDB shell command "+
@@ -142,11 +144,9 @@ func (g *agent) tools() []mcp.Tool {
 					SQL     string `json:"sql"`
 					MaxRows int    `json:"max_rows"`
 				}
-				id, ns, err := g.open(raw, &args)
-				if err != nil {
-					return nil, err
-				}
-				return g.query(id, ns, args.SQL, args.MaxRows)
+				return g.with(raw, func(id string, ns Namespace) (any, error) {
+					return g.query(id, ns, args.SQL, args.MaxRows)
+				}, &args)
 			}),
 	}
 }
@@ -175,41 +175,126 @@ func (g *agent) listConnections() ([]agentConnection, error) {
 	return out, nil
 }
 
-// open reads a tool's target out of its arguments — and anything else the tool takes into extra —
-// and answers with a session on that connection, dialling it the first time it is named.
-func (g *agent) open(raw json.RawMessage, extra ...any) (string, Namespace, error) {
+// with reads a tool's target out of its arguments — and anything else the tool takes into extra —
+// and runs call on a session on that connection, dialling it the first time it is named.
+//
+// A session is held for as long as the client is, and the server may not hold it as long: a
+// connection dropped while idle, a database restarted, a password the reader changed in the window
+// since. So a call on a session that was **already open** which fails for a reason a fresh dial
+// would cure is run once more on a fresh one — read through the credential store again, which is
+// how a changed password reaches an agent without the agent being restarted.
+func (g *agent) with(
+	raw json.RawMessage,
+	call func(sessionID string, ns Namespace) (any, error),
+	extra ...any,
+) (any, error) {
 	var target agentTarget
 	for _, into := range append([]any{&target}, extra...) {
 		if err := json.Unmarshal(raw, into); err != nil {
-			return "", Namespace{}, fmt.Errorf("the arguments are not what this tool takes: %w", err)
+			return nil, fmt.Errorf("the arguments are not what this tool takes: %w", err)
 		}
 	}
 
+	profile, err := g.profile(target.Connection)
+	if err != nil {
+		return nil, err
+	}
+	ns := Namespace{Database: target.Database, Schema: target.Schema}
+	if ns.Database == "" {
+		ns.Database = profile.Database
+	}
+
+	id, reused, err := g.session(profile)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := call(id, ns)
+	if err == nil || !reused || !redialCures(err) {
+		return answer, err
+	}
+
+	g.forget(profile.ID)
+	id, _, err = g.session(profile)
+	if err != nil {
+		return nil, err
+	}
+	return call(id, ns)
+}
+
+// profile is the connection an agent named, read afresh on every call so a connection the reader
+// has just opened to MCP — or closed to it — is seen without restarting the agent.
+func (g *agent) profile(name string) (domain.ConnectionProfile, error) {
 	profiles, err := g.connections.profiles.List()
 	if err != nil {
-		return "", Namespace{}, wrapError(err)
+		return domain.ConnectionProfile{}, wrapError(err)
 	}
 	for _, p := range profiles {
-		if !p.MCP || !strings.EqualFold(p.Name, strings.TrimSpace(target.Connection)) {
-			continue
+		if p.MCP && strings.EqualFold(p.Name, strings.TrimSpace(name)) {
+			return p, nil
 		}
-
-		ns := Namespace{Database: target.Database, Schema: target.Schema}
-		if ns.Database == "" {
-			ns.Database = p.Database
-		}
-		if open, ok := g.sessions[p.ID]; ok {
-			return open.ID, ns, nil
-		}
-		opened, err := g.connections.open(p.ForAgent(), "")
-		if err != nil {
-			return "", Namespace{}, err
-		}
-		g.sessions[p.ID] = opened
-		return opened.ID, ns, nil
 	}
-	return "", Namespace{}, fmt.Errorf("no connection named %q is open to MCP — "+
-		"list_connections names the ones that are", target.Connection)
+	return domain.ConnectionProfile{}, fmt.Errorf("no connection named %q is open to MCP — "+
+		"list_connections names the ones that are", name)
+}
+
+// session answers with a session on profile, and whether it was one already open. One opened from
+// a profile that has been edited since is closed and dialled again.
+func (g *agent) session(profile domain.ConnectionProfile) (string, bool, error) {
+	if open, ok := g.sessions[profile.ID]; ok {
+		if reflect.DeepEqual(g.dialled[profile.ID], profile) {
+			return open.ID, true, nil
+		}
+		g.forget(profile.ID)
+	}
+
+	opened, err := g.connections.open(profile.ForAgent(), "")
+	if err != nil {
+		return "", false, g.explainDial(profile, err)
+	}
+	g.sessions[profile.ID] = opened
+	g.dialled[profile.ID] = profile
+	return opened.ID, false, nil
+}
+
+func (g *agent) forget(profileID string) {
+	if open, ok := g.sessions[profileID]; ok {
+		_ = g.connections.sessions.Close(open.ID)
+	}
+	delete(g.sessions, profileID)
+	delete(g.dialled, profileID)
+}
+
+// explainDial adds the one thing an agent cannot find out for itself: that a server refused an
+// empty password because none was ever saved. An agent has nobody to prompt, so a password typed
+// into the window's prompt and not kept is a password `vibe-db mcp` has never seen.
+func (g *agent) explainDial(profile domain.ConnectionProfile, err error) error {
+	var wire wireError
+	if !errors.As(err, &wire) || wire.Code != CodeBadCredentials {
+		return err
+	}
+	if profile.Auth.Minted() || g.connections.hasSecret(profile, profile.ID) {
+		return err
+	}
+	wire.Detail = strings.TrimSpace(wire.Detail + " No password is saved for this connection, and an " +
+		"AI agent can only use a saved one: in Vibe DB, connect to it and tick \"Save password\" " +
+		"(or edit the connection and tick it there).")
+	return wire
+}
+
+// redialCures is whether a failure on a session that was already open is one a fresh session
+// could answer differently: the connection went, or the server stopped accepting what it was
+// opened with.
+func redialCures(err error) bool {
+	var wire wireError
+	if !errors.As(err, &wire) {
+		return false
+	}
+	switch wire.Code {
+	case CodeConnectionLost, CodeSessionNotFound, CodeBadCredentials, CodeHostUnreachable,
+		CodeTunnelFailed, CodeProxyFailed:
+		return true
+	}
+	return false
 }
 
 func (g *agent) query(sessionID string, ns Namespace, sql string, maxRows int) (agentResult, error) {

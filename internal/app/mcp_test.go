@@ -116,3 +116,69 @@ func TestAnAgentCannotWriteOnAConnectionSavedReadWrite(t *testing.T) {
 		t.Fatalf("want the delete refused as read-only, got %s", text)
 	}
 }
+
+func newTestAgent(app *App) *agent {
+	return &agent{
+		connections: app.Connections,
+		queries:     app.Queries,
+		sessions:    map[string]Session{},
+		dialled:     map[string]domain.ConnectionProfile{},
+	}
+}
+
+// A session the agent was holding that has gone away underneath it — a server restarted, a
+// connection dropped while idle — is dialled again rather than answered with as an error forever.
+func TestAgentRedialsASessionThatWentAway(t *testing.T) {
+	app := agentApp(t)
+	g := newTestAgent(app)
+	raw := json.RawMessage(`{"connection":"Shop"}`)
+	list := func(id string, _ Namespace) (any, error) { return g.connections.ListDatabases(id) }
+
+	if _, err := g.with(raw, list); err != nil {
+		t.Fatal(err)
+	}
+	first := g.sessions["a"].ID
+
+	app.sessions.CloseAll()
+
+	if _, err := g.with(raw, list); err != nil {
+		t.Fatalf("a closed session should have been dialled again: %v", err)
+	}
+	if g.sessions["a"].ID == first {
+		t.Error("the agent kept answering through the session that had gone")
+	}
+}
+
+// A connection the reader edits while an agent holds a session on it is dialled again, so the
+// agent does not go on reading through the host, the user or the password it was first opened
+// with.
+func TestAgentRedialsAConnectionEditedSince(t *testing.T) {
+	app := agentApp(t)
+	g := newTestAgent(app)
+	raw := json.RawMessage(`{"connection":"Shop"}`)
+	list := func(id string, _ Namespace) (any, error) { return g.connections.ListDatabases(id) }
+
+	if _, err := g.with(raw, list); err != nil {
+		t.Fatal(err)
+	}
+	first := g.sessions["a"].ID
+
+	edited, err := app.Connections.profiles.Get("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited.Colour = "red"
+	if err := app.Connections.profiles.Save(edited); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := g.with(raw, list); err != nil {
+		t.Fatal(err)
+	}
+	if g.sessions["a"].ID == first {
+		t.Error("an edited connection was read through the session opened before the edit")
+	}
+	if _, err := app.sessions.Get(first); err == nil {
+		t.Error("the session opened before the edit was left open")
+	}
+}

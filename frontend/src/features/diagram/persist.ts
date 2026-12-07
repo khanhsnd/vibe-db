@@ -1,3 +1,4 @@
+import { prefs } from '@/bridge/prefs'
 import type { Namespace } from '@/bridge/connections'
 
 import {
@@ -28,7 +29,7 @@ export const diagramKey = (profileId: string, namespace: Namespace) =>
   `${profileId}:${namespace.database}.${namespace.schema}`
 
 function stored(): Record<string, unknown> {
-  const raw = localStorage.getItem(STORE_KEY)
+  const raw = prefs.getItem(STORE_KEY)
   if (raw === null) return {}
 
   try {
@@ -136,7 +137,7 @@ function flush(): void {
   const held = stored()
   for (const [key, diagram] of latest) held[key] = diagram
   latest.clear()
-  localStorage.setItem(STORE_KEY, JSON.stringify(held))
+  prefs.setItem(STORE_KEY, JSON.stringify(held))
 }
 
 window.addEventListener('beforeunload', () => {

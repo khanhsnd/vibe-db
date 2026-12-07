@@ -869,8 +869,8 @@ export function App() {
         onOpenChange={(open) => {
           if (!open) setPromptFor(null)
         }}
-        onSubmit={(password) => {
-          if (promptFor) void connect(promptFor.id, password).catch(() => {})
+        onSubmit={(password, remember) => {
+          if (promptFor) void connect(promptFor.id, password, remember).catch(() => {})
           setPromptFor(null)
         }}
       />

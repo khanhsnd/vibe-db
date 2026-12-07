@@ -81,6 +81,12 @@ which is a reader changing a setting that was never wrong. Nothing is remembered
 again the next time it is opened, and what is shown is only ever what was just typed — a saved
 password never comes back out of the credential store to be looked at.
 
+**The prompt keeps what it was given, unless told not to.** It carries the same `Save password` box
+the dialog has, ticked: once the server has *accepted* the password — a mistyped one is never kept —
+`RememberPassword` writes it to the credential store and turns the profile's own `Save password` on.
+Before, a password typed there lasted one connect, so a profile saved without one asked again at every
+start, and an [AI agent](mcp.md#which-connections-an-agent-sees), which has nobody to ask, never had one at all.
+
 ### Security
 
 - **Authentication** is a password, **AWS IAM** or **Google Cloud IAM**. The two cloud methods have

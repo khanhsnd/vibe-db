@@ -85,7 +85,11 @@ interface ConnectionsState {
   /** Marks a connection with a colour, or clears it. Nothing else about the profile changes. */
   setColour: (profileId: string, colour: string) => Promise<void>
   deleteProfile: (profileId: string) => Promise<void>
-  connect: (profileId: string, password: string) => Promise<void>
+  /**
+   * Dials a stored profile. `remember` keeps a password typed into the prompt once it has
+   * connected, so the next start — and an AI agent, which has nobody to prompt — finds it.
+   */
+  connect: (profileId: string, password: string, remember?: boolean) => Promise<void>
   disconnect: (profileId: string) => Promise<void>
   selectNamespace: (profileId: string, ns: Namespace) => void
   /**
@@ -220,7 +224,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
     await get().loadProfiles()
   },
 
-  connect: async (profileId, password) => {
+  connect: async (profileId, password, remember = false) => {
     set((s) => ({
       statuses: { ...s.statuses, [profileId]: 'connecting' },
       error: null,
@@ -228,6 +232,16 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
 
     try {
       const session = await connections.connect(profileId, password)
+      // Kept only once the server has taken it: a mistyped password is not one worth saving.
+      if (remember && password !== '') {
+        try {
+          const kept = await connections.rememberPassword(profileId, password)
+          set((s) => ({ profiles: s.profiles.map((p) => (p.id === profileId ? kept : p)) }))
+        } catch {
+          // The connection is open either way; failing to keep the password costs only a prompt
+          // next time, which is no reason to fail a connect that worked.
+        }
+      }
       const names = await connections.listDatabases(session.id)
 
       set((s) => ({

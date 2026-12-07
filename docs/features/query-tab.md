@@ -48,7 +48,7 @@ it to be thrown away.
 - **No other kind of tab is restored.** Every one of them names something on a server — a table, a
   definition, a comparison, a list — and holds no text of its own, so it is opened again from the
   tree in one press.
-- It is kept in `localStorage` under `vibe-db.queryTabs` by `stores/savedQueries.ts`, on its own
+- It is kept in the [preferences file](../frontend.md#where-a-preference-is-kept) under `vibe-db.queryTabs` by `stores/savedQueries.ts`, on its own
   clock rather than on the keystroke's, so a burst of typing costs one write rather than one per key.
 
 ## What Explain shows

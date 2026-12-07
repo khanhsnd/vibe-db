@@ -21,10 +21,12 @@ query history — `internal/snippet/jsonfile`, over the same `jsonstore.File` th
 read whole, written whole, and put in place by a rename. A crash mid-write leaves the library that was
 there rather than half of a new one.
 
-That is the difference between it and a [restored query tab](query-tab.md#the-tabs-are-still-there-next-time),
-which is `localStorage`'s. A query tab is *this window's* unfinished work; a library is something
-built up over months, and a reader is entitled to back it up, copy it to another machine, read it,
-and diff it. Every field in the file is a string, so all four of those work in any text editor.
+A [restored query tab](query-tab.md#the-tabs-are-still-there-next-time) is kept on disk too, but as
+one value among everything the window remembers, in the
+[preferences file](../frontend.md#where-a-preference-is-kept). A query tab is *this window's* unfinished
+work; a library is something built up over months, and a reader is entitled to back it up, copy it to
+another machine, read it, and diff it on its own. Every field in the file is a string, so all four of
+those work in any text editor.
 
 - **A snippet is identified by its name, folded.** Saving under a name the library already holds
   replaces that entry rather than standing a second beside it, which is what makes editing one and

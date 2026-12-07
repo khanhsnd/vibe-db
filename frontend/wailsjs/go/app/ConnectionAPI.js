@@ -342,6 +342,10 @@ export function RefreshMaterializedView(arg1, arg2, arg3) {
   return window['go']['app']['ConnectionAPI']['RefreshMaterializedView'](arg1, arg2, arg3);
 }
 
+export function RememberPassword(arg1, arg2) {
+  return window['go']['app']['ConnectionAPI']['RememberPassword'](arg1, arg2);
+}
+
 export function RenameBackup(arg1, arg2, arg3, arg4) {
   return window['go']['app']['ConnectionAPI']['RenameBackup'](arg1, arg2, arg3, arg4);
 }

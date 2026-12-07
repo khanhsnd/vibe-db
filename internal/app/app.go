@@ -19,6 +19,7 @@ import (
 	historyfile "github.com/khanhsnd/vibe-db/internal/history/jsonfile"
 	"github.com/khanhsnd/vibe-db/internal/objectstore"
 	"github.com/khanhsnd/vibe-db/internal/objectstore/s3"
+	"github.com/khanhsnd/vibe-db/internal/prefs"
 	profilefile "github.com/khanhsnd/vibe-db/internal/profile/jsonfile"
 	"github.com/khanhsnd/vibe-db/internal/schedule"
 	"github.com/khanhsnd/vibe-db/internal/secret/keyring"
@@ -78,6 +79,11 @@ func New(version ...string) (*App, error) {
 		return nil, fmt.Errorf("resolve config path: %w", err)
 	}
 
+	prefsPath, err := prefs.DefaultPath()
+	if err != nil {
+		return nil, fmt.Errorf("resolve config path: %w", err)
+	}
+
 	sessions := session.NewManager(engines())
 	stores := session.NewStoreManager(openStore)
 	currentVersion := "dev"
@@ -101,7 +107,7 @@ func New(version ...string) (*App, error) {
 			history.NewLog(),
 		),
 		Stores:   NewStoreAPI(profilefile.NewStores(storePath), keyring.New(), stores),
-		System:   NewSystemAPI(),
+		System:   NewSystemAPI(prefs.New(prefsPath)),
 		Updates:  NewUpdateAPI(currentVersion),
 		sessions: sessions,
 		version:  currentVersion,

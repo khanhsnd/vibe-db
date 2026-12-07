@@ -44,9 +44,10 @@ adds only a Start-menu entry, an uninstaller and an elevation prompt. Unzipped a
 is, without administrator rights. It still needs the WebView2 runtime, which Windows 11 and an
 up-to-date Windows 10 already have; where it is missing, the installer is the build that fetches it.
 
-Portable means *no installation*, not *no trace*: profiles, history and snippets live in the user's
-configuration directory and secrets in Windows Credential Manager, exactly as for an installed copy, so
-the two share them. Settings → Updates in a portable copy still offers the installer; a reader who
+Portable means *no installation*, not *no trace*: profiles, history, snippets and the window's own
+[preferences](../frontend.md#where-a-preference-is-kept) live in the user's configuration directory
+(`%APPDATA%\vibe-db`) and secrets in Windows Credential Manager, exactly as for an installed copy, so
+the two share them — and a portable copy renamed or moved to another folder still finds them all. Settings → Updates in a portable copy still offers the installer; a reader who
 wants to stay portable downloads the next ZIP and replaces the exe instead.
 
 ## What Settings → Updates checks

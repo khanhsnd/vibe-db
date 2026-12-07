@@ -172,6 +172,8 @@ export function PreviewTableChanges(arg1:string,arg2:app.Namespace,arg3:string,a
 
 export function RefreshMaterializedView(arg1:string,arg2:app.Namespace,arg3:string):Promise<void>;
 
+export function RememberPassword(arg1:string,arg2:string):Promise<app.Profile>;
+
 export function RenameBackup(arg1:string,arg2:app.Namespace,arg3:string,arg4:string):Promise<void>;
 
 export function RenameColumn(arg1:string,arg2:app.Namespace,arg3:string,arg4:string,arg5:string):Promise<void>;

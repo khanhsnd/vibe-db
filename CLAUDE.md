@@ -18,7 +18,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 
 1. **The dependency rule is one-way:**
    `internal/app` →
-   `session / profile / secret / history / snippet / transfer / compare / backup / dbtool / schedule` →
+   `session / profile / secret / prefs / history / snippet / transfer / compare / backup / dbtool / schedule` →
    `internal/driver` → `internal/domain`.
    Business rules live in `domain`, not in the API layer. `internal/app` speaks `dto.go` wire types,
    never domain types. `frontend/src/bridge` is the only frontend directory allowed to import

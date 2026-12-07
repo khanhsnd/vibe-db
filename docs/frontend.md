@@ -104,7 +104,7 @@
   it; a row number, a type line, a toolbar box and the status bar stay `font-mono` at their own size,
   because they are chrome about the data rather than the data.
 - **A preference lives in `stores/settings.ts`, transient UI state in `stores/ui.ts`.** The settings
-  store is the only place a preference is saved (one `localStorage` key) and put in force, through
+  store is the only place a preference is saved (one key of the [preferences file](../frontend.md#where-a-preference-is-kept)) and put in force, through
   `applyTheme` / `applyDataFont` in `shared/theme/appearance.ts` — a module with no store import of
   its own, so nothing has to reason about which of the two loads first. A component reads
   `s.settings.<field>`; `useTheme` is a thin hook over the same store. What a *new* tab starts with is
@@ -236,6 +236,25 @@
   shared `CONTROL_BASE`, because `cn` only joins class names — two height utilities on one element
   would be settled by the stylesheet's order rather than by that file's. `Field` takes an `inline`
   prop for a settings form, which puts the label beside the control rather than over it.
+
+## Where a preference is kept
+
+Everything the window remembers between starts — Settings, a pane's size, the restored query tabs, a
+diagram's arrangement, a column order, a database filter — is kept in **`preferences.json`** in the
+app's configuration folder, beside `connections.json`, by `internal/prefs`. It is read **once**, by
+`loadPrefs` in `bridge/prefs.ts`, before `main.tsx` imports the app, because the stores read their
+preferences as their modules load; after that `prefs` answers from memory as synchronously as
+`localStorage` did and is a `Storage`, so a reader of one is a reader of the other. Writes are batched
+and handed over a moment later — a divider being dragged would otherwise be a file write per pixel —
+and the last batch goes as the window closes.
+
+It used to be the WebView's `localStorage`, which was wrong three ways: it is capped at a few
+megabytes, it lives in a folder the WebView names after the **executable** — so a portable copy
+unzipped under another name started from nothing — and nobody can find it to back it up. The file is
+plain JSON, written whole and renamed into place, readable by this account alone (`0600`) and locked
+across processes. The first start on an empty file carries whatever `localStorage` held over, so an
+upgrade loses nothing; outside the desktop shell, where no backend keeps the file, `prefs` falls back
+to `localStorage`. **No secret is ever a preference** — a password is the credential store's.
 
 ## Zustand selectors
 

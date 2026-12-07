@@ -1,17 +1,25 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { App } from '@/app/App'
-import { installRefreshKeys } from '@/features/results/refreshKeys'
+import { loadPrefs } from '@/bridge/prefs'
 import '@/index.css'
 
 const container = document.getElementById('root')
 if (!container) throw new Error('#root missing from index.html')
 
-installRefreshKeys()
+// The stores read their preferences as their modules load, so the app is imported only once the
+// preferences file has been read — see bridge/prefs.ts.
+void loadPrefs().then(async () => {
+  const [{ App }, { installRefreshKeys }] = await Promise.all([
+    import('@/app/App'),
+    import('@/features/results/refreshKeys'),
+  ])
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+  installRefreshKeys()
+
+  createRoot(container).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})

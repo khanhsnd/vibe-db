@@ -1,3 +1,4 @@
+import { prefs } from '@/bridge/prefs'
 import { NO_NAMESPACE, type Namespace } from '@/bridge/connections'
 
 import type { QueryTab } from './tabs'
@@ -36,7 +37,7 @@ export interface SavedQueries {
 const NOTHING_SAVED: SavedQueries = { tabs: [], active: -1 }
 
 export function loadQueryTabs(): SavedQueries {
-  const raw = localStorage.getItem(STORE_KEY)
+  const raw = prefs.getItem(STORE_KEY)
   if (raw === null) return NOTHING_SAVED
 
   try {
@@ -98,7 +99,7 @@ export function saveQueryTabs(saved: SavedQueries): void {
 
 function flush(): void {
   pending = undefined
-  localStorage.setItem(STORE_KEY, JSON.stringify(latest))
+  prefs.setItem(STORE_KEY, JSON.stringify(latest))
 }
 
 // The window closing is the one moment that clock cannot be waited out.

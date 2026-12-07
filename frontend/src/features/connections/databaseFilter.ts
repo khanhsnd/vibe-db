@@ -1,3 +1,5 @@
+import { prefs } from '@/bridge/prefs'
+
 /**
  * Which of a connection's databases the tree draws.
  *
@@ -18,7 +20,7 @@ const STORE_KEY = 'vibe-db.databaseFilters'
 
 /** Every stored pattern in one entry, keyed by connection, as a reader has one per server. */
 export function loadDatabaseFilters(): Record<string, string> {
-  const raw = localStorage.getItem(STORE_KEY)
+  const raw = prefs.getItem(STORE_KEY)
   if (raw === null) return {}
 
   try {
@@ -38,7 +40,7 @@ export function loadDatabaseFilters(): Record<string, string> {
 }
 
 export function saveDatabaseFilters(filters: Record<string, string>): void {
-  localStorage.setItem(STORE_KEY, JSON.stringify(filters))
+  prefs.setItem(STORE_KEY, JSON.stringify(filters))
 }
 
 /**

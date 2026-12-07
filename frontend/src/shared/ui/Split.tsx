@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from 'react-resizable-panels'
 
+import { prefs } from '@/bridge/prefs'
 import { cn } from '@/lib/cn'
 
 export { usePanelRef }
@@ -20,7 +21,7 @@ export function Split({ id, orientation, panelIds, className, children }: SplitP
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id,
     panelIds,
-    storage: localStorage,
+    storage: prefs,
     onlySaveAfterUserInteractions: true,
   })
 

@@ -32,8 +32,10 @@ connection an agent can see is one a prompt can name, and a prompt is not always
 
 What an agent is told about one is its **name, engine, environment and target** (`database@host:port`)
 — never a password, which it never needs: the session is dialled with whatever the credential store
-holds, exactly as a [scheduled job](automation.md) dials one. A profile that asks for its password every
-time is dialled with none and fails the way the server says it does.
+holds, exactly as a [scheduled job](automation.md) dials one. A profile with no saved password is dialled
+with none and fails the way the server says it does — and since an agent cannot know why, a refusal
+of that kind (`BAD_CREDENTIALS` with nothing in the store) says so in its detail: connect once in the
+window and keep the password, which the [prompt does by default](connections.md#filling-a-connection-in).
 
 ## Always read-only
 
@@ -83,6 +85,14 @@ stdout, and `initialize`, `ping`, `tools/list` and `tools/call`. No SDK is taken
 `internal/app/mcp.go` hands it the tools, and `main.go` runs it in place of the window when the first
 argument is `mcp`. A session is opened the first time a connection is named and kept until the client
 hangs up, so a question asked in five calls dials the server once.
+
+A client is often kept running for days, and a server does not hold a session that long: a connection
+dropped while idle, a database restarted, a password the reader changed in the window since. So a
+held session is **dialled again** — once, and the call run again on the new one — when a call on it
+fails with `CONNECTION_LOST`, `SESSION_NOT_FOUND`, `BAD_CREDENTIALS`, `HOST_UNREACHABLE`,
+`TUNNEL_FAILED` or `PROXY_FAILED`, reading the credential store afresh; and a connection whose profile
+has been **edited** since it was dialled is closed and dialled from the new one before it is used. A
+call on a session that was opened just now is never retried, a fresh dial being what a retry would be.
 
 Not there yet: an agent cannot write, even where the reader would allow it; nothing marks a statement
 in the history as the agent's rather than the reader's; and on Windows the program is built as a

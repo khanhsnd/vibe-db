@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/khanhsnd/vibe-db/internal/fonts"
+	"github.com/khanhsnd/vibe-db/internal/prefs"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -11,12 +12,31 @@ import (
 // Settings picks from, and a path out of the host's own file picker. It holds no state and needs no
 // session — which is exactly why the picker lives here, since the boxes that use it are filled in
 // before there is a connection to fill them for.
+//
+// The one thing it keeps is the window's own preferences file, for the same reason: it is about
+// this machine and this reader, and needs no session — see internal/prefs.
 type SystemAPI struct {
 	apiContext
+	prefs *prefs.File
 }
 
-func NewSystemAPI() *SystemAPI {
-	return &SystemAPI{apiContext: newAPIContext()}
+func NewSystemAPI(preferences *prefs.File) *SystemAPI {
+	return &SystemAPI{apiContext: newAPIContext(), prefs: preferences}
+}
+
+// LoadPreferences answers everything the window has kept, read once before it first draws.
+func (s *SystemAPI) LoadPreferences() (map[string]string, error) {
+	values, err := s.prefs.All()
+	if err != nil {
+		return nil, wrapError(err)
+	}
+	return values, nil
+}
+
+// SavePreferences writes what the window changed since it last wrote, and removes what it
+// cleared, in one write.
+func (s *SystemAPI) SavePreferences(values map[string]string, remove []string) error {
+	return wrapError(s.prefs.Set(values, remove))
 }
 
 // ListFonts answers the font families installed on this machine, sorted. It returns no error on

@@ -1011,6 +1011,9 @@ export const connections = {
   deleteProfile: (id: string) => call(() => api.DeleteProfile(id)),
   testConnection: (input: ProfileInput) => call(() => api.TestConnection(wire(input))),
   connect: (profileId: string, password: string) => call(() => api.Connect(profileId, password)),
+  /** Keeps a password typed into the prompt, once it has connected — see ConnectionAPI.RememberPassword. */
+  rememberPassword: (profileId: string, password: string): Promise<Profile> =>
+    call(() => api.RememberPassword(profileId, password)) as unknown as Promise<Profile>,
   disconnect: (sessionId: string) => call(() => api.Disconnect(sessionId)),
   listDatabases: (sessionId: string) => call(() => api.ListDatabases(sessionId)),
   listSchemas: (sessionId: string, database: string) =>

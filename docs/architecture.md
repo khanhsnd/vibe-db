@@ -3,7 +3,7 @@
 Ports and adapters, with a strictly one-way dependency rule:
 
 ```
-internal/app  ->  session / profile / secret / history / snippet / transfer / compare / backup  ->  internal/driver | internal/objectstore  ->  internal/domain
+internal/app  ->  session / profile / secret / prefs / history / snippet / transfer / compare / backup  ->  internal/driver | internal/objectstore  ->  internal/domain
 ```
 
 **Two ports sit at that third level, not one.** `internal/driver` is a database and

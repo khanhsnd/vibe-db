@@ -141,7 +141,7 @@ the sidebar covering the very rows the reader is aiming at.
   no mode to be in. Nothing typed here goes near a server: what it matches is names this app has
   already listed.
 - **It is kept, and it outlives the app.** A reader names the part of a big server they work on once.
-  The patterns live in one `localStorage` entry keyed by connection (`databaseFilter.ts`), beside the
+  The patterns live in one entry of the [preferences file](../frontend.md#where-a-preference-is-kept) keyed by connection (`databaseFilter.ts`), beside the
   [column orders](../grid.md) and for the same reason: it is a fact about how somebody reads rather
   than about the connection, so it is not in `connections.json` and no server hears about it.
 - **It narrows the tree and nothing else.** The list the store holds is still the server's whole one,

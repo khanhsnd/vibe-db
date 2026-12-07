@@ -3,25 +3,30 @@ import { KeyRound, Plug } from 'lucide-react'
 
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
-import { Field, PasswordInput } from '@/shared/ui/Field'
+import { Checkbox, Field, PasswordInput } from '@/shared/ui/Field'
 
 interface PasswordPromptProps {
   open: boolean
   target: string
   onOpenChange: (open: boolean) => void
-  onSubmit: (password: string) => void
+  /** `remember` is the Save password box, ticked unless the reader unticks it. */
+  onSubmit: (password: string, remember: boolean) => void
 }
 
 export function PasswordPrompt({ open, target, onOpenChange, onSubmit }: PasswordPromptProps) {
   const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(true)
 
   useEffect(() => {
-    if (open) setPassword('')
+    if (open) {
+      setPassword('')
+      setRemember(true)
+    }
   }, [open])
 
   const submit = () => {
     onOpenChange(false)
-    onSubmit(password)
+    onSubmit(password, remember)
   }
 
   return (
@@ -56,6 +61,11 @@ export function PasswordPrompt({ open, target, onOpenChange, onSubmit }: Passwor
           />
         )}
       </Field>
+      <Checkbox
+        label="Save password in Windows Credential Manager"
+        checked={remember}
+        onChange={(e) => setRemember(e.target.checked)}
+      />
     </Dialog>
   )
 }
