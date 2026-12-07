@@ -53,7 +53,7 @@ func TestCallProcedureIsSpelledTheWayEachEngineRunsOne(t *testing.T) {
 		{"Postgres", Postgres, driver.Namespace{Database: "shop", Schema: "public"},
 			`CALL "public"."sweep"('30')`},
 		{"SQLServer", SQLServer, driver.Namespace{Database: "shop", Schema: "dbo"},
-			"EXEC [shop].[dbo].[sweep] '30'"},
+			"EXEC [shop].[dbo].[sweep] N'30'"},
 		{"Oracle", Oracle, driver.Namespace{Database: "SHOP"},
 			`BEGIN "SHOP"."sweep"('30'); END;`},
 	}
@@ -83,7 +83,7 @@ func TestCallFunctionIsRead(t *testing.T) {
 		{"Postgres", Postgres, driver.Namespace{Database: "shop", Schema: "public"},
 			`SELECT * FROM "public"."tax"('10.50')`},
 		{"SQLServer", SQLServer, driver.Namespace{Database: "shop", Schema: "dbo"},
-			"SELECT [shop].[dbo].[tax]('10.50')"},
+			"SELECT [shop].[dbo].[tax](N'10.50')"},
 		{"Oracle", Oracle, driver.Namespace{Database: "SHOP"},
 			`SELECT "SHOP"."tax"('10.50') FROM dual`},
 	}
@@ -154,7 +154,7 @@ func TestCallInBatchIsOneStatement(t *testing.T) {
 
 	got := SQLServer.Call(driver.Namespace{Database: "shop", Schema: "dbo"}, call).Statements
 	want := "DECLARE @vibe_arg_2 decimal(10,2);\n" +
-		"EXEC [shop].[dbo].[total] '2026', @vibe_arg_2 OUTPUT;\n" +
+		"EXEC [shop].[dbo].[total] N'2026', @vibe_arg_2 OUTPUT;\n" +
 		"SELECT @vibe_arg_2 AS [amount]"
 
 	if len(got) != 1 || got[0] != want {
@@ -172,7 +172,7 @@ func TestCallInBatchSetsAnInOutParameterFirst(t *testing.T) {
 
 	got := SQLServer.Call(driver.Namespace{Database: "shop", Schema: "dbo"}, call).Statements
 	want := "DECLARE @vibe_arg_1 int;\n" +
-		"SET @vibe_arg_1 = '1';\n" +
+		"SET @vibe_arg_1 = N'1';\n" +
 		"EXEC [shop].[dbo].[bump] @vibe_arg_1 OUTPUT;\n" +
 		"SELECT @vibe_arg_1 AS [n]"
 

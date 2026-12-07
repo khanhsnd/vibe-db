@@ -68,7 +68,7 @@ func TestAnEmptyNamespaceNamesTheTableAlone(t *testing.T) {
 	}{
 		{MySQL, "INSERT INTO `users` (`id`, `name`) VALUES ('1', 'Ada')"},
 		{Postgres, `INSERT INTO "users" ("id", "name") VALUES ('1', 'Ada')`},
-		{SQLServer, "INSERT INTO [users] ([id], [name]) VALUES ('1', 'Ada')"},
+		{SQLServer, "INSERT INTO [users] ([id], [name]) VALUES (N'1', N'Ada')"},
 	} {
 		got := ddl(one.dialect).RowStatements(driver.Namespace{}, "users", write)
 		if got[0] != one.want {

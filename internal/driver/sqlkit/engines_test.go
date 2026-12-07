@@ -101,9 +101,9 @@ func TestUpsertOnAnEngineWithNoMergeClause(t *testing.T) {
 	}
 
 	want := []string{
-		"UPDATE [shop].[dbo].[users] SET [email] = 'a@b.c' WHERE [id] = '7'",
-		"INSERT INTO [shop].[dbo].[users] ([id], [email]) SELECT '7', 'a@b.c'" +
-			" WHERE NOT EXISTS (SELECT 1 FROM [shop].[dbo].[users] WHERE [id] = '7')",
+		"UPDATE [shop].[dbo].[users] SET [email] = N'a@b.c' WHERE [id] = N'7'",
+		"INSERT INTO [shop].[dbo].[users] ([id], [email]) SELECT N'7', N'a@b.c'" +
+			" WHERE NOT EXISTS (SELECT 1 FROM [shop].[dbo].[users] WHERE [id] = N'7')",
 	}
 	assertStatements(t, "SQLServer", DDL{Dialect: SQLServer}.RowStatements(ns, "users", write), want)
 
@@ -172,7 +172,7 @@ func TestMatchAnySpellsTheSameRuleEachEnginesWay(t *testing.T) {
 		{
 			"SQL Server names a collation that tells case apart",
 			SQLServer, contains,
-			"CAST([email] AS NVARCHAR(MAX)) COLLATE Latin1_General_BIN2 LIKE '%ann%'",
+			"CAST([email] AS NVARCHAR(MAX)) COLLATE Latin1_General_BIN2 LIKE N'%ann%'",
 		},
 		{
 			"Oracle's LIKE is sensitive as it stands",

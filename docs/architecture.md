@@ -238,7 +238,9 @@ vary: an adapter embeds it, hands it one `Run(ctx, database, statement)`, and wr
 statements above plus its catalogue reads. `Run` is also where the adapter's pool choice and its
 error map live, so nothing in `sqlkit` has to know about either. DDL takes no arguments to bind — a
 type, a default, an access method and a referential action reach the statement verbatim, and only
-identifiers are quoted and only free text (`Dialect.QuoteString`) is written as a literal.
+identifiers are quoted and only free text (`Dialect.QuoteString`) is written as a literal. On SQL
+Server that literal is `N'…'` (`NationalStrings`): a plain `'…'` is in the database's code page, and
+on a collation that is not UTF-8 every character outside it would reach the server as `?`.
 
 **A statement the UI shows is asked for rather than spelled twice.** The New Database dialog's SQL
 Preview calls `CreateDatabaseSQL`, which is exactly the list `CreateDatabase` runs, so what is shown

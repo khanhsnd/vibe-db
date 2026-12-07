@@ -74,6 +74,10 @@ type Dialect struct {
 	// EmptyStringIsNull says `''` *is* NULL — Oracle's — so a comparison against it is never true
 	// and an empty value is asked after with IS NULL.
 	EmptyStringIsNull bool
+	// NationalStrings says a string literal is written `N'…'`, SQL Server's. A plain `'…'` there is
+	// in the database's code page, so on a collation that is not UTF-8 every character outside it
+	// becomes `?` — in a filter's value, in an imported row, in a new name, in a password.
+	NationalStrings bool
 	// LikeInColumnList says a table copied from another declares the copy inside its column
 	// list — `CREATE TABLE new (LIKE old INCLUDING ALL)` — rather than as a clause after the
 	// name, and has to be asked for the defaults and indexes the other engine's LIKE takes
@@ -631,6 +635,7 @@ var (
 	// the whole server. A default there is a constraint rather than a fact of the column, so an
 	// altered column is two statements — see AlterColumn.
 	SQLServer = Dialect{
+		NationalStrings:        true,
 		IdentQuote:             '[',
 		IdentClose:             ']',
 		NamespaceIsSchema:      true,
@@ -834,7 +839,11 @@ func (d Dialect) QuoteString(value string) string {
 	if d.BackslashEscapes {
 		escaped = strings.ReplaceAll(escaped, `\`, `\\`)
 	}
-	return "'" + strings.ReplaceAll(escaped, "'", "''") + "'"
+	quoted := "'" + strings.ReplaceAll(escaped, "'", "''") + "'"
+	if d.NationalStrings {
+		return "N" + quoted
+	}
+	return quoted
 }
 
 func (d Dialect) QuoteAll(names []string) []string {
