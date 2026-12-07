@@ -23,6 +23,10 @@ type fakeProxy struct {
 	listener net.Listener
 	status   string
 	asked    chan *http.Request
+	// greeting is what the far side says before it is asked anything — a MySQL handshake, an SSH
+	// banner — written in the same packet as the proxy's own answer, which is how it arrives on a
+	// fast link.
+	greeting string
 }
 
 func startFakeProxy(t *testing.T, status string) *fakeProxy {
@@ -60,7 +64,7 @@ func (p *fakeProxy) answer(conn net.Conn) {
 	}
 	p.asked <- request
 
-	if _, err := io.WriteString(conn, "HTTP/1.1 "+p.status+"\r\n\r\n"); err != nil {
+	if _, err := io.WriteString(conn, "HTTP/1.1 "+p.status+"\r\n\r\n"+p.greeting); err != nil {
 		conn.Close()
 		return
 	}
@@ -218,5 +222,33 @@ func TestOpenReadsASOCKSAddress(t *testing.T) {
 	}
 	if proxy.socks == nil {
 		t.Error("a SOCKS5 proxy was opened with no dialler")
+	}
+}
+
+// TestHTTPProxyKeepsWhatTheFarSideSaidFirst is MySQL and SSH, both of which speak before they are
+// spoken to. Their first bytes can arrive in the same read as the proxy's answer, and they belong to
+// the connection — refusing them made a proxied MySQL connection fail some of the time.
+func TestHTTPProxyKeepsWhatTheFarSideSaidFirst(t *testing.T) {
+	fake := startFakeProxy(t, "200 Connection Established")
+	fake.greeting = "SSH-2.0-OpenSSH_9.6\r\n"
+
+	proxy, err := Open(fake.options(""), Secrets{})
+	if err != nil {
+		t.Fatalf("Open() = %v", err)
+	}
+
+	conn, err := proxy.Dial(context.Background(), "tcp", "bastion.internal:22")
+	if err != nil {
+		t.Fatalf("Dial() = %v", err)
+	}
+	defer conn.Close()
+	<-fake.asked
+
+	banner, err := bufio.NewReader(conn).ReadString('\n')
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if banner != fake.greeting {
+		t.Errorf("first bytes = %q, want the far side's %q", banner, fake.greeting)
 	}
 }

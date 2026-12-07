@@ -125,6 +125,9 @@ reason a proxy in front of a private network is worth having.
 - **Two protocols, and no third.** `SOCKS5` and `HTTP CONNECT` both take an address and hand back a
   connection to it. SOCKS4 is deliberately absent: it cannot carry a *name*, so every host would be
   resolved on this machine, which is the one thing the proxy was put there to avoid.
+- **What the far side says first is kept.** MySQL and an SSH bastion both speak before they are
+  spoken to, and on a fast link that greeting arrives in the same read as the proxy's `200`; it is
+  handed on ahead of the socket rather than taken for the proxy misbehaving.
 - **The port follows the type.** Picking `SOCKS5` fills in 1080 and `HTTP CONNECT` fills in 8080, and
   only where the box still holds the other one's default — a typed port is the reader's, the same
   rule switching engine follows.

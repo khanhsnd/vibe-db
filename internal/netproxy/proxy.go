@@ -150,21 +150,18 @@ func (p *Proxy) connectHTTP(ctx context.Context, address string) (net.Conn, erro
 		return nil, err
 	}
 
-	// Anything the reader buffered past the headers would be bytes of the *far side's* first
-	// answer, and they are inside a buffer the caller is never given: the socket goes back naked.
-	// No proxy sends any, because nothing on the far side speaks first until this side has — so
-	// this is refused rather than papered over with a wrapper that could hide a proxy doing
-	// something else entirely.
-	if reader.Buffered() > 0 {
-		conn.Close()
-		return nil, fmt.Errorf("%w: %s: answered before the connection was made",
-			domain.ErrProxyFailed, p.config.Address())
-	}
-
 	// The handshake's deadline must not outlive the handshake: every read the session makes
 	// afterwards goes over this same connection, and a deadline left on it would kill the first
 	// query that took longer than the dial was allowed. It is the same rule the tunnel follows.
 	_ = conn.SetDeadline(time.Time{})
+
+	// Anything the reader buffered past the headers is the *far side's* first answer. MySQL and SSH
+	// both speak before they are spoken to, and on a fast link their greeting arrives in the same
+	// read as the proxy's 200 — so it is handed on, ahead of the socket, rather than lost.
+	if buffered := reader.Buffered(); buffered > 0 {
+		early, _ := reader.Peek(buffered)
+		return &primedConn{Conn: conn, early: append([]byte(nil), early...)}, nil
+	}
 	return conn, nil
 }
 
@@ -196,4 +193,20 @@ func socksError(config domain.ProxyOptions, address string, err error) error {
 		return fmt.Errorf("%w: %s: %w", domain.ErrProxyCredentials, config.Address(), err)
 	}
 	return fmt.Errorf("%w: %s via %s: %w", domain.ErrProxyFailed, address, config.Address(), err)
+}
+
+// primedConn is a connection whose first bytes were already read off the socket, and reads those
+// before it reads the socket again.
+type primedConn struct {
+	net.Conn
+	early []byte
+}
+
+func (c *primedConn) Read(into []byte) (int, error) {
+	if len(c.early) > 0 {
+		n := copy(into, c.early)
+		c.early = c.early[n:]
+		return n, nil
+	}
+	return c.Conn.Read(into)
 }
