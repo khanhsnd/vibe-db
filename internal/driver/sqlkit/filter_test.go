@@ -239,3 +239,18 @@ func isValidation(err error) bool {
 	var validation domain.ValidationError
 	return errors.As(err, &validation)
 }
+
+// TestEmptyOnOracleIsNull is Oracle's `''`, which is NULL: `= ''` is never true there, so Empty and
+// Not empty matched nothing at all until they were asked as IS NULL and IS NOT NULL.
+func TestEmptyOnOracleIsNull(t *testing.T) {
+	cases := map[driver.TableFilterOp]string{
+		driver.FilterEmpty:    ` WHERE "email" IS NULL`,
+		driver.FilterNotEmpty: ` WHERE "email" IS NOT NULL`,
+	}
+	for op, want := range cases {
+		got, err := Oracle.Where(and(driver.TableFilter{Column: "email", Op: op}), filterColumns)
+		if err != nil || got != want {
+			t.Errorf("Oracle %s = %q, %v; want %q", op, got, err, want)
+		}
+	}
+}

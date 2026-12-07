@@ -71,6 +71,9 @@ type Dialect struct {
 	// alternative quoting, in which `'` needs no doubling. A lexer that did not know it would end
 	// the string at the first `'` inside and read what follows as statements.
 	QQuotes bool
+	// EmptyStringIsNull says `''` *is* NULL — Oracle's — so a comparison against it is never true
+	// and an empty value is asked after with IS NULL.
+	EmptyStringIsNull bool
 	// LikeInColumnList says a table copied from another declares the copy inside its column
 	// list — `CREATE TABLE new (LIKE old INCLUDING ALL)` — rather than as a clause after the
 	// name, and has to be asked for the defaults and indexes the other engine's LIKE takes
@@ -713,6 +716,7 @@ var (
 	// SELECT, and an insert that may already be there written as two ordinary statements.
 	Oracle = Dialect{
 		QQuotes:                true,
+		EmptyStringIsNull:      true,
 		IdentQuote:             '"',
 		ParamPrefix:            ":",
 		FetchPaging:            true,

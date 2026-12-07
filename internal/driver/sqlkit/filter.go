@@ -135,6 +135,14 @@ func (d Dialect) filter(filter driver.TableFilter, columns []driver.Column) (str
 	column := d.QuoteIdent(filter.Column)
 
 	if clause, ok := valueless[filter.Op]; ok {
+		// On an engine where `''` is NULL, `= ''` is never true and `<> ''` is never true either:
+		// an empty value there is a null one, and is asked after as one.
+		if d.EmptyStringIsNull && filter.Op == driver.FilterEmpty {
+			clause = valueless[driver.FilterNull]
+		}
+		if d.EmptyStringIsNull && filter.Op == driver.FilterNotEmpty {
+			clause = valueless[driver.FilterNotNull]
+		}
 		return column + " " + clause, nil
 	}
 
