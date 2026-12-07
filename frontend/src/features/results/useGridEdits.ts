@@ -151,10 +151,25 @@ export function useGridEdits(
     })
   }
 
-  /** Edits first, then inserts, then deletions, so an edit to a doomed row is simply skipped. */
+  /**
+   * Edits first, then inserts, then deletions, so an edit to a doomed row is simply skipped.
+   *
+   * **Each change leaves the staging the moment it is written.** There is no transaction around the
+   * run, so one that fails part-way has already written everything before the failure — and left
+   * staged, those would be written a second time by the next Apply: a duplicate row for every
+   * insert, and `ROW_GONE` for a delete or a key rename that had already happened. What is left
+   * staged after a failure is exactly what was not written.
+   */
   const apply = async () => {
     if (source === null || sessionId === null) return
     const { target, columns } = source
+
+    const unstageCell = (key: string) =>
+      stage(id, (current) => {
+        const next = { ...current.cells }
+        delete next[key]
+        return { ...current, cells: next }
+      })
 
     setSaving(true)
     try {
@@ -170,10 +185,12 @@ export function useGridEdits(
           key: primaryKeyOf(columns, row),
           ...(edit.valueType === undefined ? {} : { valueType: edit.valueType }),
         })
+        unstageCell(cellKey(edit.ref.row, edit.ref.column))
       }
 
       for (const draft of drafts) {
         await tables.insertRow(sessionId, { ...target, values: filledValues(columns, draft) })
+        stage(id, (current) => ({ ...current, drafts: current.drafts.filter((d) => d !== draft) }))
       }
 
       for (const index of deleted) {
@@ -181,6 +198,11 @@ export function useGridEdits(
         if (row) {
           await tables.deleteRow(sessionId, { ...target, key: primaryKeyOf(columns, row) })
         }
+        stage(id, (current) => {
+          const marked = new Set(current.deleted)
+          marked.delete(index)
+          return { ...current, deleted: marked }
+        })
       }
 
       discard()

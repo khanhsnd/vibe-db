@@ -729,7 +729,10 @@ export function TableDataView({
                   <KeyEditor
                     // The whole value arriving is a different value to edit, so the panel starts
                     // again on it: a draft typed against a sample was never going to be written.
-                    key={`${keyTarget.source}:${whole.value === null ? 'sample' : 'whole'}`}
+                    // The key's *name* is in it as well as its row: after a refresh the same row
+                    // can be a different key, and a draft carried over to it would be applied to
+                    // that key — its value overwritten and a RENAME run over another key.
+                    key={`${keyTarget.source}:${keyTarget.name}:${whole.value === null ? 'sample' : 'whole'}`}
                     keyName={keyTarget.name}
                     type={keyTarget.type}
                     value={whole.value ?? keyTarget.value}
