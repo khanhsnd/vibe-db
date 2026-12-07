@@ -76,6 +76,13 @@ export const useTransfersStore = create<TransfersState>((set, get) => ({
   },
 
   whenFinished: (jobId, then) => {
+    // The job's id is known only once the bound method has answered, and a small job can have
+    // finished — and its last report arrived — before that. A job already finished in the report
+    // held is told now, or nobody would ever tell it.
+    if (get().report.jobs.some((job) => job.id === jobId && finished(job.state))) {
+      then()
+      return
+    }
     waiting.set(jobId, then)
   },
 

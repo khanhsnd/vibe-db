@@ -128,7 +128,9 @@ nothing new until it finishes, and Refresh is what a reader who will not wait pr
 
 The moment a transfer ends is the **report's** to notice — `whenFinished` in `stores/transfers.ts`,
 fired once per job and by its id, so a download finishing re-reads nothing and a report naming the
-same finished job twice cannot re-read twice.
+same finished job twice cannot re-read twice. A job's id is known only when the upload call has
+answered, and a small one can be over before then — so a job the report already holds as finished is
+told at once rather than waited for.
 
 ### Files dropped on a bucket
 
