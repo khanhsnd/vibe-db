@@ -14,6 +14,7 @@ import { Empty } from '@/shared/ui/Empty'
 import { TOOLBAR_CONTROL } from '@/shared/ui/Field'
 import { cn } from '@/lib/cn'
 import { tableKey, useConnectionsStore } from '@/stores/connections'
+import { useTabDraft } from '@/stores/drafts'
 import { useSchemaStore } from '@/stores/schema'
 import { useTabsStore } from '@/stores/tabs'
 
@@ -88,8 +89,17 @@ export function TableDesigner({ tabId, profileId, namespace, table }: TableDesig
   const addFieldTo = useSchemaStore((s) => s.addFieldTo)
   const addedField = useSchemaStore((s) => s.addedField)
 
-  const [name, setName] = useState(table)
-  const [draft, setDraft] = useState<TableDraft>(creating ? newTableDraft : emptyDraft)
+  // The name and the draft are the tab's rather than this component's — only the tab in front is
+  // mounted, and a glance at another one would otherwise throw every unsaved field away.
+  const [name, setName] = useTabDraft(tabId, 'name', table)
+  const [draft, setDraft] = useTabDraft<TableDraft>(
+    tabId,
+    'draft',
+    creating ? newTableDraft : emptyDraft,
+  )
+  // What the draft was last taken from, as text: a read that says the same thing again — coming
+  // back to the tab, a Refresh of the tree — is not a reason to throw the reader's edits away.
+  const [basis, setBasis] = useTabDraft<string | null>(tabId, 'basis', null)
   const [pane, setPane] = useState<PaneId>('fields')
   const [selection, setSelection] = useState<Selection | null>(null)
   const [saving, setSaving] = useState(false)
@@ -99,12 +109,18 @@ export function TableDesigner({ tabId, profileId, namespace, table }: TableDesig
     if (!creating) void loadStructure(profileId, namespace, table)
   }, [creating, loadStructure, profileId, namespace, table])
 
-  // The draft follows a fresh read — the one after a Save, or after Refresh — and is otherwise the
-  // reader's alone. `stored` is what makes that safe: anything the server has not seen survives it.
+  // The draft follows a read that says something **new** — the one after a Save, or a change made
+  // elsewhere — and is otherwise the reader's alone. A read that says what the draft was taken from
+  // again leaves it be: that is coming back to the tab, or a Refresh that found nothing changed.
   const stored = useMemo(() => draftOf(structure), [structure])
   useEffect(() => {
-    if (!creating) setDraft(stored)
-  }, [creating, stored])
+    // Nothing read yet is not a read that says the table is empty.
+    if (creating || !structure) return
+    const read = JSON.stringify(stored)
+    if (read === basis) return
+    setDraft(stored)
+    setBasis(read)
+  }, [creating, structure, stored, basis, setDraft, setBasis])
 
   // The tree's Add Field lands here. This effect is declared *after* the one above so that a row
   // appended on the way in survives the first read arriving in the same commit.

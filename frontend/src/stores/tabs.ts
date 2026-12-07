@@ -9,6 +9,7 @@ import type { SourceKind, SourceRef } from '@/bridge/schema'
 import { useBucketViewsStore } from './bucketViews'
 import { useConsoleStore } from './console'
 import { useDiagramsStore } from './diagrams'
+import { useDraftsStore } from './drafts'
 import { useGridEditsStore } from './gridEdits'
 import { useMetricsStore } from './metrics'
 import { useQueriesStore } from './queries'
@@ -468,6 +469,7 @@ function closeTabs(set: StoreApi<TabsState>['setState'], ids: string[]): void {
     useDiagramsStore.getState().discard(id)
     useMetricsStore.getState().discard(id)
     useBucketViewsStore.getState().drop(id)
+    useDraftsStore.getState().drop(id)
   }
 
   set((state) => {

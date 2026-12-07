@@ -100,6 +100,11 @@ its `Save` creates the table, and the tab then goes on designing it rather than 
 it twice — its indexes and foreign keys are made straight after, since `CREATE TABLE` carries the
 fields and the primary key and nothing else.
 
+- **An unsaved design belongs to the tab, not to the screen it is drawn on.** Looking at another tab
+  and coming back finds every staged change where it was left, and `Refresh` — or a catalogue read
+  that came back for some other reason — replaces it only when the server's answer is *different*
+  from the one the edits were started on. A read that says the same thing again would otherwise
+  throw away a half-finished design for nothing. Closing the tab is what discards it.
 - **The toolbar acts on the pane in front.** `Add` and `Delete` read `Field`, `Index` or
   `Foreign Key` depending on the tab, and `Primary Key` is live only over `Fields`. That is why the
   tab strip's selection is held by the designer rather than inside the strip. Changing tab clears

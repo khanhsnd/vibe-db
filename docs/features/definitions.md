@@ -126,6 +126,10 @@ puts it, and a box repeating it would be a second place for it to disagree with 
 above, not the name alone. Two `New …` tabs are always two tabs: neither object is on the server yet
 for a second one to be pointed at.
 
+**The buffer is the tab's.** What was typed and not saved is still there after looking at another
+tab, and the definition is read from the server again only when the tab is pointed at a different
+object — never because the tab was drawn again. Closing the tab is what throws it away.
+
 ## Saving one
 
 Two panes, and the second is the point of the first.

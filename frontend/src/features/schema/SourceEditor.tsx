@@ -13,6 +13,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Button } from '@/shared/ui/Button'
 import { Empty } from '@/shared/ui/Empty'
 import { useConnectionsStore } from '@/stores/connections'
+import { useTabDraft } from '@/stores/drafts'
 import { snippetsFor, useSnippetsStore } from '@/stores/snippets'
 import { SOURCE_NOUN, useTabsStore } from '@/stores/tabs'
 
@@ -66,7 +67,12 @@ export function SourceEditor({
   const library = useSnippetsStore((s) => s.library)
   const offered = useMemo(() => snippetsFor(library, engine), [library, engine])
 
-  const [definition, setDefinition] = useState<string | null>(null)
+  // The buffer is the tab's rather than this component's: only the tab in front is mounted, and a
+  // glance at another one would otherwise re-read the definition over every unsaved line of it.
+  const [definition, setDefinition] = useTabDraft<string | null>(tabId, 'definition', null)
+  // Which object the buffer was read for, so coming back to the tab reads nothing — and a Save that
+  // turns `creating` off, which names a different object, reads it afresh.
+  const [readFor, setReadFor] = useTabDraft<string | null>(tabId, 'readFor', null)
   const [statements, setStatements] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<AppError | null>(null)
@@ -101,9 +107,12 @@ export function SourceEditor({
     }
   }, [creating, sessionId, namespace, source])
 
+  const object = JSON.stringify([creating, namespace, source])
   useEffect(() => {
+    if (readFor === object) return
+    setReadFor(object)
     void load()
-  }, [load])
+  }, [object, readFor, setReadFor, load])
 
   // The preview follows the buffer, so what the Changes pane says is always what a Save would run
   // — the drop in front of it included, which is the whole reason that pane is there.
