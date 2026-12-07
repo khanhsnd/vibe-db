@@ -240,7 +240,7 @@ func isValidation(err error) bool {
 	return errors.As(err, &validation)
 }
 
-// TestEmptyOnOracleIsNull is Oracle's `''`, which is NULL: `= ''` is never true there, so Empty and
+// TestEmptyOnOracleIsNull is Oracle's `”`, which is NULL: `= ”` is never true there, so Empty and
 // Not empty matched nothing at all until they were asked as IS NULL and IS NOT NULL.
 func TestEmptyOnOracleIsNull(t *testing.T) {
 	cases := map[driver.TableFilterOp]string{

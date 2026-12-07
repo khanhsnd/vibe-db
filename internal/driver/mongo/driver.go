@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	mgo "go.mongodb.org/mongo-driver/v2/mongo"
@@ -203,11 +204,16 @@ func (s *session) qualified(ns driver.Namespace, name string) string {
 	return s.databaseName(ns) + "." + name
 }
 
+// closeWait is how long Close waits for work still in flight before it closes the connections under
+// it. Disconnect waits for every borrowed connection to come back, and a read asked for with no row
+// limit may not come back for an hour — which, unbounded, was an hour in which Disconnect, and the
+// window closing, hung.
+const closeWait = 5 * time.Second
+
 func (s *session) Close() error {
-	// Disconnect waits for in-flight work, and the context it is given is the one bound to that
-	// wait rather than to any caller: Close takes none, and a pool that will not shut down is not
-	// something the reader who pressed Disconnect can do anything about.
-	return translateError(s.client.Disconnect(context.Background()))
+	ctx, cancel := context.WithTimeout(context.Background(), closeWait)
+	defer cancel()
+	return translateError(s.client.Disconnect(ctx))
 }
 
 // runCommand runs one command against a database and hands back what the server said, which is what

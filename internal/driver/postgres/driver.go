@@ -133,6 +133,8 @@ type session struct {
 	// registered names the connection configurations handed to `stdlib`, which keeps them in a
 	// package-level map until they are given back. One per pool, forgotten with the session.
 	registered []string
+	// closed is set by Close, after which no pool is built again.
+	closed bool
 }
 
 func (s *session) pool(database string) (*sql.DB, error) {
@@ -143,6 +145,11 @@ func (s *session) pool(database string) (*sql.DB, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// A call that was already under way when the session closed must not build a pool nothing will
+	// ever close again — through a tunnel that has gone, at that.
+	if s.closed {
+		return nil, domain.ErrSessionNotFound
+	}
 	if db, ok := s.pools[database]; ok {
 		return db, nil
 	}
@@ -211,6 +218,7 @@ func (s *session) Close() error {
 	registered := s.registered
 	s.pools = map[string]*sql.DB{}
 	s.registered = nil
+	s.closed = true
 	s.mu.Unlock()
 
 	var first error
