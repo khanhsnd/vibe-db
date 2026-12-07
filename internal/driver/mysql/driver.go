@@ -68,7 +68,7 @@ func (*Driver) Open(
 		return nil, translateError(err)
 	}
 
-	s := &session{db: db, release: transport.release}
+	s := &session{db: db, release: transport.release, home: profile.Database}
 	s.Txn = sqlkit.Txn{Pin: s.pinned, Translate: translateError}
 	s.DDL = sqlkit.DDL{
 		Dialect:   dialect,
@@ -128,6 +128,9 @@ type session struct {
 	// release forgets the dialler and the TLS configuration this session registered with
 	// go-sql-driver, which are named globally and would otherwise outlive it.
 	release func()
+	// home is the database the connection was opened with, and is what a statement that names
+	// none runs in — see pinned.
+	home string
 }
 
 func (s *session) Ping(ctx context.Context) error {

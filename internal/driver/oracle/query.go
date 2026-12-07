@@ -122,11 +122,13 @@ func (s *session) pinned(ctx context.Context, ns driver.Namespace) (*sql.Conn, e
 	if err != nil {
 		return nil, translateError(err)
 	}
-	if ns.Database == "" {
-		return conn, nil
+	// A pooled connection keeps the last schema anybody set on it, so one that names none is put
+	// back on the user's own rather than handed out where somebody else left it.
+	statement := `BEGIN EXECUTE IMMEDIATE 'ALTER SESSION SET CURRENT_SCHEMA = "' ||
+		SYS_CONTEXT('USERENV', 'SESSION_USER') || '"'; END;`
+	if ns.Database != "" {
+		statement = "ALTER SESSION SET CURRENT_SCHEMA = " + dialect.QuoteIdent(ns.Database)
 	}
-
-	statement := "ALTER SESSION SET CURRENT_SCHEMA = " + dialect.QuoteIdent(ns.Database)
 	if _, err := conn.ExecContext(ctx, statement); err != nil {
 		conn.Close()
 		return nil, translateError(err)

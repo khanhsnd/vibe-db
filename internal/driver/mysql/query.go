@@ -3,6 +3,7 @@ package mysql
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 
 	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/driver"
@@ -114,18 +115,48 @@ func (s *session) attachSource(
 	result.Namespace, result.Table = ns, found.Table
 }
 
+// pinned holds one pooled connection for the call and puts it in a database, so an unqualified name
+// in the statement resolves there.
+//
+// **Every pinned connection is put somewhere**, the profile's own database when the call names none.
+// A pooled connection keeps the last `USE` anybody ran on it — a definition saved in one database, a
+// reader's own `USE` in a query tab — and handing it out as it stood would run a statement that
+// named no database in whichever one that was. MySQL has no statement that leaves a database, so on
+// a profile that opened in none a connection found inside one is thrown away rather than reused.
 func (s *session) pinned(ctx context.Context, ns driver.Namespace) (*sql.Conn, error) {
-	conn, err := s.db.Conn(ctx)
-	if err != nil {
-		return nil, translateError(err)
-	}
-	if ns.Database == "" {
-		return conn, nil
+	target := ns.Database
+	if target == "" {
+		target = s.home
 	}
 
-	if _, err := conn.ExecContext(ctx, "USE "+dialect.QuoteIdent(ns.Database)); err != nil {
-		conn.Close()
-		return nil, translateError(err)
+	for attempt := 0; ; attempt++ {
+		conn, err := s.db.Conn(ctx)
+		if err != nil {
+			return nil, translateError(err)
+		}
+
+		if target != "" {
+			if _, err := conn.ExecContext(ctx, "USE "+dialect.QuoteIdent(target)); err != nil {
+				conn.Close()
+				return nil, translateError(err)
+			}
+			return conn, nil
+		}
+
+		var current sql.NullString
+		if err := conn.QueryRowContext(ctx, "SELECT DATABASE()").Scan(&current); err != nil {
+			conn.Close()
+			return nil, translateError(err)
+		}
+		if !current.Valid || attempt >= maxOpenConns {
+			return conn, nil
+		}
+		discard(conn)
 	}
-	return conn, nil
+}
+
+// discard gives a connection back to be closed rather than pooled.
+func discard(conn *sql.Conn) {
+	conn.Raw(func(any) error { return sqldriver.ErrBadConn })
+	conn.Close()
 }

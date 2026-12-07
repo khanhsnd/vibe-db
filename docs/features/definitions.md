@@ -59,6 +59,13 @@ and the only place in a SQL adapter a statement is not self-addressing. Two engi
 statement outright without it: MySQL will not have a trigger and its table in different schemas, and
 SQL Server's `CREATE TRIGGER` has to be the first statement of a batch in the database it belongs to.
 
+**A pinned connection is always put somewhere.** The pool hands the same connections to everybody,
+and one keeps the last `USE` or `search_path` anybody set on it, so a call that names no namespace
+is put back on the profile's own — the database it opened in on MySQL, the default `search_path` on
+PostgreSQL, the user's own schema on Oracle — rather than run wherever a definition saved a moment
+ago left it. MySQL has no statement that leaves a database, so on a profile that opened in none a
+connection found inside one is closed rather than reused.
+
 **There is no `DELIMITER` anywhere, and none is needed.** A definition is *one* statement however
 many semicolons a routine or trigger body holds, and it is run as one — nothing on either side of the
 wire re-lexes what the reader typed. That is the same rule the rest of the app follows from the other

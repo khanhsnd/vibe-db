@@ -133,11 +133,13 @@ func (s *session) pinned(ctx context.Context, ns driver.Namespace) (*sql.Conn, e
 	if err != nil {
 		return nil, translateError(err)
 	}
-	if ns.Schema == "" {
-		return conn, nil
+	// A pooled connection keeps the last search path anybody set on it, so one that names no
+	// schema is put back on the default rather than handed out where somebody else left it.
+	statement := "SET search_path TO DEFAULT"
+	if ns.Schema != "" {
+		statement = "SET search_path TO " + dialect.QuoteIdent(ns.Schema)
 	}
-
-	if _, err := conn.ExecContext(ctx, "SET search_path TO "+dialect.QuoteIdent(ns.Schema)); err != nil {
+	if _, err := conn.ExecContext(ctx, statement); err != nil {
 		conn.Close()
 		return nil, translateError(err)
 	}
