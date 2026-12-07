@@ -107,6 +107,9 @@ interface BucketViewsState {
   focus: (tabId: string, key: string | null) => void
 }
 
+/** Which read of each tab is the latest, so an older one that answers last is dropped — see `read`. */
+const readTickets = new Map<string, number>()
+
 export const useBucketViewsStore = create<BucketViewsState>((set, get) => ({
   views: {},
 
@@ -122,16 +125,29 @@ export const useBucketViewsStore = create<BucketViewsState>((set, get) => ({
       return { views }
     }),
 
-  /** The folder from its first page, replacing whatever had been read of it before. */
+  /**
+   * The folder from its first page, replacing whatever had been read of it before.
+   *
+   * Only the **latest** read of a tab may land. A big folder answers slowly, so a reader who walks
+   * into it and straight back out is answered by the small one first and the big one after — and
+   * without this the grid would show the folder they left under the name of the one they are in,
+   * with an upload and the next page both aimed at the wrong place.
+   */
   read: async (tabId, sessionId) => {
     const view = get().views[tabId]
     if (!view) return
 
+    const ticket = (readTickets.get(tabId) ?? 0) + 1
+    readTickets.set(tabId, ticket)
+    const latest = () => readTickets.get(tabId) === ticket
+
     change(set, tabId, { loading: true, error: null })
     try {
       const page = await objects.listObjects(sessionId, request(view, ''))
+      if (!latest()) return
       change(set, tabId, { page, loading: false, result: null })
     } catch (thrown) {
+      if (!latest()) return
       change(set, tabId, { loading: false, error: toAppError(thrown) })
     }
   },
@@ -139,7 +155,8 @@ export const useBucketViewsStore = create<BucketViewsState>((set, get) => ({
   // Walking into a folder reads it from its first page and lets go of what was ticked: a key the
   // reader picked in one folder is not a key in this one.
   goTo: async (tabId, sessionId, prefix) => {
-    change(set, tabId, { prefix, picked: [], focused: null, result: null })
+    abandonSearch(get().views[tabId])
+    change(set, tabId, { prefix, picked: [], focused: null, result: null, ...NO_RUN })
     await get().read(tabId, sessionId)
   },
 
@@ -179,7 +196,8 @@ export const useBucketViewsStore = create<BucketViewsState>((set, get) => ({
   },
 
   setFlat: async (tabId, sessionId, flat) => {
-    change(set, tabId, { flat, picked: [], result: null })
+    abandonSearch(get().views[tabId])
+    change(set, tabId, { flat, picked: [], result: null, ...NO_RUN })
     await get().read(tabId, sessionId)
   },
 
@@ -217,8 +235,11 @@ export const useBucketViewsStore = create<BucketViewsState>((set, get) => ({
         scan: 0,
         runId,
       })
+      // A search that was cleared or replaced while it ran is not the answer to anything on screen.
+      if (get().views[tabId]?.runId !== runId) return
       change(set, tabId, { result, searching: false })
     } catch (thrown) {
+      if (get().views[tabId]?.runId !== runId) return
       change(set, tabId, { searching: false, error: toAppError(thrown) })
     }
   },
@@ -230,13 +251,25 @@ export const useBucketViewsStore = create<BucketViewsState>((set, get) => ({
   },
 
   clearSearch: async (tabId, sessionId) => {
-    change(set, tabId, { search: NO_SEARCH, result: null, picked: [], focused: null })
+    abandonSearch(get().views[tabId])
+    change(set, tabId, { search: NO_SEARCH, result: null, picked: [], focused: null, ...NO_RUN })
     await get().read(tabId, sessionId)
   },
 
   pick: (tabId, keys) => change(set, tabId, { picked: keys }),
   focus: (tabId, key) => change(set, tabId, { focused: key }),
 }))
+
+/** What a view holds when no search is running: a search that answers after this lands nowhere. */
+const NO_RUN = { runId: '', searching: false }
+
+/**
+ * Stops a search the reader has walked away from. It is not awaited: the answer is dropped whenever
+ * it arrives, and stopping it is only so the service is not read for a minute on nobody's behalf.
+ */
+function abandonSearch(view: BucketView | undefined) {
+  if (view?.searching && view.runId) void objects.stopRun(view.runId).catch(() => undefined)
+}
 
 /** One tab's view, changed in place. Every action here goes through it, so nothing else spreads. */
 function change(

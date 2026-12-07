@@ -84,6 +84,11 @@ million objects costs exactly what browsing one of forty costs.
 A tree of prefixes would be a listing per branch and a bucket has no bottom. This is the load-bearing
 decision of the whole feature, and it is why there is **no index anywhere in it**.
 
+**Only the latest answer lands.** A big folder answers slowly, so a reader who walks into one and
+straight back out is answered by the small folder first and the big one after; the older listing is
+dropped rather than drawn under the newer folder's name. A search is the same: walking to another
+folder, switching Flatten, or clearing it stops the one running, and its answer lands nowhere.
+
 ## The grid
 
 Opening a bucket opens a [`ResultGrid`](../grid.md), six columns wide. They are not read from
