@@ -27,11 +27,15 @@ type scheduler struct {
 
 	mu       sync.Mutex
 	inFlight map[string]bool
-	stop     chan struct{}
+	// ranAt is when each task last *started* in this process, whether or not the store managed to
+	// write it down. It is what keeps a job from being fired twice for one moment — see tick — and
+	// from being fired every half minute by a schedules.json that cannot be written.
+	ranAt map[string]time.Time
+	stop  chan struct{}
 }
 
 func newScheduler(api *ConnectionAPI) *scheduler {
-	return &scheduler{api: api, inFlight: make(map[string]bool)}
+	return &scheduler{api: api, inFlight: make(map[string]bool), ranAt: make(map[string]time.Time)}
 }
 
 // start arms the tasks that slept through their moment and then watches the clock. It is called once
@@ -85,15 +89,41 @@ func (s *scheduler) close() {
 // fire, and the ticker itself would be the thing waiting. What is *not* allowed to overlap is one
 // task with itself — see fire, which is also what keeps a long job from being started again by every
 // tick while it is still going.
+//
+// A task is claimed **here**, before its goroutine starts, and then asked once more whether it is
+// still due: the list was read before the claim, and a run of the same task that ended in between
+// has moved its moment on. Without that second look, a long job finishing just as the tick read the
+// file would be started again at once.
 func (s *scheduler) tick() {
-	due, err := s.api.tasks.Due(time.Now())
+	now := time.Now()
+	due, err := s.api.tasks.Due(now)
 	if err != nil {
 		return
 	}
 
 	for _, task := range due {
-		go func() { _, _ = s.fire(task) }()
+		if !s.claim(task.ID) {
+			continue
+		}
+		if !s.stillDue(task, now) {
+			s.release(task.ID)
+			continue
+		}
+		go func() { _ = s.run(task) }()
 	}
+}
+
+// stillDue is the task's moment counted from the last time it started in this process as well as
+// from the last run the file holds — whichever is later.
+func (s *scheduler) stillDue(task schedule.Task, now time.Time) bool {
+	s.mu.Lock()
+	started := s.ranAt[task.ID]
+	s.mu.Unlock()
+
+	if started.After(task.LastRun) {
+		task.LastRun = started
+	}
+	return task.Due(now)
 }
 
 // fire runs one task, writes down what it came to, and tells the window twice — once as it starts and
@@ -107,11 +137,20 @@ func (s *scheduler) fire(task schedule.Task) (schedule.Run, error) {
 	if !s.claim(task.ID) {
 		return schedule.Run{}, domain.ErrTaskRunning
 	}
+	return s.run(task), nil
+}
+
+// run is a claimed task's firing, and gives the claim back when it is over.
+func (s *scheduler) run(task schedule.Task) schedule.Run {
 	defer s.release(task.ID)
 
 	s.emit(TaskEvent{TaskID: task.ID, Running: true})
 
 	started := time.Now()
+	s.mu.Lock()
+	s.ranAt[task.ID] = started
+	s.mu.Unlock()
+
 	outcome, summary, detail := s.api.doTask(task)
 
 	run := schedule.Run{
@@ -124,10 +163,12 @@ func (s *scheduler) fire(task schedule.Task) (schedule.Run, error) {
 
 	// The clock moves on the moment the run is written down, and it counts from when the run
 	// *started*: a nightly backup that took an hour is still last night's two o'clock backup.
+	// A run that cannot be written down still happened, and ranAt says so to the next tick — so a
+	// file that will not save is a history that stops, and never a job fired every half minute.
 	_ = s.api.tasks.Record(task.ID, run)
 
 	s.emit(TaskEvent{TaskID: task.ID, Running: false, Run: taskRunDTO(task.ID, run)})
-	return run, nil
+	return run
 }
 
 func (s *scheduler) running(id string) bool {

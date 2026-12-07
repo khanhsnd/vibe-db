@@ -66,6 +66,11 @@ can fire. What is *not* allowed to overlap is **one job with itself**: a job sti
 next moment arrives is passed over, and `Run Now` on one that is already running is refused with
 `TASK_RUNNING` rather than started twice — the two runs would write the same file.
 
+A job's moment is counted from when it last **started in this app** as well as from the run the file
+holds, whichever is later. So a long job that finishes just as the clock looks is not started again
+at once, and a `schedules.json` that cannot be written — a full disk — is a history that stops being
+kept, never a job fired every half minute.
+
 ## The list
 
 Every job, in a [`ResultGrid`](../grid.md), read-only:

@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khanhsnd/vibe-db/internal/schedule"
 )
@@ -170,5 +171,29 @@ func TestLastFailureIsTheLastOne(t *testing.T) {
 	}
 	if got := lastFailure(nil); got == "" {
 		t.Fatal("a log with nothing in it answered with nothing")
+	}
+}
+
+// TestATaskThatJustStartedIsNotDueAgain is the tick that read the file before a long run of the same
+// task wrote itself down — or a run whose record could not be written at all. Either way the task
+// has started for this moment, and firing it again would write the same file twice.
+func TestATaskThatJustStartedIsNotDueAgain(t *testing.T) {
+	now := time.Now()
+	task := schedule.Task{
+		ID:      "nightly",
+		Enabled: true,
+		Cadence: schedule.Cadence{Every: schedule.EveryMinutes, Minutes: 60},
+		ArmedAt: now.Add(-3 * time.Hour),
+		LastRun: now.Add(-2 * time.Hour),
+	}
+	s := newScheduler(nil)
+
+	if !s.stillDue(task, now) {
+		t.Fatal("a task two hours past its moment was not due")
+	}
+
+	s.ranAt[task.ID] = now.Add(-time.Second)
+	if s.stillDue(task, now) {
+		t.Error("a task that started a second ago, unrecorded, was due again")
 	}
 }
