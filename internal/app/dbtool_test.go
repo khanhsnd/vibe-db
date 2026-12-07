@@ -73,3 +73,23 @@ func TestWrapErrorFillsInASilentFailure(t *testing.T) {
 		t.Error("a failure with no message reaches the reader as a blank banner")
 	}
 }
+
+// TestToolsRefuseWhatTheyCannotConnectThrough is every hop a vendor's program is never told of. Run
+// anyway, it would dial the host from this machine and hand the saved password to whatever answers.
+func TestToolsRefuseWhatTheyCannotConnectThrough(t *testing.T) {
+	direct := domain.ConnectionProfile{Engine: domain.EngineMySQL, Host: "db.internal"}
+	if err := toolsRefused(direct); err != nil {
+		t.Fatalf("a direct connection was refused: %v", err)
+	}
+
+	tunnelled := direct
+	tunnelled.SSH.Enabled = true
+	proxied := direct
+	proxied.Proxy.Enabled = true
+
+	for name, profile := range map[string]domain.ConnectionProfile{"ssh": tunnelled, "proxy": proxied} {
+		if err := toolsRefused(profile); !errors.Is(err, domain.ErrUnsupported) {
+			t.Errorf("%s: toolsRefused() = %v, want UNSUPPORTED", name, err)
+		}
+	}
+}

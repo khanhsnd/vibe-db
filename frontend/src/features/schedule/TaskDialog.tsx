@@ -613,8 +613,8 @@ function DumpOptions({
 
       <p className="text-xs text-faint">
         This runs the engine's own program — mongodump, mysqldump or pg_dump — which has to be on
-        this machine. A connection through an SSH tunnel or a cloud identity cannot be dumped this
-        way, and the job says so rather than running against the wrong host.
+        this machine. A connection through an SSH tunnel, a proxy or a cloud identity cannot be dumped
+        this way, and the job says so rather than running against the wrong host.
       </p>
 
       <TableChoice task={task} connected={connected} onChange={onChange} />

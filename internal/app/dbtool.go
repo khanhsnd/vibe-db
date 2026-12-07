@@ -347,6 +347,29 @@ func (a *ConnectionAPI) runTool(
 	return result, nil
 }
 
+// toolsRefused is every profile an engine's own program cannot be run for **as it connects**. The
+// program dials the host itself, from this machine, so whatever stands between this app and the
+// server — a tunnel, a proxy — is not between the program and it: run anyway, it would reach
+// whatever answers at that name *here*, and hand it the saved password.
+func toolsRefused(profile domain.ConnectionProfile) error {
+	// A tunnel is an in-process dialer and listens on nothing, so there is no address a child
+	// process could be given — see `internal/sshtunnel`.
+	if profile.SSH.Enabled {
+		return domain.Unsupported("running " + string(profile.Engine) + "'s own tools through an SSH tunnel")
+	}
+	// A proxy is the same: an in-process dialer, and none of the vendors' programs is told of it.
+	// A host reachable only through it may mean something else entirely from this machine.
+	if profile.Proxy.Enabled {
+		return domain.Unsupported("running " + string(profile.Engine) + "'s own tools through a proxy")
+	}
+	// A minted token is signed for one connection at the moment it is made, and nothing here
+	// makes a connection: the program would be handed a password that is already somebody else's.
+	if profile.Auth.Minted() {
+		return domain.Unsupported("running these tools with a cloud identity")
+	}
+	return nil
+}
+
 // toolRequest is everything a run needs and every reason it cannot happen, in one place — so the
 // two directions refuse the same things in the same words.
 func (a *ConnectionAPI) toolRequest(
@@ -364,18 +387,8 @@ func (a *ConnectionAPI) toolRequest(
 	}
 	profile := held.Profile
 
-	// A tunnel is an in-process dialer and listens on nothing, so there is no address a child
-	// process could be given — see `internal/sshtunnel`. Saying so is the honest answer; running
-	// the program against the far side's host name would reach whatever is at that name *here*.
-	if profile.SSH.Enabled {
-		return dbtool.Request{}, dbtool.Kit{},
-			domain.Unsupported("running " + string(profile.Engine) + "'s own tools through an SSH tunnel")
-	}
-	// A minted token is signed for one connection at the moment it is made, and nothing here
-	// makes a connection: the program would be handed a password that is already somebody else's.
-	if profile.Auth.Minted() {
-		return dbtool.Request{}, dbtool.Kit{},
-			domain.Unsupported("running these tools with a cloud identity")
+	if err := toolsRefused(profile); err != nil {
+		return dbtool.Request{}, dbtool.Kit{}, err
 	}
 
 	kit, err := a.tools.Kit(profile.Engine)

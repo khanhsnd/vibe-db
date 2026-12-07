@@ -121,15 +121,18 @@ written either — which is the point of running them.
 
 **The password is the one the connection saved.** These programs make a connection of their own, and
 there is nowhere for a prompt to go, so a profile that does not keep its password is run without
-one. Two profiles are refused outright rather than run wrongly:
+one. Three profiles are refused outright rather than run wrongly:
 
 - **A connection over an SSH tunnel.** The tunnel is an in-process dialer and
   [listens on nothing](../architecture.md), so there is no address a child process could be given.
   Running the program against the far side's host name would reach whatever is at that name *here*.
+- **A connection through a proxy**, for the same reason: the proxy is an in-process dialer as well,
+  none of the vendors' programs is told of it, and a host reachable only through it may be a
+  different machine — or nothing, or somebody else's — from here. The saved password would go to it.
 - **A connection signing in with a cloud identity.** The token is minted for one connection at the
   moment it is made, and nothing here makes one.
 
-Both answer [`UNSUPPORTED`](../errors.md) naming which.
+All three answer [`UNSUPPORTED`](../errors.md) naming which.
 
 ## Two things worth knowing about the files
 
