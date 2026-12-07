@@ -757,13 +757,16 @@ export function TableDataView({
                     key={`${target.ref.row}:${target.ref.column}`}
                     column={target.column}
                     value={target.value}
+                    original={edits.originalOf(target.ref)}
                     readOnly={
                       editable
                         ? undefined
                         : 'This table has no primary key, so a row cannot be identified for editing.'
                     }
                     busy={edits.saving}
-                    onApply={(value) => edits.setCell(target.ref, value)}
+                    pending={edits.pending}
+                    onChange={(value) => edits.setCell(target.ref, value)}
+                    onApply={() => void edits.apply()}
                     formatValue={formatValue}
                   />
                 )}

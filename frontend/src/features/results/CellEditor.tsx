@@ -17,7 +17,18 @@ export const EDITOR_MIN_HEIGHT = 120
 
 interface CellEditorProps {
   column: ResultColumn
+  /**
+   * What the cell holds **now** — the stored value with whatever is staged on it laid over. The panel
+   * edits this and nothing else: every keystroke is staged on the cell as it is typed, so there is no
+   * draft of the panel's own to lose, to fall behind the grid, or to be written onto a different row
+   * after a reload put another one at this position.
+   */
   value: Cell
+  /**
+   * What the server holds for the cell, which is what Discard goes back to. Absent for a row that is
+   * not on the server yet, which has nothing to go back to.
+   */
+  original?: Cell | undefined
   /**
    * Why the value cannot be written back, where it cannot — a line under the panel says so, and its
    * absence is what makes the panel writable. The reason is the *surface's*: a table with no primary
@@ -25,8 +36,12 @@ interface CellEditorProps {
    */
   readOnly?: string | undefined
   busy: boolean
-  /** Stages the value on the cell, exactly as the grid's own editor does. */
-  onApply: (value: Cell) => void
+  /** Whether anything on the grid is staged, which is what Apply has to write. */
+  pending?: boolean | undefined
+  /** Stages a value on the cell, exactly as the grid's own editor does. */
+  onChange?: ((value: Cell) => void) | undefined
+  /** Writes everything staged — the footer's ✓, from where the reader is typing. */
+  onApply?: (() => void) | undefined
   /** The engine's own layout, for a value that is not JSON — see `ValueViewer.formatValue`. */
   formatValue?: ((value: string) => Promise<string>) | undefined
 }
@@ -34,25 +49,28 @@ interface CellEditorProps {
 export function CellEditor({
   column,
   value,
+  original,
   readOnly,
   busy,
+  pending = false,
+  onChange,
   onApply,
   formatValue,
 }: CellEditorProps) {
-  const [draft, setDraft] = useState(value ?? '')
-  const [isNull, setIsNull] = useState(value === null)
+  const editable = readOnly === undefined && onChange !== undefined
+  const isNull = value === null
 
-  const editable = readOnly === undefined
-  const next: Cell = isNull ? null : draft
-  const dirty = next !== value
+  // The text a NULL ticked off again comes back to, so ticking it on and off is not a way to lose
+  // what was typed.
+  const [text, setText] = useState(value ?? '')
+  if (value !== null && value !== text) setText(value)
 
-  const discard = () => {
-    setDraft(value ?? '')
-    setIsNull(value === null)
-  }
+  const dirty = original !== undefined && value !== original
+
+  const discard = dirty && editable && !busy ? () => onChange?.(original) : undefined
 
   /** Absent for exactly the reasons Apply is disabled, so the button and Ctrl+S cannot disagree. */
-  const apply = dirty && editable && !busy ? () => onApply(next) : undefined
+  const apply = pending && editable && !busy ? onApply : undefined
 
   return (
     <div
@@ -80,13 +98,13 @@ export function CellEditor({
             type="checkbox"
             checked={isNull}
             disabled={!editable || busy}
-            onChange={(e) => setIsNull(e.target.checked)}
+            onChange={(e) => onChange?.(e.target.checked ? null : text)}
             className="accent-[var(--accent)]"
           />
           NULL
         </label>
 
-        <Button onClick={discard} disabled={!dirty || busy}>
+        <Button onClick={discard} disabled={discard === undefined}>
           Discard
         </Button>
         <Button
@@ -99,19 +117,13 @@ export function CellEditor({
         </Button>
       </div>
 
-      {/* The panel shows the *draft*, so a JSON document being typed is laid out as it is typed
-          and a `\x…` blob is still a hex dump after the cell beside it was changed. Every view
-          that is text is typed into — see ValueViewer. */}
+      {/* The panel shows the cell as it now stands, staged edits and all. Every view that is text
+          is typed into — see ValueViewer — and what is typed is on the cell at once. */}
       <ValueViewer
         className="min-h-0 flex-1"
-        value={isNull ? (editable ? '' : null) : draft}
+        value={isNull ? (editable ? '' : null) : value}
         columnType={column.fullType || column.type}
-        onChange={
-          editable ? (next) => {
-            setDraft(next)
-            setIsNull(false)
-          } : undefined
-        }
+        onChange={editable ? onChange : undefined}
         formatValue={formatValue}
       />
 

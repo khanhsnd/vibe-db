@@ -203,9 +203,9 @@ nothing is read at all where the row already carried the value whole, which is n
 While it is on its way the sample stands, so the panel never goes blank; when it lands the panel starts
 again on it, a draft typed against a sample never having been writable anyway.
 
-**Apply stages, and the footer's Apply writes** — the same two steps the cell editor has on every
-other surface, and the reason it matters here is that a rename, a new value and a new clock are three
-cells and become **one** press: three commands in the order they have to run, a rename last, because
+**Apply stages, and the footer's Apply writes** — two steps where the cell editor on every other
+surface stages as it is typed, and the reason it matters here is that a rename, a new value and a new
+clock are three cells and become **one** press: three commands in the order they have to run, a rename last, because
 every command before it names the key by the name it had. It is `Ctrl+S` as well as a button, on the
 panel and not on the window, for the reason [the cell editor's is](table-tab.md).
 

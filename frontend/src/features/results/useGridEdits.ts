@@ -107,6 +107,13 @@ export function useGridEdits(
   }
 
   /**
+   * What the server holds for a cell, which is what a Discard of that one cell goes back to — and
+   * `undefined` for a row that is only a draft, there being nothing on the server to go back to.
+   */
+  const originalOf = (ref: CellRef): Cell | undefined =>
+    ref.row >= base.length ? undefined : (base[ref.row]?.[ref.column] ?? null)
+
+  /**
    * Appends a row, empty unless the surface can fill something in for the reader: `seed` is cells by
    * column index, and it exists because on some engines the reader's first act would otherwise be to
    * retype what they were already pointing at — a Redis key is added *beside* another one, so the
@@ -193,6 +200,7 @@ export function useGridEdits(
     error,
     isDirty,
     setCell,
+    originalOf,
     addRow,
     deleteRows,
     discard,

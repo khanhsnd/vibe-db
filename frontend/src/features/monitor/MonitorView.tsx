@@ -540,7 +540,6 @@ export function MonitorView({ tab, sessionId }: { tab: MonitorTab; sessionId: st
                       // an edit it would then throw away.
                       readOnly="This is what the server reported, and there is nothing here to write back to."
                       busy={false}
-                      onApply={NO_APPLY}
                     />
                   )}
                 </SplitPanel>
@@ -609,9 +608,6 @@ function isProcess(ref: MonitorRef): ref is ProcessRef {
 function isSlowQuery(ref: MonitorRef): ref is SlowQueryRef {
   return 'runnable' in ref
 }
-
-/** A read-only panel applies nothing, and says so by having nothing to call. */
-const NO_APPLY = () => {}
 
 /**
  * How wide the pinned column of buttons is: two 24 px `IconButton`s, the gap between them, and the

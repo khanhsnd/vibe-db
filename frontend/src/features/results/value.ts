@@ -342,9 +342,3 @@ export function hexDump(bytes: Uint8Array, limit: number): string[] {
   }
   return lines
 }
-
-/** JSON laid out, or the text back unchanged where it is not JSON after all. */
-export function prettyJSON(value: string): string {
-  const parsed = parseJSON(value)
-  return parsed === undefined ? value : JSON.stringify(parsed, null, 2)
-}

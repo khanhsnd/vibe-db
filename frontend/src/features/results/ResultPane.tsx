@@ -323,13 +323,16 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }
                   key={`${target.ref.row}:${target.ref.column}`}
                   column={target.column}
                   value={target.value}
+                  original={edits.originalOf(target.ref)}
                   readOnly={
                     editable
                       ? undefined
                       : 'These rows are not one stored table’s, so a value cannot be written back.'
                   }
                   busy={edits.saving}
-                  onApply={(value) => edits.setCell(target.ref, value)}
+                  pending={edits.pending}
+                  onChange={(value) => edits.setCell(target.ref, value)}
+                  onApply={() => void edits.apply()}
                   formatValue={formatValue}
                 />
               )}

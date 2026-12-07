@@ -58,6 +58,8 @@ export function DocumentView({
   emit.current = onChange
   const seed = useRef(text)
   seed.current = text
+  // Set while the view is being handed a value rather than typed into — see the effect below.
+  const syncing = useRef(false)
 
   useEffect(() => {
     const parent = host.current
@@ -70,7 +72,7 @@ export function DocumentView({
         extensions: [
           extensions(notation, editable),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) emit.current?.(update.state.doc.toString())
+            if (update.docChanged && !syncing.current) emit.current?.(update.state.doc.toString())
           }),
         ],
       }),
@@ -85,11 +87,21 @@ export function DocumentView({
 
   // The viewer owns the value, but echoing our own keystroke back into the document would reset
   // the caret on every character typed, so only a genuine divergence is written in.
+  //
+  // **What is written in here is not an edit**, and is not reported as one: it is the value arriving,
+  // or the same value laid out. Reporting it would stage a cell nobody touched the moment it was
+  // opened — the layout differs from the text by its whitespace — and would mark the panel dirty
+  // before the reader had typed a thing.
   useEffect(() => {
     const instance = view.current
     if (!instance || instance.state.doc.toString() === text) return
 
-    instance.dispatch({ changes: { from: 0, to: instance.state.doc.length, insert: text } })
+    syncing.current = true
+    try {
+      instance.dispatch({ changes: { from: 0, to: instance.state.doc.length, insert: text } })
+    } finally {
+      syncing.current = false
+    }
   }, [text])
 
   return <div ref={host} className="data-font scroll-thin selectable min-h-0 flex-1" />

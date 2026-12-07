@@ -46,7 +46,11 @@ cell is read, and it reads nothing else.
   of it — see [grid.md](../grid.md) — because a cell is one line a couple of hundred pixels wide. This
   is the whole of what **View Value** is for.
 - **A document is laid out by the engine that wrote it, never here.** JSON is laid out by
-  `JSON.stringify`, which is the platform's; a document store's own notation — bare keys,
+  `jsonLayout.ts` over `@codemirror/lang-json`'s tree — the grammar the view colours it with — with
+  **every token sliced off the text verbatim** and only the whitespace between them its own. It is
+  not `JSON.stringify(JSON.parse(…))`, because that turns every number into a double: a `bigint` id
+  in a `jsonb` document would be shown rounded, and the first keystroke in the laid-out view would
+  write the rounded number back. A value that does not parse is shown as it is. A document store's own notation — bare keys,
   `ObjectId(…)`, `ISODate(…)` — is laid out by **`driver.Text.Format`**, over the same tokens that
   engine's editor and its `Review` read, because how text is laid out is lexical and therefore the
   engine's. It reaches the viewer as `ValueViewer.formatValue`, which `ResultGrid` and the Cell
@@ -124,6 +128,8 @@ type to decide this: the bytes themselves are the evidence, which is also why it
 about a `TEXT` column an engine happens to report as a `BLOB`.
 
 Writable NULL cells open with an empty text editor. Typing clears the NULL checkbox;
-opening the editor alone leaves the value unchanged. Unchecking NULL allows an
-empty string, and Discard restores the original NULL. Read-only NULL cells retain
-the “This cell holds NULL” message.
+opening the editor alone leaves the value unchanged — **laying a value out is not an edit**, so a
+JSON cell opened in the panel is not staged by the whitespace its layout added. Unchecking NULL
+brings back the text that was there before it was ticked, or an empty string, and Discard restores
+the original. What the panel types is staged on the cell as it is typed — see
+[table-tab.md](table-tab.md). Read-only NULL cells retain the “This cell holds NULL” message.

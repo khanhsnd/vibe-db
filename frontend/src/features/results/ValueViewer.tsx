@@ -6,6 +6,7 @@ import { DocumentView } from './DocumentView'
 import { documentMarkup } from './documentPage'
 import { GeoShape } from './GeoShape'
 import { HtmlView } from './HtmlView'
+import { layJSON } from './jsonLayout'
 import { type Notation } from './notation'
 import {
   dataURI,
@@ -14,7 +15,6 @@ import {
   hexDump,
   holdsMarkup,
   parseArray,
-  prettyJSON,
   type GeoJSON,
   type ValueKind,
 } from './value'
@@ -23,10 +23,11 @@ import {
 const HEX_LIMIT = 4096
 
 /**
- * JSON laid out, in the shape a layout arrives in. It is the platform's `JSON.stringify` where a
- * document store's own notation is the *engine's* `Format`, and both reach the same view.
+ * JSON laid out, in the shape a layout arrives in. It is `jsonLayout`'s — lossless, so a large number
+ * is never rounded on its way to the screen — where a document store's own notation is the
+ * *engine's* `Format`, and both reach the same view.
  */
-const layJSON = (value: string) => Promise.resolve(prettyJSON(value))
+const layJSONAsync = (value: string) => Promise.resolve(layJSON(value))
 
 /**
  * One cell's value, shown as the thing it *is*. Which views a value offers is read off the value
@@ -232,7 +233,7 @@ function View({
 
   switch (view) {
     case 'json':
-      return <Laid text={opened} notation="json" lay={layJSON} onChange={onChange} />
+      return <Laid text={opened} notation="json" lay={layJSONAsync} onChange={onChange} />
 
     case 'document':
       return <Laid text={opened} notation="shell" lay={formatValue} onChange={onChange} />
