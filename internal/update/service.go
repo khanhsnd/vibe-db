@@ -46,7 +46,14 @@ type Service struct {
 
 func New() *Service {
 	return &Service{
-		client:      &http.Client{Timeout: 30 * time.Second},
+		// No Timeout on the client: that would bound the whole body, and an installer on a slow
+		// line takes minutes. The caller's context bounds a request end to end; what is bounded here
+		// is how long a server may take to start answering.
+		client: &http.Client{Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			TLSHandshakeTimeout:   15 * time.Second,
+			ResponseHeaderTimeout: 30 * time.Second,
+		}},
 		releasesURL: ReleasesURL,
 	}
 }

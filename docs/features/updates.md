@@ -49,6 +49,14 @@ configuration directory and secrets in Windows Credential Manager, exactly as fo
 the two share them. Settings → Updates in a portable copy still offers the installer; a reader who
 wants to stay portable downloads the next ZIP and replaces the exe instead.
 
+## What Settings → Updates checks
+
+A check asks the release source for its latest version and is given thirty seconds. Installing is
+given **fifteen minutes**, because it downloads the installer as well and a slow line takes minutes
+over that; what is held to thirty seconds there is how long a server may take to *start* answering.
+The installer is compared with the release's `checksums.txt` before it is started, which proves the
+download arrived whole — it is not a signature, so it proves nothing about who published the release.
+
 ## Publishing a version
 
 Use a three-part semantic version and push a tag:

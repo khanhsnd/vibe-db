@@ -12,6 +12,10 @@ import (
 
 const updateTimeout = 30 * time.Second
 
+// installTimeout bounds asking for the release *and* downloading its installer, which on a slow line
+// is minutes rather than the seconds a check takes.
+const installTimeout = 15 * time.Minute
+
 // UpdateInfo is the one public release's relationship to this copy of the app. The browser does
 // not decide whether a tag is the one to be on: it only draws the answer, so a future frontend has
 // the same update rule as this one.
@@ -81,7 +85,7 @@ func (a *UpdateAPI) InstallWindowsUpdate() error {
 		return updateFailure("install update", update.ErrDevelopmentBuild)
 	}
 
-	ctx, cancel := a.withTimeout(updateTimeout)
+	ctx, cancel := a.withTimeout(installTimeout)
 	defer cancel()
 	release, err := a.service.Latest(ctx, update.Windows)
 	if err != nil {
