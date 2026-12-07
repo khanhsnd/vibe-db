@@ -342,3 +342,32 @@ func TestFormatKeepsAStringHoldingEscapedQuotes(t *testing.T) {
 		}
 	}
 }
+
+// TestReviewVouchesOnlyForReads is the read-only guard's question: an `aggregate` that writes its
+// answer somewhere, and a server command nobody listed, are not reads.
+func TestReviewVouchesOnlyForReads(t *testing.T) {
+	tests := []struct {
+		mql   string
+		reads bool
+	}{
+		{`db.users.find({})`, true},
+		{`db.users.aggregate([{ $match: {} }])`, true},
+		{`db.runCommand({ ping: 1 })`, true},
+		{`db.users.aggregate([{ $match: {} }, { $out: "users" }])`, false},
+		{`db.users.aggregate([{ $merge: { into: "other" } }])`, false},
+		{`db.runCommand({ aggregate: "users", pipeline: [{ $out: "x" }], cursor: {} })`, false},
+		{`db.runCommand({ findAndModify: "users", query: {}, remove: true })`, false},
+		{`db.runCommand({ applyOps: [] })`, false},
+		{`db.runCommand({ shutdown: 1 })`, false},
+	}
+
+	for _, test := range tests {
+		statements := text{}.Review(test.mql).Statements
+		if len(statements) != 1 {
+			t.Fatalf("Review(%q) = %d statements, want 1", test.mql, len(statements))
+		}
+		if got := statements[0].Reads; got != test.reads {
+			t.Errorf("Review(%q).Reads = %v, want %v", test.mql, got, test.reads)
+		}
+	}
+}

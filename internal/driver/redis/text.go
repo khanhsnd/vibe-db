@@ -90,9 +90,9 @@ func (text) Review(script string) driver.Review {
 		reviewed := driver.ReviewedStatement{Start: one.start, End: one.end, SQL: line}
 
 		if args, err := arguments(line); err == nil {
-			name, argument := verb(args)
+			name, _ := verb(args)
 			reviewed.Keyword = strings.ToUpper(name)
-			reviewed.Hazard = domain.RedisHazard(name, argument)
+			reviewed.Hazard, reviewed.Reads = domain.RedisCommand(args)
 		}
 		statements = append(statements, reviewed)
 	}

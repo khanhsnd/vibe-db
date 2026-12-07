@@ -266,7 +266,8 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
     cell edit and a typed statement are all guarded by one seam and there is no second one to go
     round. A statement is decided by the engine's own `driver.Text.Review`, so the guard and the
     editor's underline cannot disagree, and **a refusal defaults to refusing where a confirmation
-    defaults to allowing** — which is why `WITH` is refused and not merely flagged. It is a guard on
+    defaults to allowing** — which is why the reviewer answers `Reads` from a list of reads, and a
+    statement no list knows is refused rather than merely not flagged. It is a guard on
     this app and the docs say so: nothing reaches the server, so a read-only *account* is what
     protects the database. The frontend never re-derives it — a session says `readOnly`, a menu item
     says `writes`, and `withoutWrites` is the one place the two meet.

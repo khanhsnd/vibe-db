@@ -227,7 +227,9 @@ there is one, the proxy where there is not, and nil for a direct connection. See
 **A read-only profile is wrapped once and the whole app is then handed the wrapper**, so its schema,
 its accounts, its monitor and its rows are all the guarded ones and there is no second seam a change
 could go round. What is refused is `domain.Access.Refuses` — the same `Hazard` the confirmation rule
-reads, answered with "not at all" rather than with "are you sure" — and a typed statement is decided
+reads, answered with "not at all" rather than with "are you sure", and refusing as well whatever the
+reviewer could not vouch for as a read (`ReviewedStatement.Reads`, answered from a list of reads per
+grammar) — and a typed statement is decided
 by the engine's own `driver.Text.Review`, so the guard and the editor's warning cannot disagree. See
 [features/read-only.md](features/read-only.md).
 

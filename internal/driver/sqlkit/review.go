@@ -23,17 +23,57 @@ func (d Dialect) Review(script string) driver.Review {
 	for _, span := range spans {
 		sql := script[span.Start:span.End]
 		keyword := LeadingKeyword(sql)
+		hazard, reads := domain.SQLStatement(keyword, d.Words(sql), d.HasClause(sql, "where"))
 
 		statements = append(statements, driver.ReviewedStatement{
 			Start:   span.Start,
 			End:     span.End,
 			SQL:     sql,
 			Keyword: keyword,
-			Hazard:  domain.StatementHazard(keyword, d.HasClause(sql, "where")),
+			Hazard:  hazard,
+			Reads:   reads,
 		})
 	}
 
 	return driver.Review{Statements: statements, Problems: Problems(tokens)}
+}
+
+// Words is every word of a statement in lower case, at any depth, in the order written — what
+// domain.SQLStatement looks through for one that writes. A string and an ordinary comment hold none.
+//
+// A comment that opens `/*!` (or MariaDB's `/*M!`) is **not** an ordinary comment: MySQL runs what is
+// inside it, which is how a dump sets a variable only on servers that know it. So its inside is read
+// as words too, on every engine — on one that does not run it, the cost is a statement refused that
+// only looked like a write, which is the direction a guard has to be wrong in.
+func (d Dialect) Words(statement string) []string {
+	words := []string{}
+	for _, one := range d.Lex(statement) {
+		switch one.Kind {
+		case TokenWord:
+			words = append(words, strings.ToLower(one.Text))
+		case TokenComment:
+			if inside, ok := executableComment(one.Text); ok {
+				words = append(words, d.Words(inside)...)
+			}
+		}
+	}
+	return words
+}
+
+// executableComment answers the inside of a `/*! … */` comment, the version number MySQL reads
+// after the bang left out, and false for every other comment.
+func executableComment(comment string) (string, bool) {
+	var rest string
+	switch {
+	case strings.HasPrefix(comment, "/*!"):
+		rest = comment[3:]
+	case strings.HasPrefix(comment, "/*M!"):
+		rest = comment[4:]
+	default:
+		return "", false
+	}
+	rest = strings.TrimSuffix(rest, "*/")
+	return strings.TrimLeft(rest, "0123456789"), true
 }
 
 // brackets is every pair a script may nest, and what each opener's partner is. All three are

@@ -193,29 +193,24 @@ func (a Access) ReadOnly() bool {
 	return a == AccessReadOnly
 }
 
-// writesInAClause is every leading keyword whose statement may write without saying so in its first
-// word. There is one: `WITH names AS (DELETE FROM …) SELECT …` is a single statement whose verb is
-// inside a parenthesis, and PostgreSQL and SQL Server both run it.
-//
-// StatementHazard leaves it alone on purpose — a warning on every ordinary CTE is a warning a reader
-// stops reading — and this is where the two rules part company. **A confirmation defaults to
-// allowing and a refusal defaults to refusing**, because being wrong costs the opposite thing in
-// each: a question nobody needed is a nuisance, and a write nobody expected is the mistake the mode
-// exists to prevent.
-var writesInAClause = map[string]bool{"with": true}
-
 // Refuses is the rule a read-only connection is held to, and is Environment.NeedsConfirmation's
 // counterpart: the same Hazard, read by the same reviewer, answered with "not at all" rather than
 // with "are you sure".
 //
-// What it cannot see it says so about: a hazard is read off a statement's first word, so a procedure
-// whose body writes is a `CALL` — which *is* refused — while a statement this side cannot tell apart
-// from a read is not. See the note on Access.
-func (a Access) Refuses(hazard Hazard, keyword string) bool {
+// **A confirmation defaults to allowing and a refusal defaults to refusing**, because being wrong
+// costs the opposite thing in each: a question nobody needed is a nuisance, and a write nobody
+// expected is the mistake the mode exists to prevent. So a statement is let through only when it
+// carries no hazard *and* the reviewer vouches that it reads — `reads`, which each grammar answers
+// from a list of reads (SQLStatement, MongoReads, RedisCommand). A statement the reviewer could not
+// read at all, or whose first word is on no list, is refused.
+//
+// What it still cannot see it says so about: a function that writes, called from inside a SELECT,
+// is a SELECT. See the note on Access.
+func (a Access) Refuses(hazard Hazard, reads bool) bool {
 	if !a.ReadOnly() {
 		return false
 	}
-	return hazard != HazardNone || writesInAClause[strings.ToLower(strings.TrimSpace(keyword))]
+	return hazard != HazardNone || !reads
 }
 
 // Colour is the tint a connection wears down the sidebar, and is the only thing a profile carries

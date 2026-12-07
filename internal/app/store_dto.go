@@ -123,7 +123,7 @@ func objectRules(profile domain.StoreProfile) ObjectRules {
 			Verb:    domain.ObjectVerb(action),
 			Hazard:  string(hazard),
 			Confirm: profile.Environment.NeedsConfirmation(hazard),
-			Refused: profile.Access.Refuses(hazard, ""),
+			Refused: profile.Access.Refuses(hazard, true),
 		}
 	}
 

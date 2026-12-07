@@ -69,10 +69,16 @@ func (d Dialect) HasClause(statement, keyword string) bool {
 // scanTokens splits a statement into its words at parenthesis depth zero. Comments are
 // dropped and quoted text collapses to a placeholder, so only structure survives — a
 // subquery, a function call or a string can no longer be mistaken for a clause.
+//
+// It is written over Lex and reads no character itself: what a string or a comment is was settled
+// there, once per engine, which is what lets `$$ where $$` and `'C:\'` be the strings they are
+// rather than a WHERE that is not there. Tokens that touch — `db`.`table`, `a=1` — make one word,
+// because that is how a qualified name is read back by splitQualified.
 func (d Dialect) scanTokens(statement string) []string {
 	tokens := []string{}
 	word := strings.Builder{}
 	depth := 0
+	last := -1
 
 	flush := func() {
 		if word.Len() > 0 {
@@ -87,48 +93,31 @@ func (d Dialect) scanTokens(statement string) []string {
 		}
 	}
 
-	for i := 0; i < len(statement); i++ {
-		switch c := statement[i]; {
-		case c == d.IdentQuote:
-			end := skipDelimited(statement, i, d.CloseQuote())
-			if depth == 0 {
-				word.WriteString(statement[i:min(end+1, len(statement))])
-			}
-			i = end
+	for _, one := range d.Lex(statement) {
+		if one.Start != last {
+			flush()
+		}
+		last = one.End
 
-		case c == '\'' || c == '"':
+		switch {
+		case one.Kind == TokenComment:
+			flush()
+			last = -1
+		case one.Kind == TokenString:
 			emit("?")
-			i = skipDelimited(statement, i, c)
-
-		case c == '#' && d.HashComments, c == '-' && peek(statement, i) == '-':
-			flush()
-			i = skipLine(statement, i)
-
-		case c == '/' && peek(statement, i) == '*':
-			flush()
-			i = skipBlock(statement, i)
-
-		case c == '(':
+		case one.Kind == TokenPunct && one.Text == "(":
 			emit("(")
 			depth++
-
-		case c == ')':
+		case one.Kind == TokenPunct && one.Text == ")":
 			flush()
 			depth--
 			if depth == 0 {
 				tokens = append(tokens, ")")
 			}
-
-		case c == ',':
+		case one.Kind == TokenPunct && one.Text == ",":
 			emit(",")
-
-		case c == ' ', c == '\t', c == '\r', c == '\n':
-			flush()
-
-		default:
-			if depth == 0 {
-				word.WriteByte(c)
-			}
+		case depth == 0:
+			word.WriteString(one.Text)
 		}
 	}
 
@@ -194,38 +183,6 @@ func indexFold(tokens []string, want string) int {
 		}
 	}
 	return -1
-}
-
-// skipDelimited returns the index of the closing delimiter, or the last byte when the
-// statement ends first.
-func skipDelimited(s string, start int, delimiter byte) int {
-	for i := start + 1; i < len(s); i++ {
-		switch s[i] {
-		case '\\':
-			i++
-		case delimiter:
-			if peek(s, i) == delimiter {
-				i++
-				continue
-			}
-			return i
-		}
-	}
-	return len(s) - 1
-}
-
-func skipLine(s string, start int) int {
-	if end := strings.IndexAny(s[start:], "\r\n"); end >= 0 {
-		return start + end
-	}
-	return len(s) - 1
-}
-
-func skipBlock(s string, start int) int {
-	if end := strings.Index(s[start+2:], "*/"); end >= 0 {
-		return start + end + 3
-	}
-	return len(s) - 1
 }
 
 func peek(s string, i int) byte {

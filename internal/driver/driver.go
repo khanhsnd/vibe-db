@@ -736,6 +736,10 @@ type ReviewedStatement struct {
 	SQL     string
 	Keyword string
 	Hazard  domain.Hazard
+	// Reads says the reviewer can vouch that the statement only reads, which is what a read-only
+	// connection asks rather than the absence of a Hazard: a statement no list knows is not a
+	// write anybody warned about, and it is still not sent. See domain.Access.Refuses.
+	Reads bool
 }
 
 // Problem is something wrong with a script that the lexer can *prove* without a server: a quote

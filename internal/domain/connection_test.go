@@ -348,27 +348,24 @@ func TestAccessRefusesEveryHazard(t *testing.T) {
 	hazards := []Hazard{HazardWrite, HazardUnfiltered, HazardDestructive}
 
 	for _, hazard := range hazards {
-		if !AccessReadOnly.Refuses(hazard, "delete") {
+		if !AccessReadOnly.Refuses(hazard, true) {
 			t.Errorf("read-only allowed %s", hazard)
 		}
-		if AccessReadWrite.Refuses(hazard, "delete") {
+		if AccessReadWrite.Refuses(hazard, false) {
 			t.Errorf("read and write refused %s", hazard)
 		}
 	}
 
-	if AccessReadOnly.Refuses(HazardNone, "select") {
-		t.Error("read-only refused a SELECT")
+	if AccessReadOnly.Refuses(HazardNone, true) {
+		t.Error("read-only refused a read")
 	}
 }
 
-// TestAccessRefusesAWritingClause is where the two rules part company: a CTE writes without saying
-// so in its first word, so a confirmation lets it by and a refusal does not.
-func TestAccessRefusesAWritingClause(t *testing.T) {
-	if !AccessReadOnly.Refuses(HazardNone, "with") {
-		t.Error("read-only allowed a WITH, which may hold a DELETE")
-	}
-	if !AccessReadOnly.Refuses(HazardNone, " WITH ") {
-		t.Error("read-only read the keyword without trimming or folding it")
+// TestAccessRefusesWhatNobodyVouchedFor is where the two rules part company: a statement no list
+// knows carries no hazard, so a confirmation lets it by — and a refusal does not.
+func TestAccessRefusesWhatNobodyVouchedFor(t *testing.T) {
+	if !AccessReadOnly.Refuses(HazardNone, false) {
+		t.Error("read-only allowed a statement its reviewer could not vouch for")
 	}
 	if Environment("").NeedsConfirmation(HazardNone) {
 		t.Error("a confirmation asked about a statement that reads")

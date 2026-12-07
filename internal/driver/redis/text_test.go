@@ -148,3 +148,31 @@ func TestFormatLeavesAnUnfinishedQuoteAlone(t *testing.T) {
 		t.Errorf("Format() = %q, want it unchanged", got)
 	}
 }
+
+// TestReviewVouchesOnlyForReads is the read-only guard's question, which a list of writes could
+// never answer: a command this side has not heard of is not a read.
+func TestReviewVouchesOnlyForReads(t *testing.T) {
+	tests := []struct {
+		script string
+		reads  bool
+	}{
+		{`GET user:1`, true},
+		{`HGETALL user:1`, true},
+		{`SORT list`, true},
+		{`SORT list STORE other`, false},
+		{`HMSET user:1 a b`, false},
+		{`MODULE LOAD /tmp/x.so`, false},
+		{`FUNCTION LOAD "#!lua name=x"`, false},
+		{`BLMOVE a b LEFT RIGHT 0`, false},
+	}
+
+	for _, test := range tests {
+		statements := text{}.Review(test.script).Statements
+		if len(statements) != 1 {
+			t.Fatalf("Review(%q) = %d statements, want 1", test.script, len(statements))
+		}
+		if got := statements[0].Reads; got != test.reads {
+			t.Errorf("Review(%q).Reads = %v, want %v", test.script, got, test.reads)
+		}
+	}
+}

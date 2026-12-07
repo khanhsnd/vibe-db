@@ -63,6 +63,14 @@ type Dialect struct {
 	// DollarQuotes says `$tag$ … $tag$` is a string, which is how a PostgreSQL function body
 	// carries semicolons without ending the statement that declares it.
 	DollarQuotes bool
+	// EscapeStrings says `E'…'` is a string in which `\` *is* an escape, though the engine's plain
+	// strings take it literally — PostgreSQL's. Without it `E'\''` reads as an open quote and the
+	// rest of the script, every statement after it included, as the inside of one string.
+	EscapeStrings bool
+	// QQuotes says `q'[…]'` is a string whose own delimiter, not a quote, ends it — Oracle's
+	// alternative quoting, in which `'` needs no doubling. A lexer that did not know it would end
+	// the string at the first `'` inside and read what follows as statements.
+	QQuotes bool
 	// LikeInColumnList says a table copied from another declares the copy inside its column
 	// list — `CREATE TABLE new (LIKE old INCLUDING ALL)` — rather than as a clause after the
 	// name, and has to be asked for the defaults and indexes the other engine's LIKE takes
@@ -488,6 +496,7 @@ var (
 		NamespaceIsSchema:      true,
 		ParamPrefix:            "$",
 		DollarQuotes:           true,
+		EscapeStrings:          true,
 		MultiRowValues:         true,
 		EmptyInsert:            " DEFAULT VALUES",
 		LikeInColumnList:       true,
@@ -703,6 +712,7 @@ var (
 	// what an engine older than the standard looks like: no LIMIT, no multi-row VALUES, no bare
 	// SELECT, and an insert that may already be there written as two ordinary statements.
 	Oracle = Dialect{
+		QQuotes:                true,
 		IdentQuote:             '"',
 		ParamPrefix:            ":",
 		FetchPaging:            true,

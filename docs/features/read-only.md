@@ -38,12 +38,25 @@ so what a read-only connection refuses is what the editor was already underlinin
 - **A typed statement is decided by the engine's own reviewer.** `driver.Text.Review` reads the
   script, and one statement that would write refuses the **whole script** — a run is not half done.
   The reader is told which: `TRUNCATE was not sent to the server`.
-- **`WITH` is refused**, even though the confirmation rule lets it by. `WITH gone AS (DELETE FROM …)
-  SELECT …` is one statement whose verb is inside a parenthesis, and PostgreSQL and SQL Server both
-  run it. This is where the two rules part company on purpose: **a confirmation defaults to allowing
-  and a refusal defaults to refusing**, because being wrong costs the opposite thing in each — a
-  question nobody needed is a nuisance, and a write nobody expected is the mistake the mode exists to
-  prevent.
+- **Only what is vouched for as a read is sent.** A confirmation defaults to allowing and a refusal
+  defaults to refusing, because being wrong costs the opposite thing in each — a question nobody
+  needed is a nuisance, and a write nobody expected is the mistake the mode exists to prevent. So the
+  reviewer answers `Reads` beside the `Hazard`, each grammar from a **list of reads**
+  (`domain.SQLStatement`, `MongoReads`, `RedisCommand`), and anything no list knows — `SET GLOBAL`,
+  `PRAGMA`, a PL/SQL block, a Redis command from a release after the list — is refused. A list of
+  writes was tried first and let through every write nobody had thought to put on it.
+- **A SQL statement is read word by word, not by its first word alone.** It is a read when its first
+  word is one (`SELECT`, `WITH`, `VALUES`, `TABLE`, `SHOW`, `DESCRIBE`, `EXPLAIN`, `USE`, `COMMIT`,
+  `ROLLBACK`) **and no word inside it writes** — so a data-modifying CTE, `SELECT … INTO`,
+  `INTO OUTFILE`, `EXPLAIN ANALYZE DELETE` and a SQL Server batch such as `SELECT 1 DELETE FROM t`
+  (one statement to the splitter, two to the server) are all refused. The `UPDATE` of `FOR UPDATE`
+  locks and writes nothing, and is let through. The inside of a MySQL `/*! … */` comment is read as
+  words too, because MySQL runs it. What this still cannot see is a **function** that writes, called
+  from inside a SELECT — `nextval`, `pg_terminate_backend` — which is one more reason a read-only
+  account on the server is the protection and this is the guard.
+- **An `aggregate` that writes is not a read.** A pipeline with a `$out` or a `$merge` stage is
+  destructive — `$out` replaces a collection — wherever the pipeline is written, the method's argument
+  or a `runCommand`'s `pipeline` field. A Redis `SORT … STORE` is a write for the same reason.
 - **A routine call is refused.** Its body is a program this side has not read and cannot vouch for,
   so it is a write whatever it turns out to do.
 - **A restore is refused**, both this app's own and the vendor's — `mongorestore`, `mysql`,

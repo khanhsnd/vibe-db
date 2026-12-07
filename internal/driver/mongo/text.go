@@ -68,33 +68,67 @@ func (text) Review(script string) driver.Review {
 			continue
 		}
 
-		reviewed.Keyword, reviewed.Hazard = verb(one)
+		reviewed.Keyword, reviewed.Hazard, reviewed.Reads = verb(one)
 		statements = append(statements, reviewed)
 	}
 
 	return driver.Review{Statements: statements, Problems: problems}
 }
 
-// verb is the method a command is answered for, and what that method will do. `runCommand` is the
-// one whose reach is its argument's rather than its own name's — the *first field* of a command
-// document is the command, so `db.runCommand({ drop: "users" })` is read as the drop it is.
-func verb(one statement) (string, domain.Hazard) {
+// verb is the method a command is answered for, what that method will do, and whether it only
+// reads. `runCommand` is the one whose reach is its argument's rather than its own name's — the
+// *first field* of a command document is the command, so `db.runCommand({ drop: "users" })` is read
+// as the drop it is.
+//
+// An `aggregate` is a read until one of its stages writes, and `$out` *replaces* a collection — so
+// the pipeline is read wherever it is written, as the method's argument or as a command's
+// `pipeline` field. A pipeline that is not a list of documents is not vouched for as a read.
+func verb(one statement) (string, domain.Hazard, bool) {
 	method, filtered := one.Method, one.Filtered()
+	pipeline := one.Arg(0)
 
 	if strings.EqualFold(method, "runCommand") {
-		if fields := one.Filter(); len(fields) > 0 {
-			// The *first field* of a command document is the command: `{ drop: "users" }` names one
-			// collection and `{ dropDatabase: 1 }` names a whole database.
-			//
-			// It is answered for as though it were unfiltered, because a command carried this way
-			// keeps its filter out of reach — an update's own `q` is nested inside an array — and a
-			// warning the reader can dismiss is cheaper than one they never saw.
-			return fields[0].Key, domain.MongoHazard(fields[0].Key, false)
+		fields := one.Filter()
+		if len(fields) == 0 {
+			return method, domain.MongoHazard(method, filtered), false
 		}
-		return method, domain.MongoHazard(method, filtered)
+		// It is answered for as though it were unfiltered, because a command carried this way
+		// keeps its filter out of reach — an update's own `q` is nested inside an array — and a
+		// warning the reader can dismiss is cheaper than one they never saw.
+		method, filtered, pipeline = fields[0].Key, false, nil
+		for _, field := range fields {
+			if field.Key == "pipeline" {
+				pipeline = field.Value
+			}
+		}
 	}
 
-	return method, domain.MongoHazard(method, filtered)
+	hazard := domain.MongoHazard(method, filtered)
+	if !strings.EqualFold(method, "aggregate") {
+		return method, hazard, hazard == domain.HazardNone && domain.MongoReads(method)
+	}
+
+	names, ok := stageNames(pipeline)
+	if writes := domain.MongoAggregate(names); writes != domain.HazardNone {
+		hazard = writes
+	}
+	return method, hazard, ok && hazard == domain.HazardNone
+}
+
+// stageNames is the first field of every stage of a pipeline — `$match`, `$out` — which is the
+// name a stage is known by.
+func stageNames(pipeline any) ([]string, bool) {
+	documents, err := stages(pipeline)
+	if err != nil {
+		return nil, false
+	}
+	names := make([]string, 0, len(documents))
+	for _, stage := range documents {
+		for _, field := range stage {
+			names = append(names, field.Key)
+		}
+	}
+	return names, true
 }
 
 // Format lays a command out: one field to a line where a brace holds more than a line comfortably

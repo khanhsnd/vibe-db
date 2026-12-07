@@ -62,7 +62,7 @@ func (s readOnly) reviewed(script string) error {
 	}
 
 	for _, one := range s.text.Review(script).Statements {
-		if domain.AccessReadOnly.Refuses(one.Hazard, one.Keyword) {
+		if domain.AccessReadOnly.Refuses(one.Hazard, one.Reads) {
 			return refuse(statementName(one.Keyword))
 		}
 	}

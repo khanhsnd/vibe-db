@@ -54,6 +54,19 @@ func (d Dialect) Lex(script string) []Token {
 		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
 			at++
 
+		case d.EscapeStrings && (c == 'e' || c == 'E') && peek(script, at) == '\'' &&
+			(at == 0 || !isWordByte(script[at-1])):
+			tokens = append(tokens, d.escaped().lexQuoted(script, at+1, '\'', TokenString))
+			tokens[len(tokens)-1] = token(TokenString, script, at,
+				tokens[len(tokens)-1].End, tokens[len(tokens)-1].Unterminated)
+			at = tokens[len(tokens)-1].End
+
+		case d.QQuotes && qQuoteAt(script, at) > 0:
+			skip := qQuoteAt(script, at)
+			end, closed := qQuoteEnd(script, at+skip)
+			tokens = append(tokens, token(TokenString, script, at, end, !closed))
+			at = end
+
 		case c == '\'', c == '"' && d.IdentQuote != '"':
 			tokens = append(tokens, d.lexQuoted(script, at, c, TokenString))
 			at = tokens[len(tokens)-1].End
@@ -128,6 +141,51 @@ func (d Dialect) lexQuoted(script string, at int, quote byte, kind TokenKind) To
 		}
 	}
 	return token(kind, script, at, len(script), true)
+}
+
+// escaped is this dialect reading `\` as an escape, which is what the inside of `E'…'` is.
+func (d Dialect) escaped() Dialect {
+	d.BackslashEscapes = true
+	return d
+}
+
+// qQuoteAt answers how many bytes `q'` or `nq'` takes at this point — zero where neither starts
+// here. A `q` that is the end of a longer word (`seq'…'` is not a thing, but `faq` is a name) does
+// not count, which is why the byte before it is asked as well.
+func qQuoteAt(script string, at int) int {
+	if at > 0 && isWordByte(script[at-1]) {
+		return 0
+	}
+	rest := script[at:]
+	for _, prefix := range []string{"q'", "Q'", "nq'", "nQ'", "Nq'", "NQ'"} {
+		if strings.HasPrefix(rest, prefix) && len(rest) > len(prefix) {
+			return len(prefix)
+		}
+	}
+	return 0
+}
+
+// qQuoteEnd reads a q-quoted body whose delimiter is the byte at `at`: a bracket closes with its
+// partner and anything else with itself, always followed by the closing `'`.
+func qQuoteEnd(script string, at int) (int, bool) {
+	open := script[at]
+	closer := open
+	switch open {
+	case '[':
+		closer = ']'
+	case '(':
+		closer = ')'
+	case '{':
+		closer = '}'
+	case '<':
+		closer = '>'
+	}
+	for i := at + 1; i+1 < len(script); i++ {
+		if script[i] == closer && script[i+1] == '\'' {
+			return i + 2, true
+		}
+	}
+	return len(script), false
 }
 
 func token(kind TokenKind, script string, start, end int, unterminated bool) Token {
