@@ -234,6 +234,9 @@ minutes of perfectly ordinary work — so the bound is the reader's own press, w
 `rowsTimeout`'s rule for [a streamed read of every row](row-limit.md) applied to a statement. Execute,
 Explain and a console line all go through the one bound method and all carry a **run id**, which is
 what Stop cancels; a run without one keeps a clock, nothing on this side being able to end it.
+**Closing the tab presses Stop.** The button goes with the tab, so a statement still running when its
+tab is closed is cancelled rather than left holding its locks on the server with nothing left to stop
+it — and a [schema search](search.md) closed mid-run is stopped the same way.
 
 **Whose timeout a long statement has is therefore the server's**, which is where such a limit belongs:
 `max_execution_time`, `statement_timeout`, a query governor — administered per database and per

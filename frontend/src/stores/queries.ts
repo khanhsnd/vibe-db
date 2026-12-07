@@ -62,8 +62,13 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
       pending: { ...s.pending, [tabId]: runId },
     }))
 
+    // A tab closed while this ran has been discarded, and an answer for it would only bring back a
+    // run nobody can see — so nothing lands unless this is still the tab's run.
+    const current = () => get().pending[tabId] === runId
+
     try {
       const result = await queries.run(sessionId, { ...request, runId })
+      if (!current()) return
       set((s) => ({
         runs: {
           ...s.runs,
@@ -71,6 +76,7 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
         },
       }))
     } catch (thrown) {
+      if (!current()) return
       set((s) => ({
         runs: {
           ...s.runs,
@@ -84,7 +90,7 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
         },
       }))
     } finally {
-      set((s) => ({ pending: omit(s.pending, tabId) }))
+      if (current()) set((s) => ({ pending: omit(s.pending, tabId) }))
     }
   },
 
@@ -100,8 +106,13 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
     if (runId) void queries.cancel(runId)
   },
 
-  discard: (tabId) =>
-    set((s) => ({ runs: omit(s.runs, tabId), pending: omit(s.pending, tabId) })),
+  // Closing a tab stops what it was running: the Stop button goes with the tab, and a statement
+  // nobody can see any more would otherwise go on holding its locks on the server.
+  discard: (tabId) => {
+    const runId = get().pending[tabId]
+    if (runId) void queries.cancel(runId)
+    set((s) => ({ runs: omit(s.runs, tabId), pending: omit(s.pending, tabId) }))
+  },
 }))
 
 function omit<T>(source: Record<string, T>, key: string): Record<string, T> {
