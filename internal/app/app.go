@@ -38,6 +38,7 @@ type App struct {
 	Updates *UpdateAPI
 
 	sessions *session.Manager
+	cancel   context.CancelFunc
 	version  string
 }
 
@@ -144,6 +145,11 @@ func engines() *driver.Registry {
 }
 
 func (a *App) Startup(ctx context.Context) {
+	// Every bound method derives its deadline from this one context, and it is cancelled when the
+	// window closes: a query, a backup or a dump still running then is stopped on its way out rather
+	// than cut off by the process exiting, which is what lets it remove a half-written file.
+	ctx, a.cancel = context.WithCancel(ctx)
+
 	a.Connections.useContext(ctx)
 	a.Queries.useContext(ctx)
 	a.System.useContext(ctx)
@@ -157,6 +163,12 @@ func (a *App) Startup(ctx context.Context) {
 
 func (a *App) Shutdown(context.Context) {
 	a.Connections.scheduler.close()
+	// A job still running is told to stop and then waited for — briefly — so that it can throw away
+	// what it had half written and record that it did not finish. See scheduler.drain.
+	if a.cancel != nil {
+		a.cancel()
+	}
+	a.Connections.scheduler.drain(shutdownGrace)
 	// The queue goes down before the sessions it is reading through: a transfer still moving would
 	// otherwise be a transfer reading a store that had just been closed underneath it.
 	a.Stores.close()

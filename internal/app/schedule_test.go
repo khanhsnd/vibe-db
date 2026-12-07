@@ -197,3 +197,29 @@ func TestATaskThatJustStartedIsNotDueAgain(t *testing.T) {
 		t.Error("a task that started a second ago, unrecorded, was due again")
 	}
 }
+
+// Closing the app waits for a running job to finish cleaning up, and no longer than it was given.
+func TestDrainWaitsForARunningJobAndNoLonger(t *testing.T) {
+	s := newScheduler(tasksAPI(t))
+
+	s.claim("backup")
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		s.release("backup")
+	}()
+	began := time.Now()
+	s.drain(5 * time.Second)
+	if s.running("backup") {
+		t.Fatal("drain returned while the job was still running")
+	}
+	if waited := time.Since(began); waited > 2*time.Second {
+		t.Fatalf("drain waited %v for a job that ended after 50ms", waited)
+	}
+
+	s.claim("stuck")
+	began = time.Now()
+	s.drain(100 * time.Millisecond)
+	if waited := time.Since(began); waited > time.Second {
+		t.Fatalf("drain waited %v past a grace of 100ms", waited)
+	}
+}

@@ -82,6 +82,26 @@ func (s *scheduler) close() {
 	}
 }
 
+// shutdownGrace is how long closing the app waits for a running job to notice it has been told to
+// stop. A job holds no transaction a dying process would leave behind, but a backup does hold a file
+// it removes when it fails — and a run it never got to record would read as one still going.
+const shutdownGrace = 10 * time.Second
+
+// drain waits until no job is running, or until the time is up. It is called after the context every
+// job runs under has been cancelled, so what it waits for is the clean-up, not the work.
+func (s *scheduler) drain(grace time.Duration) {
+	deadline := time.Now().Add(grace)
+	for time.Now().Before(deadline) {
+		s.mu.Lock()
+		idle := len(s.inFlight) == 0
+		s.mu.Unlock()
+		if idle {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 // tick fires everything whose moment has come, each on its own goroutine.
 //
 // Its own and not one after another, because a job is given hours: a backup that runs from two in

@@ -59,6 +59,13 @@ first; an export into a folder somebody is watching usually wants the second.
 
 It is decided **once, when the app opens**, so a laptop opened twice does not fire a job twice.
 
+### Closing the app while a job runs
+
+A job still going when the window closes is **stopped**, not left to the process dying under it:
+everything it was doing is cancelled, and closing waits up to ten seconds for it to notice — long
+enough for a backup to remove the file it had half written and for the run to be recorded as failed.
+A job that has not stopped by then is cut off, and its row says nothing about that run.
+
 ### Two jobs at once
 
 Each firing runs on its own, so a backup that takes two hours is not two hours in which nothing else
