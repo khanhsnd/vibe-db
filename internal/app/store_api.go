@@ -1052,8 +1052,6 @@ func (a *StoreAPI) watch() {
 	}
 
 	go func() {
-		defer a.watching.Store(false)
-
 		// One straight away, and then on the clock. Without it a job that started and finished
 		// inside the first half second would push **nothing at all**, and the panel would sit
 		// looking at a queue that had already emptied — which a live run is how anybody finds out.
@@ -1063,7 +1061,16 @@ func (a *StoreAPI) watch() {
 		defer ticker.Stop()
 
 		for range ticker.C {
-			if a.push() == 0 {
+			if a.push() > 0 {
+				continue
+			}
+
+			// Nothing is moving, so the flag is let go — and then the queue is asked once more,
+			// because a Submit that landed after the report and before the line below found the
+			// flag still set and left its job to this loop. Returning without looking would leave
+			// that job running with nobody pushing its progress.
+			a.watching.Store(false)
+			if a.queue.Report().Active == 0 || !a.watching.CompareAndSwap(false, true) {
 				return
 			}
 		}
