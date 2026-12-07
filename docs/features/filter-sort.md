@@ -7,6 +7,12 @@ statement this side writes: the conditions are spelled into a `WHERE` and the se
 result and the history log hold their rows already and are only ever *sorted* — by a header's `⋮`
 menu, in memory.
 
+**What is decided in memory compares a numeric column as numbers, digit by digit.** A cell arrives
+as the server's own text and a `BIGINT` or a `NUMERIC(38,10)` holds more digits than a JavaScript
+number keeps, so a plain decimal is compared exactly (`features/results/numbers.ts`) and only a
+spelling with an exponent is read as a float; a cell that is not a number at all is compared as the
+text it is.
+
 **A [server monitor's panes](monitor.md#narrowing-and-ordering) build the same conditions and apply
 them themselves.** Their rows are one catalogue answer, all of it already in memory, and one of the
 engines behind them takes no condition at all — so the panel, the operators and the sort are the ones

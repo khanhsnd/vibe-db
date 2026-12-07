@@ -1,5 +1,6 @@
 import { activeFilter, type Condition, type Criterion, type FilterOp, type Group } from './filter'
 import { isNumeric } from './columnType'
+import { compareNumbers } from './numbers'
 import type { Cell, ResultColumn } from './resultSet'
 
 /**
@@ -153,11 +154,7 @@ function decides(operator: FilterOp, value: Cell, values: string[], asNumber: bo
 function compare(value: string, against: string, asNumber: boolean): number {
   if (!asNumber) return value.localeCompare(against)
 
-  const left = Number(value)
-  const right = Number(against)
   // A column that reads as numeric can still hold something that is not one — a `TIME(6)` duration,
-  // an engine's own word for a missing measurement. Such a pair is compared as the text it is rather
-  // than as two NaNs, which would have compared equal.
-  if (Number.isNaN(left) || Number.isNaN(right)) return value.localeCompare(against)
-  return left - right
+  // an engine's own word for a missing measurement. Such a pair is compared as the text it is.
+  return compareNumbers(value, against) ?? value.localeCompare(against)
 }

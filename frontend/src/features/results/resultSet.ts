@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Cell, TableColumn } from '@/bridge/tables'
 
 import { isNumeric } from './columnType'
+import { compareNumbers } from './numbers'
 
 export type { Cell }
 
@@ -264,7 +265,9 @@ export function sortedOrder(
           return left === null ? 1 : -1
         }
 
-        const outcome = key.numeric ? Number(left) - Number(right) : left.localeCompare(right)
+        const outcome = key.numeric
+          ? (compareNumbers(left, right) ?? left.localeCompare(right))
+          : left.localeCompare(right)
         if (outcome !== 0) return key.sign * outcome
       }
       return 0
