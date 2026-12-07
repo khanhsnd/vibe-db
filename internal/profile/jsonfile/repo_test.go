@@ -138,13 +138,19 @@ func TestWriteLeavesNoTempFilesBehind(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDir() error = %v", err)
 	}
+	// The lock file beside it stays on purpose: removing one another process may be waiting on would
+	// let two writers each hold a lock on a different file. See jsonstore.Update.
+	var kept []string
 	for _, entry := range entries {
 		if strings.HasPrefix(entry.Name(), ".") {
 			t.Errorf("temp file left behind: %s", entry.Name())
 		}
+		if !strings.HasSuffix(entry.Name(), ".lock") {
+			kept = append(kept, entry.Name())
+		}
 	}
-	if len(entries) != 1 {
-		t.Errorf("directory holds %d entries, want just connections.json", len(entries))
+	if len(kept) != 1 {
+		t.Errorf("directory holds %v, want just connections.json", kept)
 	}
 }
 
