@@ -10,6 +10,22 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/driver"
 )
 
+// explainable is every leading keyword a plan can be asked for by writing `EXPLAIN` in front of
+// it. Anything else is not planned at all, and for a reason sharper than its being pointless:
+// `EXPLAIN ` in front of `ANALYZE DELETE FROM t` is `EXPLAIN ANALYZE DELETE FROM t`, which **runs**
+// the DELETE to time it — before the statement itself has even reached the server to fail.
+var explainable = map[string]bool{
+	"select": true, "with": true, "values": true, "table": true,
+	"insert": true, "update": true, "delete": true, "merge": true, "replace": true,
+}
+
+// Explainable says a plan may be asked for by putting `EXPLAIN` in front of a statement — that the
+// two together are an EXPLAIN of that statement and not some other EXPLAIN its first word turns
+// them into. The engines that write their EXPLAIN as a prefix ask this before they do.
+func Explainable(statement string) bool {
+	return explainable[LeadingKeyword(statement)]
+}
+
 // JSONPlan runs an EXPLAIN that answers with a JSON document and hands it back laid out. Both SQL
 // engines have such a form and both answer with it as text in a single column; what the document
 // *says* is entirely theirs to read.

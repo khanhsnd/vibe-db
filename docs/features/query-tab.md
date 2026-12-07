@@ -65,7 +65,11 @@ guarded like Execute for exactly that reason; see
 - **The plan is read by the driver, never by the frontend.** Each engine asks in two forms — the
   `EXPLAIN` a reader would have typed, and the JSON form that carries a number per step — and both
   land in `driver.Plan`. **Neither is ever the `ANALYZE` form**: the statement runs once, on the path
-  every statement takes, and the plan alongside it is an estimate.
+  every statement takes, and the plan alongside it is an estimate. Where the plan is asked for by
+  writing `EXPLAIN` in front of the statement (MySQL, PostgreSQL), a statement that does not start
+  with a plannable word is **not planned** (`sqlkit.Explainable`): `EXPLAIN ` in front of
+  `ANALYZE DELETE FROM t` is `EXPLAIN ANALYZE DELETE`, which would run the DELETE before the
+  statement itself had even failed.
 - **Either form may fail on its own and the other is still shown.** A plan that cannot be had at all
   is no plan rather than a failure: the statement has run, its rows are in hand, and the two extra
   panes simply do not appear.

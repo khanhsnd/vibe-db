@@ -59,8 +59,13 @@ var flags = []string{
 //
 // Either can fail on its own and the other is still worth showing; nothing at all is no plan rather
 // than a failure, the statement itself having run and its rows being what the reader asked for.
-// Neither form is ever the ANALYZE one — the statement is run exactly once, by the caller.
+// Neither form is ever the ANALYZE one — the statement is run exactly once, by the caller, and a
+// statement whose first word would turn the prefix into another EXPLAIN (`ANALYZE DELETE …`) is
+// not planned at all: see sqlkit.Explainable.
 func explainPlan(ctx context.Context, q sqlkit.Queryer, statement string) *driver.Plan {
+	if !sqlkit.Explainable(statement) {
+		return nil
+	}
 	plan := readJSONPlan(ctx, q, statement)
 
 	explained, err := sqlkit.Read(ctx, q, "EXPLAIN "+statement, 0, nil)

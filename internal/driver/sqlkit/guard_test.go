@@ -100,3 +100,18 @@ func TestHasClauseReadsStringsAsTheEngineDoes(t *testing.T) {
 		}
 	}
 }
+
+// TestExplainableRefusesWhatWouldBecomeAnotherExplain is Explain pressed on `ANALYZE DELETE FROM t`:
+// written after `EXPLAIN `, it is `EXPLAIN ANALYZE DELETE`, which runs the DELETE.
+func TestExplainableRefusesWhatWouldBecomeAnotherExplain(t *testing.T) {
+	for _, statement := range []string{"ANALYZE DELETE FROM t", "analyse verbose delete from t", "EXPLAIN ANALYZE SELECT 1", "VERBOSE DELETE FROM t"} {
+		if Explainable(statement) {
+			t.Errorf("Explainable(%q) = true", statement)
+		}
+	}
+	for _, statement := range []string{"SELECT 1", "  -- why\nDELETE FROM t WHERE id = 1", "(SELECT 1)", "WITH x AS (SELECT 1) SELECT * FROM x"} {
+		if !Explainable(statement) {
+			t.Errorf("Explainable(%q) = false", statement)
+		}
+	}
+}
