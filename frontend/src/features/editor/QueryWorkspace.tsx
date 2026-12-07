@@ -134,9 +134,16 @@ export function QueryWorkspace({
    */
   const format = useCallback(() => {
     if (sessionId === null || tab.sql.trim() === '') return
+    const asked = tab.sql
     void queries
-      .format(sessionId, tab.sql)
-      .then((laid) => laid !== tab.sql && editQuery(tab.id, { sql: laid }))
+      .format(sessionId, asked)
+      .then((laid) => {
+        // The answer is a layout of the text that was sent. Anything typed while it was on its way
+        // would be overwritten by it, so it is put in only if the buffer still holds that text.
+        const now = useTabsStore.getState().tabs.find((one) => one.id === tab.id)
+        if (now?.kind !== 'query' || now.sql !== asked || laid === asked) return
+        editQuery(tab.id, { sql: laid })
+      })
       .catch(() => {})
   }, [editQuery, sessionId, tab.id, tab.sql])
 

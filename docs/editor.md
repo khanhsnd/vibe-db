@@ -74,7 +74,9 @@ the statement was a `DELETE` or a `deleteMany`.
 
 - **`Ctrl`+`Shift`+`F`** formats, bound on the *window* alongside `F5` — the editor does not own the
   keyboard when the reader is in the output pane, and a shortcut that only works with the caret in
-  the text is a shortcut readers stop reaching for. What it does to a script, and the rules it
+  the text is a shortcut readers stop reaching for. The layout is a round trip to the driver, so it
+  is put in **only if the buffer still holds the text that was sent**: anything typed while it was on
+  its way wins, and pressing it again lays out what is there now. What it does to a script, and the rules it
   follows, are in [features/script.md](features/script.md#laying-a-script-out).
 - **`diagnostics.ts`** is the marking: one `StateField` holding a `DecorationSet`, updated by a
   `StateEffect` when a fresh review lands and **mapped through every change between** — a squiggle a
