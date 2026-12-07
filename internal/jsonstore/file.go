@@ -48,9 +48,22 @@ func (f *File[T]) Read() (T, error) {
 // Update reads the document, hands it to change, and writes it back — all under one lock, so two
 // callers cannot each read the same document and write the other's away. A change that fails
 // writes nothing, because a rejected edit has to leave the file exactly as it was.
+//
+// The lock is held across processes as well, on a file beside the document: `vibe-db mcp` is a
+// second process writing the same history, and an in-process lock alone let each of the two read
+// the file, add its own entry, and rename over the other's.
 func (f *File[T]) Update(change func(*T) error) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	if err := os.MkdirAll(filepath.Dir(f.path), dirMode); err != nil {
+		return err
+	}
+	unlock, err := lockFile(f.path + ".lock")
+	if err != nil {
+		return err
+	}
+	defer unlock()
 
 	doc, err := f.read()
 	if err != nil {

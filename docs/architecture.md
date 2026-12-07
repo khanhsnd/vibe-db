@@ -40,7 +40,9 @@ objects](#buckets-full-of-objects).
   it is put into runs it. See [features/snippets.md](features/snippets.md).
 - **`internal/jsonstore`** — one JSON document on disk: read whole, written whole, and put in place
   by a rename, so a crash mid-write leaves the document that was there rather than half of a new
-  one. `File[T].Update` does the read-change-write under one lock, and writes nothing if the change
+  one. `File[T].Update` does the read-change-write under one lock — held across **processes** as
+  well, on a `.lock` file beside the document, because `vibe-db mcp` writes the same history the
+  window does — and writes nothing if the change
   fails, which is how a rejected delete leaves the file alone. The connection profiles, the query
   history and the snippet library are each one of these, which is why none of the three adapters
   spells atomic writing out.
