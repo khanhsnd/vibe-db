@@ -149,8 +149,11 @@ func (s *Store) address(bucket, key string, query map[string]string) *url.URL {
 	default:
 		target.Host = bucket + "." + s.base.Host
 	}
+	// The key is written as it is, a leading `/` included: `/report.csv` and `report.csv` are two
+	// objects to the service, and trimming the slash addressed the other one — so a move copied the
+	// wrong object and then deleted the only copy of the right one.
 	if key != "" {
-		path += "/" + strings.TrimPrefix(key, "/")
+		path += "/" + key
 	}
 	if path == "" {
 		path = "/"
@@ -342,7 +345,7 @@ func (s *Store) WriteMetadata(
 	bucket, key string,
 	meta objectstore.Metadata,
 ) error {
-	source := "/" + bucket + "/" + strings.TrimPrefix(key, "/")
+	source := "/" + bucket + "/" + key
 	headers := map[string]string{
 		"X-Amz-Copy-Source":        sigv4.EscapePath(source),
 		"X-Amz-Metadata-Directive": "REPLACE",
@@ -726,7 +729,7 @@ func (s *Store) Delete(ctx context.Context, bucket string, keys []string) ([]str
 func (s *Store) Copy(ctx context.Context, bucket, from, toBucket, to string) error {
 	// The source is one header and it carries the bucket as well as the key, escaped — a key with a
 	// space or a plus in it would otherwise name something else.
-	source := "/" + bucket + "/" + strings.TrimPrefix(from, "/")
+	source := "/" + bucket + "/" + from
 	headers := map[string]string{"X-Amz-Copy-Source": sigv4.EscapePath(source)}
 
 	response, err := s.send(

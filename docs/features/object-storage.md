@@ -189,6 +189,11 @@ through, because a bucket and a key space are both one flat namespace whose name
 that flattener puts its **branches before its leaves**, so the folders a page spells stand above the
 objects sitting loose beside them, exactly as they do in an unflattened one.
 
+**A key is sent exactly as it is, a leading `/` included.** `/report.csv` and `report.csv` are two
+objects to every service, so nothing trims the slash off a key — not the request's path and not the
+source a copy names. Trimming it once addressed the other object, which made a move copy the wrong
+one and then delete the only copy of the one asked for.
+
 ## The panel under the grid
 
 Picking a row opens the object below the grid, as seven panes — see

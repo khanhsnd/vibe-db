@@ -333,3 +333,24 @@ func TestVirtualHostStyleNamesTheBucketInTheHost(t *testing.T) {
 		t.Errorf("path = %q, want the key alone", target.Path)
 	}
 }
+
+// TestAKeyWithALeadingSlashIsThatKey is `/report.csv`, which is a different object from
+// `report.csv`. Trimming the slash addressed the other one, so a move copied the wrong object and
+// deleted the only copy of the one asked for.
+func TestAKeyWithALeadingSlashIsThatKey(t *testing.T) {
+	store, seen := serve(t, func(*asked) (int, string) {
+		return http.StatusOK, "<CopyObjectResult></CopyObjectResult>"
+	})
+
+	if err := store.Copy(context.Background(), "shop", "/report.csv", "archive", "/report.csv"); err != nil {
+		t.Fatalf("Copy() error = %v", err)
+	}
+
+	request := (*seen)[0]
+	if request.Path != "/archive//report.csv" {
+		t.Errorf("path = %q, want the key with its slash", request.Path)
+	}
+	if got := request.Header.Get("X-Amz-Copy-Source"); got != "/shop//report.csv" {
+		t.Errorf("copy source = %q, want the key with its slash", got)
+	}
+}
