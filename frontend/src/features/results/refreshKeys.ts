@@ -29,8 +29,11 @@ function isRefreshKey(event: KeyboardEvent): 'f5' | 'r' | null {
   return null
 }
 
-/** Inside an open dialog the grid behind it is not what the reader is looking at. */
-function inDialog(): boolean {
+/**
+ * Inside an open dialog the grid behind it is not what the reader is looking at — nor the editor:
+ * `QueryWorkspace` asks this too before a key runs its statement.
+ */
+export function inDialog(): boolean {
   const focused = document.activeElement
   if (!(focused instanceof Element)) return false
   return focused.closest('dialog, [role="dialog"], [aria-modal="true"]') !== null

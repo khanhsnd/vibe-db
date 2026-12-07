@@ -11,7 +11,8 @@ on the same connection without treading on each other. The toolbar picks the dat
 **Execute** (`F5` or `Ctrl`+`Enter`) or **Explain** runs the statement — `Ctrl`+`R` is the result's
 Refresh, [as everywhere](shell.md#tabs); **Format**
 (`Ctrl`+`Shift`+`F`) lays it out — **each key is in its button's tooltip** rather than on a keycap
-beside it, a toolbar this full having no room for two more things to read past; **Save Snippet**
+beside it, a toolbar this full having no room for two more things to read past, and **none of the
+three runs from inside a dialog**, whose keys are its own; **Save Snippet**
 names it and keeps it, which is [snippets.md](snippets.md); **Stop** cancels it; **Transaction**
 turns autocommit off — for the whole connection rather than for this tab, which is
 [transaction.md](transaction.md). `Ctrl`+`F` searches the buffer itself and has no button, being the

@@ -4,7 +4,7 @@ import { engineInfo, namespaceOf } from '@/bridge/connections'
 import type { HistoryEntry } from '@/bridge/history'
 import { needsConfirming, queries, type ScriptReview } from '@/bridge/query'
 import { emptySnippet, type Snippet, type SnippetInput } from '@/bridge/snippets'
-import { useClaimF5 } from '@/features/results/refreshKeys'
+import { inDialog, useClaimF5 } from '@/features/results/refreshKeys'
 import { SnippetDialog } from '@/features/snippets/SnippetDialog'
 import { BusyBar } from '@/shared/ui/BusyBar'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
@@ -197,6 +197,12 @@ export function QueryWorkspace({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const modifier = event.ctrlKey || event.metaKey
+
+      // A key pressed inside a dialog — Save Snippet, Settings, a connection's — is that dialog's,
+      // and running the whole buffer behind it is the last thing it should do. F5 still does not
+      // reload the WebView.
+      if (event.key === 'F5') event.preventDefault()
+      if (inDialog()) return
 
       if (modifier && event.shiftKey && event.key.toLowerCase() === 'f') {
         event.preventDefault()
