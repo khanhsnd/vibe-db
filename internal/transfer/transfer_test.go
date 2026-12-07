@@ -1,6 +1,7 @@
 package transfer
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -286,4 +287,18 @@ func show(value *string) string {
 		return "NULL"
 	}
 	return `"` + *value + `"`
+}
+
+// A part of a workbook is read whole, so what it inflates to is bounded — and a part past the bound
+// is a failure, never a table cut short.
+func TestAWorkbookPartPastItsBoundIsRefused(t *testing.T) {
+	short := &capped{r: strings.NewReader("abcdef"), left: 4}
+	if _, err := io.ReadAll(short); !errors.Is(err, errPartTooLarge) {
+		t.Fatalf("reading past the bound = %v, want errPartTooLarge", err)
+	}
+
+	fits := &capped{r: strings.NewReader("abcd"), left: 4}
+	if got, err := io.ReadAll(fits); err != nil || string(got) != "abcd" {
+		t.Fatalf("reading up to the bound = %q, %v", got, err)
+	}
 }

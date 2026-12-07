@@ -3,6 +3,7 @@ package transfer
 import (
 	"archive/zip"
 	"encoding/xml"
+	"errors"
 	"io"
 	"math"
 	"strconv"
@@ -372,9 +373,13 @@ func (r *workbookReader) sharedStrings() ([]string, error) {
 			Text string   `xml:"t"`
 		} `xml:"si"`
 	}
-	if err := r.decode("xl/sharedStrings.xml", &table); err != nil {
+	if !r.has("xl/sharedStrings.xml") {
 		// A workbook holding no shared strings holds no such part at all, which is not a failure.
 		return nil, nil
+	}
+	// A part that is there and cannot be read is: every text cell would otherwise import as empty.
+	if err := r.decode("xl/sharedStrings.xml", &table); err != nil {
+		return nil, err
 	}
 
 	strs := make([]string, 0, len(table.Items))
@@ -428,10 +433,54 @@ func (r *workbookReader) decode(part string, into any) error {
 	}
 	defer file.Close()
 
-	if err := xml.NewDecoder(file).Decode(into); err != nil {
+	if err := xml.NewDecoder(&capped{r: file, left: maxPartBytes}).Decode(into); err != nil {
+		if errors.Is(err, errPartTooLarge) {
+			return domain.ValidationError{Field: "file", Message: "holds a part too large to read"}
+		}
 		return badXML(err)
 	}
 	return nil
+}
+
+// maxPartBytes is how much of one part of a workbook is read into memory whole. A zip entry's size is
+// whatever its header claims and a few kilobytes can inflate to gigabytes, so the bound is on what
+// comes *out*: far past any spreadsheet a person keeps, and short of one that takes the app down.
+const maxPartBytes = 512 << 20
+
+var errPartTooLarge = errors.New("workbook part too large")
+
+// capped is a reader that fails, rather than stops, once it has given out its allowance — a part
+// cut short would decode as a smaller, wrong table.
+type capped struct {
+	r    io.Reader
+	left int64
+}
+
+func (c *capped) Read(p []byte) (int, error) {
+	if c.left <= 0 {
+		// A part exactly as long as the allowance is still whole: it is only too large if there is
+		// another byte behind it.
+		var probe [1]byte
+		if n, err := c.r.Read(probe[:]); n == 0 && err != nil {
+			return 0, err
+		}
+		return 0, errPartTooLarge
+	}
+	if int64(len(p)) > c.left {
+		p = p[:c.left]
+	}
+	n, err := c.r.Read(p)
+	c.left -= int64(n)
+	return n, err
+}
+
+func (r *workbookReader) has(part string) bool {
+	for _, file := range r.zip.File {
+		if file.Name == part {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *workbookReader) open(part string) (io.ReadCloser, error) {

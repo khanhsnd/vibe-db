@@ -92,6 +92,9 @@ reader is, so a second import of the same shape of file is Next, Next, `>>`.
   server's own default applies: that is not the same as writing `NULL` into it.
 - **A workbook is asked which sheet.** Excel stores a date as a count of days and says so only in its
   style table, so that table is read and a date column imports as a date rather than as `45678`.
+  Those tables, and the shared strings every text cell points into, are read **whole**, so each is
+  bounded by what it inflates to — 512 MiB — and a workbook past that, or with a shared-string table
+  that will not parse, is refused rather than imported with its text cells empty.
 
 ### What an import mode does
 
