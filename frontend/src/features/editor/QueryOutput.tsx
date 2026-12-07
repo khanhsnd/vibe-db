@@ -51,8 +51,10 @@ export function QueryOutput({
   onPickSnippet,
 }: QueryOutputProps) {
   const statements = run.result?.statements ?? []
-  const script = statements.length > 1
   const failed = failedStatement(run.result)
+  // A script that stopped at its **first** statement holds one outcome, and is still a script: its
+  // failure is what Messages is for, and the pane it is sent to below must exist.
+  const script = statements.length > 1 || failed !== null
   const plan = run.result?.plan ?? null
 
   // A plan is two panes: what it says about itself, and the plan itself in the three ways one is

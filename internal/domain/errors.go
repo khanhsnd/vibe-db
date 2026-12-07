@@ -11,10 +11,17 @@ var (
 	ErrUnknownSchema     = errors.New("schema does not exist")
 	ErrHostUnreachable   = errors.New("cannot reach database server")
 	ErrConnectionTimeout = errors.New("connection timed out")
-	ErrTLSUnsupported    = errors.New("server does not support TLS")
-	ErrTLSNotVerified    = errors.New("server TLS certificate could not be verified")
-	ErrPasswordNotFound  = errors.New("no stored password for profile")
-	ErrUnknownTable      = errors.New("table does not exist")
+	// ErrConnectionLost is a connection that was open and is not any more: the server closed it, a
+	// network in between dropped it, a bastion went away. It is its own sentinel rather than
+	// ErrHostUnreachable because the reader's question is different — not "is the host right" but
+	// "did what I just sent run" — and the honest answer is that nobody on this side can say: the
+	// statement may have been cut off before the server read it or after it committed. What *is*
+	// certain is that a transaction the connection held has been rolled back by the server.
+	ErrConnectionLost   = errors.New("connection to the server was lost")
+	ErrTLSUnsupported   = errors.New("server does not support TLS")
+	ErrTLSNotVerified   = errors.New("server TLS certificate could not be verified")
+	ErrPasswordNotFound = errors.New("no stored password for profile")
+	ErrUnknownTable     = errors.New("table does not exist")
 	// ErrUnknownDefinition is a view or a routine that is no longer there. It is its own sentinel
 	// rather than ErrUnknownTable because a reader is answered by *which* thing is missing, and
 	// "that table no longer exists" is the wrong sentence about a procedure. It is also what an

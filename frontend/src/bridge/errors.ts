@@ -21,6 +21,12 @@ export type ErrorCode =
   | 'HOST_UNREACHABLE'
   | 'TIMEOUT'
   /**
+   * A connection that was open and was cut — the server closed it, the network dropped it. Not
+   * `HOST_UNREACHABLE`, because the host was reached: what the reader needs to know is that the
+   * statement may or may not have run, and that an open transaction is gone — see `errors.md`.
+   */
+  | 'CONNECTION_LOST'
+  /**
    * This app's own clock ran out, which is **not** `TIMEOUT`: the server may still be running the
    * statement. Nothing here knows whether it finished, so it is never something to retry blindly —
    * see `features/query-tab.md`.

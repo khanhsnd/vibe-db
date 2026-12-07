@@ -86,6 +86,12 @@ ended it, so the connection goes back to the pool either way and the button stop
 `Rollback` — the Go side is asked what is actually held rather than assumed, so a failure never
 leaves the button disagreeing with the connection.
 
+**A connection lost under a transaction has ended it.** The server rolls back everything a cut
+connection held, so the statements that follow answer `CONNECTION_LOST` and so does `Commit` — the
+writes are gone, and a Commit that reported success would be the one lie this feature must never
+tell. `Rollback` on it answers **success**, because what it asked for has already happened, and the
+button stops offering it. See [errors.md](../errors.md).
+
 **Disconnecting rolls back whatever is still open.** A transaction nobody can reach is one the
 server would hold every lock of until the connection died, so `Close` ends it before the pool goes.
 

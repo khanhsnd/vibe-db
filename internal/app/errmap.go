@@ -46,6 +46,8 @@ const (
 	CodeQueryCancelled  ErrorCode = "QUERY_CANCELLED"
 	CodeHostUnreachable ErrorCode = "HOST_UNREACHABLE"
 	CodeTimeout         ErrorCode = "TIMEOUT"
+	// CodeConnectionLost is a connection that was open and was cut — see domain.ErrConnectionLost.
+	CodeConnectionLost ErrorCode = "CONNECTION_LOST"
 	// CodeRunDeadline is this app's clock rather than the server's silence, which is why it is not
 	// CodeTimeout: the run may still be going on the far side. See domain.ErrRunDeadline.
 	CodeRunDeadline      ErrorCode = "RUN_DEADLINE"
@@ -132,6 +134,7 @@ var sentinelToWire = []struct {
 	{domain.ErrFileUnreadable, CodeFileUnreadable, "That file could not be read. Check it is still there and that this account can open it."},
 	{domain.ErrHostUnreachable, CodeHostUnreachable, "Could not reach the server. Check the host and port."},
 	{domain.ErrConnectionTimeout, CodeTimeout, "The server did not respond in time."},
+	{domain.ErrConnectionLost, CodeConnectionLost, "The connection to the server was lost. The statement may or may not have run, so check before running it again. Any open transaction has been rolled back by the server."},
 	{domain.ErrRunDeadline, CodeRunDeadline, "Vibe DB stopped waiting for this. The server may still be running it."},
 	{domain.ErrTLSUnsupported, CodeTLSUnsupported, "The server does not support TLS. Try a lower TLS mode."},
 	{domain.ErrTLSNotVerified, CodeTLSNotVerified, "The server's TLS certificate is not trusted. Use TLS mode Required to encrypt without verifying it."},

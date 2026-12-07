@@ -189,6 +189,12 @@ the server rejects.
   statements above a rejected one *did run*, and throwing would hide how far the script got. A
   script that stops opens the `Messages` pane by itself, and its `Messages (n)` tab says how many
   statements there were to account for.
+- **A script that stopped says so in `Result` as well**, wherever no statement before the failure
+  returned rows: the pane draws the failure — its code, the server's wording, and which statement
+  the script stopped at — and never `Statement finished. 0 rows affected.` That line used to be
+  what a script whose **first** statement failed looked like, which is how a connection lost under
+  an `UPDATE` read as a write that matched nothing. `Messages` is offered for such a script too,
+  though it holds one outcome: it is still a script, and its failure is what that pane is for.
 - **Rows are paged under the grid by the same pager the table view has.** What a read returned is a
   *prefix* of the result, and the pager cuts pages out of it in memory — turning to a page it
   already holds reads nothing. A total shown as `1,000+` on the status line says the prefix stopped

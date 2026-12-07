@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, CircleSlash, Terminal } from 'lucide-react'
 
-import type { AppError } from '@/bridge/errors'
+import { AppError, type ErrorCode } from '@/bridge/errors'
 import { rowExport, type ExportFormat } from '@/bridge/export'
-import { queries, type QueryResult } from '@/bridge/query'
+import { failedStatement, queries, type QueryResult } from '@/bridge/query'
 import { ALL_ROWS } from '@/bridge/rows'
 import type { TableColumn } from '@/bridge/tables'
 import { cn } from '@/lib/cn'
@@ -68,6 +68,11 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }
   const { running, result, error } = run
 
   const grid = result !== null && result.columns.length > 0 ? result : null
+  // A script that stopped on a statement answers without throwing — what ran before it still ran —
+  // and where nothing it ran returned rows, its failure is what this pane says. Without this the
+  // pane fell through to "Statement finished. 0 rows affected" for a script whose *first* statement
+  // failed, which is exactly what a connection lost mid-script looked like: a write reported as done.
+  const stoppedAt = useMemo(() => scriptFailure(result), [result])
   // A read-only connection's result is read whatever it selected from: the write behind an edit
   // would be refused, and a cell that takes what is typed and then throws it away is worse than one
   // that never opened. See `domain.Access`.
@@ -295,6 +300,8 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }
               onRefresh={onRefresh}
               formatValue={formatValue}
             />
+          ) : stoppedAt !== null ? (
+            <ErrorPanel error={stoppedAt} />
           ) : result !== null ? (
             <SuccessPanel rowsAffected={result.rowsAffected} />
           ) : (
@@ -454,6 +461,20 @@ function ErrorPanel({ error }: { error: AppError }) {
         <CopyButton text={whole} label="Copy the error" />
       </div>
     </div>
+  )
+}
+
+/** The statement a script stopped at, as the error the pane draws for one that threw. */
+function scriptFailure(result: QueryResult | null): AppError | null {
+  const failed = failedStatement(result)
+  if (failed === null || result === null) return null
+
+  const at = result.statements.indexOf(failed) + 1
+  return new AppError(
+    failed.errorCode as ErrorCode,
+    failed.error,
+    undefined,
+    `The script stopped at statement ${at}; nothing after it was sent.\n${failed.sql}`,
   )
 }
 

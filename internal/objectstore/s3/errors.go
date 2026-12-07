@@ -2,6 +2,7 @@ package s3
 
 import (
 	"encoding/xml"
+	"errors"
 	"io"
 	"net/http"
 
@@ -117,6 +118,11 @@ func what(failure serviceError, fallback string) string {
 // because a request to a service that answered nothing is a service that was not reached.
 func wire(err error) error {
 	if mapped := neterr.Map(err); mapped != nil {
+		// A connection cut part way through is still worth another attempt: it is named for the
+		// reader should the attempts run out, and retried until they do.
+		if errors.Is(mapped, domain.ErrConnectionLost) {
+			return objectstore.Retryable{Err: mapped}
+		}
 		return mapped
 	}
 	// A connection that dropped part way through is worth another attempt; the reader's own Stop is

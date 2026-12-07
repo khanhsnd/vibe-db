@@ -3,6 +3,7 @@ package sqlkit
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"sync"
 
 	"github.com/khanhsnd/vibe-db/internal/domain"
@@ -66,8 +67,15 @@ func (t *Txn) Commit(context.Context) error {
 	return t.end((*sql.Tx).Commit)
 }
 
+// Rollback on a connection that has been cut answers success, because what it asked for has
+// happened: a server drops every transaction a lost connection held. A Commit on one does **not** —
+// the writes are gone, and saying otherwise is the one lie this half must never tell.
 func (t *Txn) Rollback(context.Context) error {
-	return t.end((*sql.Tx).Rollback)
+	err := t.end((*sql.Tx).Rollback)
+	if errors.Is(err, domain.ErrConnectionLost) {
+		return nil
+	}
+	return err
 }
 
 func (t *Txn) InTransaction() bool {

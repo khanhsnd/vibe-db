@@ -43,6 +43,12 @@ func translateError(err error) error {
 		}
 	}
 
+	// The driver's own word for a socket that went away under it — what it answers once a read finds
+	// the server gone, typically after `wait_timeout` closed an idle connection.
+	if errors.Is(err, mysql.ErrInvalidConn) {
+		return fmt.Errorf("%s: %w", err.Error(), domain.ErrConnectionLost)
+	}
+
 	if errors.Is(err, mysql.ErrNoTLS) {
 		return domain.ErrTLSUnsupported
 	}

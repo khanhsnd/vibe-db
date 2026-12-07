@@ -46,6 +46,11 @@ func translateError(err error) error {
 		return domain.StatementError{Code: pgErr.Code, Message: pgErr.Message}
 	}
 
+	// pgx's word for a connection it has already closed because the socket under it went away.
+	if errors.Is(err, pgconn.ErrConnClosed) {
+		return fmt.Errorf("%s: %w", err.Error(), domain.ErrConnectionLost)
+	}
+
 	if isTLSRefused(err) {
 		return domain.ErrTLSUnsupported
 	}

@@ -14,8 +14,11 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	sqldriver "database/sql/driver"
 	"errors"
+	"io"
 	"net"
+	"syscall"
 
 	"github.com/khanhsnd/vibe-db/internal/domain"
 )
@@ -34,6 +37,8 @@ func Map(err error) error {
 		return domain.ErrTLSNotVerified
 	case errors.Is(err, context.DeadlineExceeded):
 		return domain.ErrConnectionTimeout
+	case isConnectionLost(err):
+		return domain.ErrConnectionLost
 	}
 
 	var netErr net.Error
@@ -45,6 +50,22 @@ func Map(err error) error {
 	}
 
 	return nil
+}
+
+// isConnectionLost is a connection that was open and has been cut: the far side closed it in the
+// middle of a conversation (an EOF where a reply should be), reset it, or this side's socket is
+// already gone. It is read **before** the general net.Error rule below, which would otherwise call a
+// reset "cannot reach the server" — a sentence about the host, when the host was reached perfectly
+// well a moment ago. `driver.ErrBadConn` is database/sql's own word for the same fact, and what it
+// hands back once it has given up retrying on a fresh connection.
+func isConnectionLost(err error) bool {
+	return errors.Is(err, sqldriver.ErrBadConn) ||
+		errors.Is(err, io.EOF) ||
+		errors.Is(err, io.ErrUnexpectedEOF) ||
+		errors.Is(err, net.ErrClosed) ||
+		errors.Is(err, syscall.ECONNRESET) ||
+		errors.Is(err, syscall.ECONNABORTED) ||
+		errors.Is(err, syscall.EPIPE)
 }
 
 func isCertVerificationError(err error) bool {
