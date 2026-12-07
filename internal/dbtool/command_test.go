@@ -121,9 +121,10 @@ func TestMySQLDumpNarrowsByTable(t *testing.T) {
 	if !has(command.Args, "--no-data") {
 		t.Errorf("structure only did not reach mysqldump: %v", command.Args)
 	}
-	// The database, then the tables, and in that order — mysqldump takes them positionally.
-	tail := command.Args[len(command.Args)-3:]
-	if tail[0] != "shop" || tail[1] != "orders" || tail[2] != "customers" {
+	// The database, then the tables, and in that order — mysqldump takes them positionally — and
+	// after `--`, so a name the server chose can never be read as an option.
+	tail := command.Args[len(command.Args)-4:]
+	if tail[0] != "--" || tail[1] != "shop" || tail[2] != "orders" || tail[3] != "customers" {
 		t.Errorf("the namespace and its tables are not the last arguments: %v", tail)
 	}
 }

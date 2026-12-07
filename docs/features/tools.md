@@ -115,6 +115,10 @@ the moment the run ended — `--defaults-file` for MySQL, `PGPASSFILE` for Postg
 MongoDB. All three programs are told **never to prompt**: a child process asking for a password on a
 terminal nobody is looking at is a dump that hangs for ever.
 
+**No name the server chose is ever read as an option.** mysqldump takes the database and its tables
+positionally and reads an option anywhere on its line, so they come after `--`: a table called
+`--result-file=…` is a table. The other programs are handed names only as `--flag=value`.
+
 **The bytes never pass through this app.** Each program is told the path and writes it itself, so a
 dump of a hundred gigabytes costs one log's worth of memory. Nothing here reads a byte of what was
 written either — which is the point of running them.

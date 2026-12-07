@@ -92,7 +92,11 @@ func mysqlDump(kit Kit, request Request) Command {
 
 	// The database, then whatever tables were ticked — which is how mysqldump is told to narrow,
 	// and why an empty list is the whole database rather than nothing.
-	args = append(args, request.Database)
+	//
+	// After `--`, because these are names the *server* chose and mysqldump reads an option anywhere
+	// on its line until it is told the options are over: a table called `--result-file=~/.bashrc`
+	// would otherwise be an instruction to write the dump there.
+	args = append(args, "--", request.Database)
 	args = append(args, request.Include...)
 
 	return Command{Program: kit.Dump, Args: args, Secret: mysqlSecret(request)}
