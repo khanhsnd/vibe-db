@@ -45,6 +45,12 @@ export type ErrorCode =
    * or the change that was held back — see `features/connections.md`.
    */
   | 'READ_ONLY'
+  // A manual transaction asked for something it is not in a state to give — see
+  // `features/transaction.md`. `TRANSACTION_ELSEWHERE` is a statement aimed at another database
+  // than the one a PostgreSQL transaction is in, and was not sent.
+  | 'TRANSACTION_ACTIVE'
+  | 'NO_TRANSACTION'
+  | 'TRANSACTION_ELSEWHERE'
   // The two ways one of an engine's *own* programs fails: it is not on this machine, or it ran and
   // refused. Neither is a server saying anything — see `features/tools.md`.
   | 'TOOL_NOT_FOUND'

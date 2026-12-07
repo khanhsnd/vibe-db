@@ -34,11 +34,19 @@ type Data struct {
 
 // queryer is where this session's statements currently go: the open transaction, or the pool the
 // adapter hands back. It is the one seam, so no method below has to know a transaction exists.
-func (t Data) queryer(database string) (Queryer, error) {
-	if open := t.Tx.Queryer(); open != nil {
-		return open, nil
+//
+// The release is to be called once the statement's rows are read: a transaction's connection
+// answers one statement at a time.
+func (t Data) queryer(database string) (Queryer, func(), error) {
+	open, release, err := t.Tx.Acquire(database)
+	if err != nil {
+		return nil, nil, err
 	}
-	return t.Open(database)
+	if open != nil {
+		return open, release, nil
+	}
+	db, err := t.Open(database)
+	return db, func() {}, err
 }
 
 func (t Data) TableRows(ctx context.Context, page driver.TablePage) (driver.TableRows, error) {
@@ -59,10 +67,11 @@ func (t Data) TableRows(ctx context.Context, page driver.TablePage) (driver.Tabl
 		return driver.TableRows{}, err
 	}
 
-	db, err := t.queryer(page.Database)
+	db, release, err := t.queryer(page.Database)
 	if err != nil {
 		return driver.TableRows{}, err
 	}
+	defer release()
 
 	query := t.Dialect.SelectPage(page, columns, where)
 
@@ -98,10 +107,11 @@ func (t Data) ColumnValues(ctx context.Context, pick driver.ColumnPick) ([]strin
 		return nil, err
 	}
 
-	db, err := t.queryer(pick.Database)
+	db, release, err := t.queryer(pick.Database)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
 
 	// The statement's own bound bounds the read, exactly as a page's does, so no cap is applied
 	// here and nothing is streamed: the answer is a list somebody scrolls.
@@ -176,10 +186,11 @@ func (t Data) DeleteRow(ctx context.Context, removal driver.RowDelete) error {
 }
 
 func (t Data) exec(ctx context.Context, database, query string, args []any) error {
-	db, err := t.queryer(database)
+	db, release, err := t.queryer(database)
 	if err != nil {
 		return err
 	}
+	defer release()
 	if _, err := db.ExecContext(ctx, query, args...); err != nil {
 		return t.Fail(err)
 	}
@@ -191,10 +202,11 @@ func (t Data) count(
 	ns driver.Namespace,
 	table, where string,
 ) (int64, error) {
-	db, err := t.queryer(ns.Database)
+	db, release, err := t.queryer(ns.Database)
 	if err != nil {
 		return 0, err
 	}
+	defer release()
 
 	query := "SELECT COUNT(*) FROM " + t.Dialect.Table(ns, table) + where
 

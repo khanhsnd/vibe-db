@@ -34,8 +34,9 @@ const (
 	// The two ways a manual transaction is asked for something it is not in a state to give. They
 	// are their own codes because the reader answers each by looking at the button: one says there
 	// is already one open, and the other that there is not — see docs/features/transaction.md.
-	CodeTransactionActive ErrorCode = "TRANSACTION_ACTIVE"
-	CodeNoTransaction     ErrorCode = "NO_TRANSACTION"
+	CodeTransactionActive    ErrorCode = "TRANSACTION_ACTIVE"
+	CodeNoTransaction        ErrorCode = "NO_TRANSACTION"
+	CodeTransactionElsewhere ErrorCode = "TRANSACTION_ELSEWHERE"
 	// CodeFileUnreadable is a file on this machine, not an answer from a server — see
 	// domain.ErrFileUnreadable.
 	CodeFileUnreadable ErrorCode = "FILE_UNREADABLE"
@@ -130,6 +131,7 @@ var sentinelToWire = []struct {
 	{domain.ErrEmptySnippet, CodeEmptySnippet, "A snippet needs a statement in it."},
 	{domain.ErrTransactionActive, CodeTransactionActive, "A transaction is already open on this connection. Commit or roll it back first."},
 	{domain.ErrNoTransaction, CodeNoTransaction, "No transaction is open on this connection."},
+	{domain.ErrTransactionElsewhere, CodeTransactionElsewhere, "A transaction is open in another database on this connection. Commit or roll it back before working in this one."},
 	{domain.ErrQueryCancelled, CodeQueryCancelled, "The query was cancelled."},
 	{domain.ErrFileUnreadable, CodeFileUnreadable, "That file could not be read. Check it is still there and that this account can open it."},
 	{domain.ErrHostUnreachable, CodeHostUnreachable, "Could not reach the server. Check the host and port."},

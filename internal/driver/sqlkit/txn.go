@@ -31,10 +31,26 @@ type Txn struct {
 	// Translate is the adapter's error map, since what a server says about a commit is said in
 	// this engine's own words.
 	Translate func(error) error
+	// OneDatabase says the connection a transaction holds can reach the database it was begun in
+	// and no other — PostgreSQL's, where a name stops at the schema and every database is a pool
+	// of its own. A statement aimed at another database while one is open is refused
+	// (`domain.ErrTransactionElsewhere`) rather than run in the wrong one under the right name.
+	OneDatabase bool
 
-	mu   sync.Mutex
-	conn *sql.Conn
-	tx   *sql.Tx
+	// mu guards the three fields below and is never held across a network call, so asking
+	// InTransaction never waits on a server.
+	mu       sync.Mutex
+	conn     *sql.Conn
+	tx       *sql.Tx
+	database string
+	// beginning holds the place of a Begin that is still taking its connection, so a second one
+	// is refused without the first holding mu while it waits.
+	beginning bool
+
+	// use is held for as long as one statement is on the transaction's connection. A connection
+	// answers one statement at a time and two tabs share one transaction, so without it a page
+	// being read and a cell being written would talk over each other on the wire.
+	use sync.Mutex
 }
 
 // Begin takes the connection the transaction will live on and starts one on it. The namespace is
@@ -42,25 +58,41 @@ type Txn struct {
 // they expect — the same reason a definition is run inside its namespace rather than named into one.
 func (t *Txn) Begin(ctx context.Context, ns driver.Namespace) error {
 	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	if t.tx != nil {
+	if t.tx != nil || t.beginning {
+		t.mu.Unlock()
 		return domain.ErrTransactionActive
 	}
+	t.beginning = true
+	t.mu.Unlock()
 
-	conn, err := t.Pin(ctx, ns)
+	conn, tx, err := t.open(ctx, ns)
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.beginning = false
 	if err != nil {
 		return err
 	}
+	t.conn, t.tx, t.database = conn, tx, ns.Database
+	return nil
+}
 
-	tx, err := conn.BeginTx(ctx, nil)
+func (t *Txn) open(ctx context.Context, ns driver.Namespace) (*sql.Conn, *sql.Tx, error) {
+	conn, err := t.Pin(ctx, ns)
 	if err != nil {
-		conn.Close()
-		return t.fail(err)
+		return nil, nil, err
 	}
 
-	t.conn, t.tx = conn, tx
-	return nil
+	// The context a reader pressed Begin with ends when the press is answered, and database/sql
+	// rolls a transaction back the moment the context it was begun on ends. So it is begun on one
+	// that never does: the press's deadline still bounds taking the connection, above, and the
+	// transaction lives until Commit or Rollback, which is the whole of what one is.
+	tx, err := conn.BeginTx(context.WithoutCancel(ctx), nil)
+	if err != nil {
+		conn.Close()
+		return nil, nil, t.fail(err)
+	}
+	return conn, tx, nil
 }
 
 func (t *Txn) Commit(context.Context) error {
@@ -79,33 +111,52 @@ func (t *Txn) Rollback(context.Context) error {
 }
 
 func (t *Txn) InTransaction() bool {
-	return t.Queryer() != nil
+	if t == nil {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.tx != nil
 }
 
-// Queryer is the open transaction, and nil where there is none. It is what DDL and Data ask before
-// they reach for a pool, and the nil is the whole switch: a session with nothing open runs exactly
-// as it did before this existed.
-func (t *Txn) Queryer() Queryer {
+// Acquire is the open transaction for one statement aimed at a database, and the way to hand it
+// back; nil, with nothing to hand back, where none is open. It is what DDL, Data, Auth, Watch and
+// Profile ask before they reach for a pool, and the nil is the whole switch: a session with
+// nothing open runs exactly as it did before this existed.
+//
+// The release has to be called once the statement's rows are read — not when it was sent — because
+// until then the connection is still answering it.
+func (t *Txn) Acquire(database string) (Queryer, func(), error) {
 	if t == nil {
-		return nil
+		return nil, nil, nil
 	}
 
 	t.mu.Lock()
-	defer t.mu.Unlock()
+	tx, bound := t.tx, t.database
+	t.mu.Unlock()
 
-	if t.tx == nil {
-		return nil
+	if tx == nil {
+		return nil, nil, nil
 	}
-	return t.tx
+	if t.OneDatabase && database != "" && database != bound {
+		return nil, nil, domain.ErrTransactionElsewhere
+	}
+
+	t.use.Lock()
+	return tx, t.use.Unlock, nil
 }
 
 // Pinned hands back what a statement runs on and the way to give it back: the open transaction,
-// which is released by nothing, or a connection out of the pool put inside the namespace, which is
+// held for this statement alone, or a connection out of the pool put inside the namespace, which is
 // released by being closed. It is what the query path and a definition go through, so neither has
 // to know which of the two it got.
 func (t *Txn) Pinned(ctx context.Context, ns driver.Namespace) (Queryer, func(), error) {
-	if open := t.Queryer(); open != nil {
-		return open, func() {}, nil
+	open, release, err := t.Acquire(ns.Database)
+	if err != nil {
+		return nil, nil, err
+	}
+	if open != nil {
+		return open, release, nil
 	}
 
 	conn, err := t.Pin(ctx, ns)
@@ -113,6 +164,22 @@ func (t *Txn) Pinned(ctx context.Context, ns driver.Namespace) (Queryer, func(),
 		return nil, nil, err
 	}
 	return conn, func() { conn.Close() }, nil
+}
+
+// Exec runs one statement inside the open transaction, and answers false — having run nothing —
+// where none is open, so the caller runs it through its own pool. It is the whole of the `exec`
+// each half writes.
+func (t *Txn) Exec(ctx context.Context, database, statement string, args ...any) (bool, error) {
+	open, release, err := t.Acquire(database)
+	if err != nil || open == nil {
+		return false, err
+	}
+	defer release()
+
+	if _, err := open.ExecContext(ctx, statement, args...); err != nil {
+		return true, t.fail(err)
+	}
+	return true, nil
 }
 
 // Close rolls back whatever is still open and gives the connection back. It is what a session's
@@ -123,6 +190,8 @@ func (t *Txn) Close() {
 		return
 	}
 
+	t.use.Lock()
+	defer t.use.Unlock()
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -131,13 +200,18 @@ func (t *Txn) Close() {
 	}
 	t.tx.Rollback()
 	t.conn.Close()
-	t.tx, t.conn = nil, nil
+	t.tx, t.conn, t.database = nil, nil, ""
 }
 
 // end finishes the transaction whichever way it was asked to, and gives the connection back either
 // way: a commit the server refused has still ended the transaction, and holding the connection on
 // after it would leave the session unable to begin another.
+//
+// It waits for the statement already on the connection, if there is one, so a Commit pressed while
+// a page is still arriving commits after it rather than underneath it.
 func (t *Txn) end(finish func(*sql.Tx) error) error {
+	t.use.Lock()
+	defer t.use.Unlock()
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -146,7 +220,7 @@ func (t *Txn) end(finish func(*sql.Tx) error) error {
 	}
 
 	tx, conn := t.tx, t.conn
-	t.tx, t.conn = nil, nil
+	t.tx, t.conn, t.database = nil, nil, ""
 
 	err := finish(tx)
 	conn.Close()

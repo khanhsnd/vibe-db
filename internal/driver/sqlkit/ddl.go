@@ -51,14 +51,10 @@ type DDL struct {
 // transaction, or through the adapter's own pool. It is the one seam, so no method below has to
 // know a transaction exists.
 func (x DDL) exec(ctx context.Context, database, statement string) error {
-	open := x.Tx.Queryer()
-	if open == nil {
-		return x.Run(ctx, database, statement)
+	if ran, err := x.Tx.Exec(ctx, database, statement); ran || err != nil {
+		return err
 	}
-	if _, err := open.ExecContext(ctx, statement); err != nil {
-		return x.Translate(err)
-	}
-	return nil
+	return x.Run(ctx, database, statement)
 }
 
 // CreateTable declares the table and then describes its columns, which on two of these engines is

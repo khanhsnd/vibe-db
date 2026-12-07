@@ -148,3 +148,25 @@ func TestCommitAndRollbackRefuseWhenNothingIsOpen(t *testing.T) {
 		t.Fatalf("Rollback = %v, want ErrNoTransaction", err)
 	}
 }
+
+// TestATransactionOutlivesTheCallThatBeganIt is what Begin is pressed with in the app: a context
+// that ends as soon as the press is answered. database/sql rolls back a transaction whose context
+// ends, so one begun on it would be gone before the reader's first statement.
+func TestATransactionOutlivesTheCallThatBeganIt(t *testing.T) {
+	s, ns := openTestFile(t)
+	before := countUsers(t, s, ns)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	if err := s.Begin(ctx, ns); err != nil {
+		t.Fatalf("Begin: %v", err)
+	}
+	cancel()
+
+	insertUser(t, s, ns, "3", "cat@example.com")
+	if err := s.Commit(context.Background()); err != nil {
+		t.Fatalf("Commit after the beginning call ended: %v", err)
+	}
+	if got := countUsers(t, s, ns); got != before+1 {
+		t.Fatalf("rows after Commit = %d, want %d", got, before+1)
+	}
+}

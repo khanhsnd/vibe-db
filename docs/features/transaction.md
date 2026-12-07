@@ -45,7 +45,17 @@ until it commits. Everything else follows.
 - **A grid reading that table shows the reader their own uncommitted rows**, which is the point. A
   read off a second connection would show them nothing had happened.
 - **Two tabs open on one connection are inside one transaction**, and both buttons say so. They are
-  reading the same store keyed by session id — `stores/transactions.ts`.
+  reading the same store keyed by session id — `stores/transactions.ts`. The transaction is one
+  connection and a connection answers one statement at a time, so their statements **take turns**
+  (`sqlkit.Txn.Acquire`) rather than talking over each other; a Commit waits for the statement
+  already on the connection.
+- **On PostgreSQL a transaction is in one database.** Its connection can reach no other, so a table
+  tab or a tree action in a second database while it is open is refused with `TRANSACTION_ELSEWHERE`
+  rather than run against a table of the same name in the first — commit or roll back, then carry on.
+  MySQL and SQL Server name the database in every statement and have no such limit.
+- **The transaction outlives the press that began it.** It is begun on a context that does not end
+  with the call, because `database/sql` rolls back a transaction whose context ends — which would
+  leave a button saying "open" over a transaction the server had already thrown away.
 - **A second connection to the same server sees none of it** until it commits. That is the server's
   rule, not this app's.
 - The pool is four connections, so the transaction holds one and the catalogue reads behind the tree
@@ -76,6 +86,7 @@ Two refusals are this app's own, and both are about the state rather than about 
 |---|---|
 | `TRANSACTION_ACTIVE` | `Begin` while one is already open |
 | `NO_TRANSACTION` | `Commit` or `Rollback` with none open |
+| `TRANSACTION_ELSEWHERE` | On PostgreSQL, a statement aimed at another database than the one the transaction was begun in — nothing is sent |
 
 Neither is reachable through the menu, which greys out whatever does not apply; they exist because
 the state is real and a bound method that guessed would be worse than one that refuses. See

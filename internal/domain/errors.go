@@ -64,6 +64,11 @@ var (
 	// and a Commit with nothing open would report having written what was never held.
 	ErrTransactionActive = errors.New("a transaction is already open on this connection")
 	ErrNoTransaction     = errors.New("no transaction is open on this connection")
+	// ErrTransactionElsewhere is a statement aimed at one database while a transaction is open in
+	// another, on an engine whose connection can reach only the database it was opened in. Running
+	// it there would read or change a table of the same name in the wrong database, so it is not
+	// sent at all.
+	ErrTransactionElsewhere = errors.New("the open transaction is in another database")
 
 	// ErrUnsupported is a thing this engine has no concept of rather than a thing that went
 	// wrong: a foreign key on MongoDB, a primary key other than `_id`, a stored routine. It is

@@ -131,11 +131,12 @@ type session struct {
 
 // runsOn is where a statement of this session goes: the open transaction, or the pool. SQLite has
 // no namespace to pin a connection into, so its query path asks this rather than `Txn.Pinned`.
-func (s *session) runsOn() sqlkit.Queryer {
-	if open := s.Txn.Queryer(); open != nil {
-		return open
+// The release is to be called once the statement's rows are read.
+func (s *session) runsOn() (sqlkit.Queryer, func()) {
+	if open, release, _ := s.Txn.Acquire(""); open != nil {
+		return open, release
 	}
-	return s.db
+	return s.db, func() {}
 }
 
 func (s *session) Ping(ctx context.Context) error {

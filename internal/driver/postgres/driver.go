@@ -51,7 +51,8 @@ func (*Driver) Open(
 		tunnel:  tunnel,
 		pools:   map[string]*sql.DB{},
 	}
-	s.Txn = sqlkit.Txn{Pin: s.pinned, Translate: translateError}
+	// A PostgreSQL connection reaches the one database it was opened in, so a transaction does too.
+	s.Txn = sqlkit.Txn{Pin: s.pinned, Translate: translateError, OneDatabase: true}
 	s.DDL = sqlkit.DDL{
 		Dialect:   dialect,
 		Run:       s.run,

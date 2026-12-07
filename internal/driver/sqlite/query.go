@@ -35,12 +35,15 @@ func (s *session) Query(
 
 	// A plan is read **before** the statement runs, for the reason it is on every other engine:
 	// what `DELETE FROM t` was going to do is not what the planner says once the rows are gone.
+	on, release := s.runsOn()
+	defer release()
+
 	var plan *dbdriver.Plan
 	if query.Explain {
-		plan = explainPlan(ctx, s.runsOn(), statement)
+		plan = explainPlan(ctx, on, statement)
 	}
 
-	result, err := s.execute(ctx, query, statement)
+	result, err := s.execute(ctx, on, query, statement)
 	if err != nil {
 		return dbdriver.QueryResult{}, err
 	}
@@ -51,18 +54,19 @@ func (s *session) Query(
 
 func (s *session) execute(
 	ctx context.Context,
+	on sqlkit.Queryer,
 	query dbdriver.Query,
 	statement string,
 ) (dbdriver.QueryResult, error) {
 	if !returnsRows(statement) {
-		result, err := sqlkit.Exec(ctx, s.runsOn(), statement)
+		result, err := sqlkit.Exec(ctx, on, statement)
 		if err != nil {
 			return dbdriver.QueryResult{}, translateError(err)
 		}
 		return result, nil
 	}
 
-	result, err := sqlkit.Read(ctx, s.runsOn(), statement, query.MaxRows, nil)
+	result, err := sqlkit.Read(ctx, on, statement, query.MaxRows, nil)
 	if err != nil {
 		return dbdriver.QueryResult{}, translateError(err)
 	}

@@ -136,14 +136,10 @@ func (x Auth) one(change driver.AccountChange, secret bool) []string {
 // transaction, or through the adapter's own pool. It is DDL.exec, and it is here for the same
 // reason — no method above has to know a transaction exists.
 func (x Auth) exec(ctx context.Context, database, statement string) error {
-	open := x.Tx.Queryer()
-	if open == nil {
-		return x.Run(ctx, database, statement)
+	if ran, err := x.Tx.Exec(ctx, database, statement); ran || err != nil {
+		return err
 	}
-	if _, err := open.ExecContext(ctx, statement); err != nil {
-		return x.Translate(err)
-	}
-	return nil
+	return x.Run(ctx, database, statement)
 }
 
 // gatherPrivileges collects the run of changes from `at` that are the same verb, for the same

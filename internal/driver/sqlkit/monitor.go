@@ -93,14 +93,10 @@ func (w Watch) supports(kill driver.ProcessKill) error {
 // transaction, or through the adapter's own pool. It is Auth.exec, and it is here for the same
 // reason — no method above has to know a transaction exists.
 func (w Watch) exec(ctx context.Context, statement string) error {
-	open := w.Tx.Queryer()
-	if open == nil {
-		return w.Run(ctx, "", statement)
+	if ran, err := w.Tx.Exec(ctx, "", statement); ran || err != nil {
+		return err
 	}
-	if _, err := open.ExecContext(ctx, statement); err != nil {
-		return w.Translate(err)
-	}
-	return nil
+	return w.Run(ctx, "", statement)
 }
 
 // KillProcess spells one kill, and spells **nothing** for an action this engine has no statement for

@@ -105,14 +105,10 @@ func (p Profile) supports(change driver.ProfileChange) error {
 // transaction, or through the adapter's own pool. It is Watch.exec, and it is here for the same
 // reason — no method above has to know a transaction exists.
 func (p Profile) exec(ctx context.Context, database, statement string) error {
-	open := p.Tx.Queryer()
-	if open == nil {
-		return p.Run(ctx, database, statement)
+	if ran, err := p.Tx.Exec(ctx, database, statement); ran || err != nil {
+		return err
 	}
-	if _, err := open.ExecContext(ctx, statement); err != nil {
-		return p.Translate(err)
-	}
-	return nil
+	return p.Run(ctx, database, statement)
 }
 
 // ProfileChange spells one change, and spells **nothing** for one this engine has no statement for —
