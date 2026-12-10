@@ -17,6 +17,12 @@ export interface ShellActions {
   onNewBucket: (() => void) | null
   /** `null` where there is nothing to back up — see `CommandBar`'s `onBackup`. */
   onBackup: (() => void) | null
+  /**
+   * Find in Schema on the namespace in front, with `text` already typed and the search already
+   * started — the tab and the read the tree's own `Find in Schema…` opens. `null` where there is no
+   * live connection with a database in front to search.
+   */
+  onSearchData: ((text: string) => void) | null
 }
 
 export interface ShellProps {

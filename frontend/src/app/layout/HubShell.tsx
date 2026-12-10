@@ -16,7 +16,7 @@ import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
-import { ConnectionBanner } from './ConnectionBanner'
+import { SearchDataBox } from './SearchDataBox'
 import { ConsoleDrawer } from './ConsoleDrawer'
 import { HubObjectStrip } from './HubObjectStrip'
 import { MenuBar } from './MenuBar'
@@ -364,6 +364,7 @@ function WorkspaceBar({
   onNewQuery,
   onNewBucket,
   onBackup,
+  onSearchData,
   status,
 }: ShellProps['actions'] & { status: ShellProps['status'] }) {
   const drawer = useUIStore((s) => s.consoleDrawer)
@@ -372,7 +373,7 @@ function WorkspaceBar({
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
       <div className="flex min-w-0 flex-1">
-        <ConnectionBanner {...status} />
+        <SearchDataBox onSearch={onSearchData} status={status} />
       </div>
 
       <PaletteButton compact />

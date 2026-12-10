@@ -2,8 +2,9 @@
 
 [← Features and UI behaviour](../features.md)
 
-**Right-click a database, the node that owns tables, or its `Tables` folder: `Find in Schema…`.** It
-opens a tab that reads **every table of that namespace** looking for one piece of text, and answers
+**Right-click a database, the node that owns tables, or its `Tables` folder: `Find in Schema…`** — or
+type into **`Search data…`** on the bar, which opens the same tab on the namespace in front and starts
+the search ([shell.md](shell.md#which-connection-you-are-on)). It opens a tab that reads **every table of that namespace** looking for one piece of text, and answers
 with one row per object that holds it and how many times.
 
 ```

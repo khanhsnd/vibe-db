@@ -26,22 +26,24 @@ ways stays one object, and a menu given no items draws its name alone.
 
 ## Which connection you are on
 
-**The command bar carries the connection in the middle of the window**, where the eye lands before
-it lands on anything else: the status dot, the [engine's chip](connections.md#picking-an-engine), the
-name the reader gave the connection, the machine that answered, the namespace the tab in front is
-pointed at, `Read-only` where the session refuses to write, and the
-[environment's badge](connections.md#which-environment-a-connection-is-for). It is the fact the bar
-along the bottom used to carry alone, and it is drawn up here because a reader who has not noticed
-which server they are on has not noticed where the next statement goes.
+**The middle of the command bar is a search box — `Search data…` — and it says which connection it
+would search.** Typed into and sent with `Enter`, it is [Find in Schema](search.md) on the namespace
+in front: it opens the tab the tree's own `Find in Schema…` opens (or reveals the one already open
+there), puts the text in it, and presses its **Find**, with that tab's `Look In`, mode and case as
+they stand. The read is the tab's own, so there is no second way of searching. `Esc` clears the box.
 
-- **It reports the tab in front**, not whichever session happens to be first — and where no tab is
-  open, the row selected in the tree. Reporting an arbitrary session would name one server while the
-  grid under it drew another's rows.
-- **An [object store](object-storage.md) is reported too**, being the second kind of connection: the
-  bucket tab in front, or a store row picked in the tree. It carries no engine chip and no namespace,
-  because a store has neither — what it says instead is the bucket. It is answered *before* the
-  database branch, or a connection that is open would be drawn as closed: its profile lives in a
-  different store.
+Beside the text, small, it names **where**: the status dot, the connection's name and the namespace
+the tab in front is pointed at, a lock where the session is read-only, and the
+[environment's badge](connections.md#which-environment-a-connection-is-for). The host it reached, and
+why it did not, are on [the bar along the bottom](#the-bar-along-the-bottom) — the box has no room for
+an address, and a production server is not something a reader should learn about from a result.
+
+- **It searches the tab in front**, not whichever session happens to be first — and where no tab is
+  open, the row selected in the tree, falling back to whichever connection is open. Naming an
+  arbitrary session would search one server while the grid under it drew another's rows.
+- **It is dead, and says why, where there is nothing to search**: no live connection, no database in
+  front, or an [object store](object-storage.md), which has no rows — a bucket has its own search. A
+  dead box is drawn on the panel's surface rather than faded, so its placeholder stays readable.
 - **`New Connection` on the bar is a menu of the two kinds**, and so is the sidebar's `+` — see
   [where a store is asked for](object-storage.md#where-it-is-asked-for). Both build from one list, so
   a fourth surface offering them is a call and not a fourth spelling.
@@ -51,17 +53,14 @@ which server they are on has not noticed where the next statement goes.
   that could never run anything. Drawing both would mean one dead control at all times. **Backup goes
   dead there too**, a store having no namespace to back up: the alternative is a live button that
   quietly backs up whichever database happened to be open.
-- **The pill is drawn whether or not anything is connected.** A place that empties is a place a
-  reader stops looking at, so an idle window says `No connection` in it, and a window whose last
-  attempt failed says why, in the danger colour, where the machine's name would be.
-- **It stays in the middle** as the actions on either side come and go, the bar being three columns
-  with the pill as the middle one. A narrow window shortens the *pill* rather than the labels on the
-  buttons: the name and the host truncate, and the dot, the chip and the badge — read at a glance
-  rather than word by word — do not.
+- **It stays in the middle** as the actions on either side come and go: the actions and the window
+  controls take their natural width and the box takes what is left, so a narrow window shortens the
+  box — the connection's name truncates first — rather than the labels on the buttons.
 
 ## The bar along the bottom
 
-What the connection in front has **cost**, never which one it is: the version of the server that
+**It opens with the host the connection in front reached** — or, where dialling it failed, why, in
+the danger colour — then what that connection has **cost**: the version of the server that
 answered, how many rows the last read came to, how long it took, and at the right-hand end how many
 connections are open at all — what the app is *holding* rather than what this tab is, so the two are
 never told apart by position alone.
@@ -70,8 +69,8 @@ never told apart by position alone.
 answered in that dialog and never here; the bar is for the ones asked for from a menu, which has
 nowhere to put one — a refresh that could not read, a dump that could not be written. There is one
 slot, so it holds the last outcome: an action that succeeds takes the previous failure down with it.
-While nothing is connected there is no bar to put one on, and the wording stands in the pill above
-instead.
+While nothing is connected the failure to connect is the first fact instead, where the host would
+be.
 
 ## Every divider in the window is dragged
 

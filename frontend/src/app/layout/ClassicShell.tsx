@@ -15,7 +15,7 @@ import { WorkArea } from './WorkArea'
 
 /**
  * The window as it has always been: a menu bar, a command bar of labelled buttons with the
- * connection banner in the middle, the object tree on the left and the work area beside it.
+ * data search box in the middle, the object tree on the left and the work area beside it.
  */
 export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
   return (

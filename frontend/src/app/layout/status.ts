@@ -2,7 +2,7 @@ import type { ConnectionStatus } from '@/features/connections/tree'
 
 /**
  * What the tab in front is pointed at, worked out once by the shell and drawn by two surfaces: the
- * banner at the top of the window, which carries *which connection this is*, and the bar along the
+ * search box at the top of the window, which carries *which connection this is*, and the bar along the
  * bottom, which carries what the last read of it cost. One shape, so the two can never disagree
  * about the connection they are describing.
  */

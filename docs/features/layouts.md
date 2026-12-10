@@ -10,7 +10,7 @@ changed, so the three can be compared in place — the dialog belongs to the win
 ## What a layout may change
 
 **Where a control sits, never what it does.** All three draw the same `Sidebar`, `WorkArea`,
-`TransferPanel`, `StatusBar` and `ConnectionBanner`, and every button is the callback the command bar
+`TransferPanel`, `StatusBar` and `SearchDataBox`, and every button is the callback the command bar
 has always been handed (`ShellActions` in `app/layout/shell.ts`) — dead in the same places, for the
 same reasons. `App` works out the state once and hands it to whichever shell is chosen; a shell
 places it and decides nothing. The theme switch, the open-connection count and the gear are one
@@ -23,17 +23,18 @@ Whether the tree is shown is one fact for all three.
 ## Classic
 
 The [shell](shell.md) as it has always been: menu bar, command bar of labelled buttons with the
-connection banner in the middle, the tree on the left. It is the default.
+[data search box](shell.md#which-connection-you-are-on) in the middle, the tree on the left. It is the default.
 
 ## Activity Rail
 
-The menu bar and the command bar folded into **one title bar** — mark, menus, and the connection
-banner kept in the middle — and the command bar's actions moved to a 48 px **column of icons** down
+The menu bar and the command bar folded into **one title bar** — mark, menus and the two search boxes — and the command bar's actions moved to a 48 px **column of icons** down
 the left edge: show/hide the tree, New Connection (the same two-kind menu, opening sideways), New
 Query or New Bucket, Backup, then Automation and the History Log, with the theme and Options at the
 foot. One strip above the work area instead of two is a screenful of rows more on a laptop. The middle
-of the title bar is a search box for the [command palette](command-palette.md), with the banner
-moved to its right.
+of the title bar is a search box for the [command palette](command-palette.md), with the
+[data search box](shell.md#which-connection-you-are-on) to its right; the data box wears the
+database colour's text-search glyph rather than the accent's magnifier, so the two read as two
+different searches.
 
 A rail has no room for words, so every icon's name is its tooltip and its accessible label. The tree
 button reads as **on** while the tree is shown — the selected surface, full foreground, and an accent
@@ -52,7 +53,7 @@ heavier. The first tile is *All connections*.
   same way. A search still searches; it searches what the tile left showing.
 - **The heading over the tree** says what it is showing: the connection's name, engine, environment
   and status, or *All connections*.
-- **The bar over the work area** carries the connection banner, then the
+- **The bar over the work area** carries the [data search box](shell.md#which-connection-you-are-on), then the
   [palette](command-palette.md)'s search box, **Console**, New Query (or New Bucket) and Backup.
 - **A table's views are a strip of their own** under that bar while a table or its design is in
   front: **Data** (*Documents* on a document store), **Structure**, **Diagram** and **DDL**. The

@@ -8,8 +8,8 @@ import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
 import { AppMark } from './AppMark'
-import { ConnectionBanner } from './ConnectionBanner'
 import { newConnectionItems } from './newMenu'
+import { SearchDataBox } from './SearchDataBox'
 import type { StatusInfo } from './status'
 import { WindowControls } from './WindowControls'
 
@@ -44,9 +44,11 @@ interface CommandBarProps {
    * which namespace it would be *of* is the shell's answer and not this strip's.
    */
   onBackup: (() => void) | null
+  /** Find in Schema from the search box in the middle of the bar — see `ShellActions`. */
+  onSearchData: ((text: string) => void) | null
   /**
    * Which connection the tab in front is on, worked out by the shell for the same reason `onBackup`
-   * is: it is a fact about the window and not about this strip.
+   * is: it is a fact about the window and not about this strip. The search box names it.
    */
   status: StatusInfo
 }
@@ -57,6 +59,7 @@ export function CommandBar({
   onNewQuery,
   onNewBucket,
   onBackup,
+  onSearchData,
   status,
 }: CommandBarProps) {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
@@ -66,9 +69,8 @@ export function CommandBar({
   const openAutomation = useTabsStore((s) => s.openAutomation)
 
   // Three columns rather than one row of controls. The actions and the window controls take
-  // their natural width and the banner takes what is left, centred in it — so the banner can never
-  // ride over a button (the coloured icons made the buttons wider than a `1fr` third), and a narrow
-  // window shortens the host it names rather than the labels on the buttons.
+  // their natural width and the search box takes what is left, centred in it — so it can never ride
+  // over a button, and a narrow window shortens the box rather than the labels on the buttons.
   return (
     <header className="grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-panel px-2">
       <div className="flex items-center gap-2">
@@ -129,7 +131,7 @@ export function CommandBar({
       </div>
 
       <div className="flex min-w-0 justify-center">
-        <ConnectionBanner {...status} />
+        <SearchDataBox onSearch={onSearchData} status={status} />
       </div>
 
       <WindowControls className="justify-end" />

@@ -48,6 +48,7 @@ import { useBackupsStore } from '@/stores/backups'
 import { buildTree, useConnectionsStore } from '@/stores/connections'
 import { useObjectStoresStore } from '@/stores/objectStores'
 import { useSchemaStore } from '@/stores/schema'
+import { useSearchesStore } from '@/stores/searches'
 import { useSettingsStore } from '@/stores/settings'
 import { useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore } from '@/stores/tabs'
@@ -681,6 +682,41 @@ export function App() {
     return () => askBackup({ profileId, namespace })
   }, [activeTab, selected, sessions, profiles, activeNamespace, askBackup])
 
+  /**
+   * The search box on the bar: Find in Schema on wherever the reader is — the tab in front, then the
+   * row picked in the tree, then whichever connection is open, exactly as the bar chooses what to
+   * name. It opens the tab the tree's `Find in Schema…` opens, puts the text in it, and presses its
+   * Find; the read is the tab's own, so there is no second way of searching.
+   */
+  const searchData = useMemo(() => {
+    if (activeTab?.kind === 'bucket' || (selected && isStoreNode(selected))) return null
+
+    const profileId = activeTab?.profileId || selected?.profileId || Object.keys(sessions)[0] || ''
+    const session = sessions[profileId]
+    if (!session) return null
+
+    const fromTab = activeTab && activeTab.profileId === profileId ? activeTab.namespace : undefined
+    const fromTree = selected && selected.profileId === profileId ? selected.namespace : undefined
+    const namespace = fromTab ?? fromTree ?? activeNamespace[profileId] ?? NO_NAMESPACE
+    if (namespace.database === '') return null
+
+    return (text: string) => {
+      const tabs = useTabsStore.getState()
+      const id = tabs.openFind(profileId, namespace)
+      tabs.editFind(id, { text })
+      const tab = useTabsStore.getState().tabs.find((one) => one.id === id)
+      if (!tab || tab.kind !== 'find' || text === '') return
+      void useSearchesStore.getState().find(id, session.id, {
+        database: tab.namespace.database,
+        schema: tab.namespace.schema,
+        text,
+        scope: tab.scope,
+        mode: tab.mode,
+        caseInsensitive: tab.caseInsensitive,
+      })
+    }
+  }, [activeTab, selected, sessions, activeNamespace])
+
   // The bar reports the connection the reader is *looking at* — the tab in front, or the row they
   // have selected where no tab is open. Reporting whichever session happened to be first would
   // name one server while the grid under it drew another's rows.
@@ -697,7 +733,7 @@ export function App() {
         status: held ? 'connected' : (storeStatuses[storeId] ?? 'idle'),
         name: store?.name ?? null,
         target: store?.target ?? null,
-        // A store has no engine chip: what it speaks is a provider, and the banner draws that from
+        // A store has no engine chip: what it speaks is a provider, and the bar names it from
         // the name rather than pretending one of the seven engines is at the far end.
         engine: null,
         environment: store?.environment ?? '',
@@ -775,6 +811,7 @@ export function App() {
       onNewQuery: newQuery,
       onNewBucket: newBucket,
       onBackup: newBackup,
+      onSearchData: searchData,
     },
     status,
     sidebar: {

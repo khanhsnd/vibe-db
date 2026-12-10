@@ -78,9 +78,9 @@ so what a read-only connection refuses is what the editor was already underlinin
 
 ## What the reader sees
 
-- **The [connection banner](shell.md#which-connection-you-are-on) says `Read-only`**,
-  beside the connection it is about and across the top of the window rather than in the small bar
-  along the bottom. A reader who cannot see the mode finds out by being refused, which is the wrong
+- **The [search box on the bar](shell.md#which-connection-you-are-on) carries a lock**, beside the
+  connection it is about and across the top of the window rather than in the small bar along the
+  bottom. A reader who cannot see the mode finds out by being refused, which is the wrong
   moment to learn it.
 - **The tree offers no item it would refuse.** Every menu item that changes something on a server is
   **left out** — not greyed — for the reason a shut connection's items are: a column of dead items

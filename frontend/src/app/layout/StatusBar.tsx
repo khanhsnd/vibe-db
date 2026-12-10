@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Cable, Clock, Rows3, Server, TriangleAlert } from 'lucide-react'
+import { Cable, Clock, Globe, Rows3, Server, TriangleAlert } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
@@ -12,11 +12,13 @@ const numbers = new Intl.NumberFormat('en-US')
  * last read came to and how long it took — and at the right-hand end what the app is holding rather
  * than what this tab is, how many connections are open.
  *
- * *Which* connection it is belongs to `ConnectionBanner` and is not repeated here: a fact drawn
- * twice is a fact that will disagree with itself, and this strip is too small to be the only place
- * a reader is told which server they are about to write to.
+ * It opens with the **host** the connection in front reached — or, where dialling it failed, why —
+ * since the bar's search box names the connection and its environment but has no room for an
+ * address. Which connection it is, and whether it is production, stays up there, where the eye lands.
  */
 export function StatusBar({
+  status,
+  target,
   serverVersion,
   connections,
   rowCount,
@@ -25,8 +27,19 @@ export function StatusBar({
 }: StatusInfo) {
   return (
     <footer className="flex h-6 shrink-0 items-center gap-2 border-t border-line bg-panel px-2.5 text-xs text-muted">
+      {target ? (
+        <Fact
+          icon={status === 'error' ? <TriangleAlert size={11} /> : <Globe size={11} />}
+          tint={status === 'error' ? 'text-danger' : undefined}
+          text={status === 'error' ? 'text-danger' : undefined}
+          plain
+        >
+          {target}
+        </Fact>
+      ) : null}
+
       {serverVersion ? (
-        <Fact icon={<Server size={11} />} plain>
+        <Fact icon={<Server size={11} />} plain={!target}>
           {serverVersion}
         </Fact>
       ) : null}
@@ -59,9 +72,11 @@ interface FactProps {
   /** The glyph in front, which is what the eye finds a fact by rather than by its position. */
   icon?: ReactNode
   /** The glyph's own colour, where the fact has one — a live connection's. */
-  tint?: string
+  tint?: string | undefined
   /** Whether the fact stands first on the bar, and so has no rule dividing it from a last one. */
   plain?: boolean
+  /** The value's own colour, where it is a failure rather than a fact. */
+  text?: string | undefined
   children: ReactNode
 }
 
@@ -69,11 +84,11 @@ interface FactProps {
  * One fact of the bar: a glyph, its value, and the rule that divides it from the last. The value is
  * selectable — a host, a version, and the wording of the failure nothing else was waiting on.
  */
-function Fact({ icon, tint, plain = false, children }: FactProps) {
+function Fact({ icon, tint, plain = false, text, children }: FactProps) {
   return (
     <span className={cn('flex min-w-0 items-center gap-1', !plain && 'border-l border-line pl-2')}>
       {icon ? <span className={cn('shrink-0', tint)}>{icon}</span> : null}
-      <span className="selectable truncate font-mono">{children}</span>
+      <span className={cn('selectable truncate font-mono', text)}>{children}</span>
     </span>
   )
 }

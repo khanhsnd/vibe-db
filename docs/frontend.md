@@ -87,9 +87,9 @@
   columns, the server a connection points at — is faint mono text. `isCount` tells them apart by the
   badge being all digits, which every count the tree draws is and nothing else it draws can be.
 - **Which connection the reader is on is worked out once**, in `App`, and drawn by two surfaces: the
-  banner across the middle of the command bar and the bar along the bottom. One shape — `StatusInfo`
-  in `app/layout/status.ts` — so the two can never disagree about the connection they describe, the
-  banner carrying *which* it is and the bar what the last read of it cost. What each of them says is
+  search box across the middle of the command bar and the bar along the bottom. One shape —
+  `StatusInfo` in `app/layout/status.ts` — so the two can never disagree about the connection they
+  describe, the box naming *which* it is and the bar its host and what the last read of it cost. What each of them says is
   [features/shell.md](features/shell.md#which-connection-you-are-on).
 - **Both report the tab in front**, not whichever session happens to be first: reporting an arbitrary
   session would name one server while the grid under it drew another's rows. Where no tab is open it

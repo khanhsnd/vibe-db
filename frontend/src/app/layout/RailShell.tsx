@@ -17,7 +17,7 @@ import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
 import { AppMark } from './AppMark'
-import { ConnectionBanner } from './ConnectionBanner'
+import { SearchDataBox } from './SearchDataBox'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
 import { PaletteButton } from './PaletteButton'
@@ -44,9 +44,9 @@ const RAIL_BUTTON = 'h-9 w-9'
 export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Three columns: the menus, the Ctrl K search in the middle of the window, and the connection
-          banner against the right. The ends share what is left, so a narrow window shortens the
-          banner's host before it moves the search. */}
+      {/* Three columns: the menus, the Ctrl K search in the middle of the window, and the data
+          search against the right. The ends share what is left, so a narrow window shortens the
+          data search before it moves the command search. */}
       <header className="grid h-10 shrink-0 grid-cols-[minmax(0,1fr)_minmax(14rem,32rem)_minmax(0,1fr)] items-center gap-3 border-b border-line bg-panel px-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="pl-1">
@@ -59,7 +59,7 @@ export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResiz
         <PaletteButton />
 
         <div className="flex min-w-0 justify-end">
-          <ConnectionBanner {...status} />
+          <SearchDataBox onSearch={actions.onSearchData} status={status} />
         </div>
       </header>
 
