@@ -2,6 +2,7 @@ import { CalendarClock, Check, ScrollText } from 'lucide-react'
 
 import { namespaceLabel, type Profile } from '@/bridge/connections'
 import type { MenuItem } from '@/shared/ui/ContextMenu'
+import { cn } from '@/lib/cn'
 import { MenuButton } from '@/shared/ui/MenuButton'
 import { useConnectionsStore } from '@/stores/connections'
 import { useTabsStore, type Tab } from '@/stores/tabs'
@@ -10,7 +11,11 @@ import { KINDS } from './TabBar'
 
 const MENUS = ['File', 'Edit', 'View', 'Favorites', 'Tools', 'Window', 'Help']
 
-export function MenuBar() {
+/**
+ * `embedded` draws the menus alone, for a layout that puts them inside a bar of its own rather than
+ * on a strip above everything — see `RailShell`.
+ */
+export function MenuBar({ embedded = false }: { embedded?: boolean }) {
   const tabs = useTabsStore((s) => s.tabs)
   const activeId = useTabsStore((s) => s.activeId)
   const activate = useTabsStore((s) => s.activate)
@@ -32,7 +37,13 @@ export function MenuBar() {
   }
 
   return (
-    <nav className="flex h-7 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-1.5">
+    <nav
+      aria-label="Menu"
+      className={cn(
+        'flex shrink-0 items-center gap-0.5',
+        embedded ? 'h-full' : 'h-7 border-b border-line bg-panel px-1.5',
+      )}
+    >
       {MENUS.map((label) => (
         <MenuButton key={label} items={menus[label] ?? []}>
           <button

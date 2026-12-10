@@ -185,7 +185,7 @@ knows a settings dialog by. Sections are added to that rail — never a second d
 
 | Section | Holds |
 |---|---|
-| General | **Theme** — dark or light, the same switch the command bar's sun/moon is. |
+| General | **Layout** — [Classic, Activity Rail or Connection Hub](layouts.md), picked from thumbnails — and **Theme**, dark or light, the same switch the command bar's sun/moon is. |
 | Editor | The **data font** — family, size, weight, with a preview line — and **word wrap** for the SQL editor, which reconfigures a live editor through a CodeMirror compartment rather than rebuilding it. |
 | Records | What a **new tab** starts with: records per page (a table read and a query result alike) and the row limit a query tab caps its read at. Both are defaults, read once when a tab mounts, so changing one never moves a result the reader has already paged through. |
 

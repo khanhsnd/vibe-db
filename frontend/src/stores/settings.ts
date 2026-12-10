@@ -6,13 +6,17 @@ import {
   applyDataFont,
   applyTheme,
   DEFAULT_DATA_FONT,
+  isShellLayout,
   type DataFont,
+  type ShellLayout,
   type Theme,
 } from '@/shared/theme/appearance'
 
 /** Every preference the reader can set, which is the whole of what the Options dialog edits. */
 export interface Settings {
   theme: Theme
+  /** How the window is arranged — see `SHELL_LAYOUTS`. It moves controls, never what they do. */
+  layout: ShellLayout
   font: DataFont
   /** Whether an over-long SQL line is wrapped or scrolled to. */
   wordWrap: boolean
@@ -24,6 +28,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
+  layout: 'classic',
   font: DEFAULT_DATA_FONT,
   wordWrap: true,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -45,7 +50,14 @@ function stored(): Settings {
 
   try {
     const parsed = JSON.parse(raw) as Partial<Settings>
-    return { ...legacy, ...parsed, font: { ...legacy.font, ...parsed.font } }
+    return {
+      ...legacy,
+      ...parsed,
+      // A layout this version does not know — a file written by a newer one — falls back rather
+      // than leaving the window with no arrangement at all.
+      layout: isShellLayout(parsed.layout) ? parsed.layout : legacy.layout,
+      font: { ...legacy.font, ...parsed.font },
+    }
   } catch {
     return legacy
   }

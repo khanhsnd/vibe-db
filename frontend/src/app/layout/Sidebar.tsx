@@ -11,7 +11,7 @@ import { ICON } from '@/shared/ui/menuIcons'
 
 import { newConnectionItems } from './newMenu'
 
-interface SidebarProps {
+export interface SidebarProps {
   roots: TreeNode[]
   expanded: ReadonlySet<string>
   /** Every row picked, and the focused one — see `ObjectTree`, which draws the two differently. */

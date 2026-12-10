@@ -12,6 +12,7 @@ import { Checkbox, Field, SelectInput } from '@/shared/ui/Field'
 import { useSettingsStore, type Settings } from '@/stores/settings'
 
 import { FontPicker } from './FontPicker'
+import { LayoutPicker } from './LayoutPicker'
 
 const SECTIONS = ['General', 'Editor', 'Records', 'Updates'] as const
 
@@ -183,7 +184,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 function General({ settings, update }: SectionProps) {
   return (
-    <Group title="Appearance">
+    <div className="flex flex-col gap-5">
+      <Group title="Layout">
+        <LayoutPicker value={settings.layout} onChange={(layout) => update({ layout })} />
+      </Group>
+
+      <Group title="Appearance">
       <Field label="Theme" inline>
         {(controlId) => (
           <div className="w-32">
@@ -196,9 +202,10 @@ function General({ settings, update }: SectionProps) {
               <option value="light">Light</option>
             </SelectInput>
           </div>
-        )}
-      </Field>
-    </Group>
+          )}
+        </Field>
+      </Group>
+    </div>
   )
 }
 

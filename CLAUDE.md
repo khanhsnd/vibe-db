@@ -399,6 +399,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Touch a search across a schema | [docs/architecture.md](docs/architecture.md#looking-for-text-across-a-schema), [docs/features/search.md](docs/features/search.md) |
 | Touch any table, grid, cell or selection | [docs/grid.md](docs/grid.md) |
 | Touch the SQL editor or completion | [docs/editor.md](docs/editor.md) |
+| Change the window's arrangement — a layout, the rail, the hub | [docs/features/layouts.md](docs/features/layouts.md) |
 | Write a component, a store, or a style | [docs/frontend.md](docs/frontend.md) |
 | Wonder why something looks wrong | [docs/decisions.md](docs/decisions.md) |
 | Claim anything about memory | [docs/memory.md](docs/memory.md) |

@@ -103,6 +103,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | Filtering and sorting a table tab | [features/filter-sort.md](features/filter-sort.md) |
 | Reading a value whole, and why bytes arrive as `\x…` | [features/value-viewer.md](features/value-viewer.md) |
 | The menu bar, the connection banner, the status bar, the dividers, the tab strip, Options and the font list | [features/shell.md](features/shell.md) |
+| The three window layouts — Classic, Activity Rail, Connection Hub — and switching between them | [features/layouts.md](features/layouts.md) |
 
 ## Grid behaviour
 

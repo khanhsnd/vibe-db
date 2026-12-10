@@ -19,6 +19,7 @@ import {
 import { NewBackupDialog } from '@/features/backup/NewBackupDialog'
 import { DumpDialog, type DumpTarget } from '@/features/backup/DumpDialog'
 import { RestoreBackupDialog } from '@/features/backup/RestoreBackupDialog'
+import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { ToolDialog } from '@/features/dbtool/ToolDialog'
 import { ConnectionDialog } from '@/features/connections/ConnectionDialog'
 import { ExecuteFileDialog } from '@/features/connections/ExecuteFileDialog'
@@ -39,11 +40,10 @@ import { SchemaDialogs } from '@/features/schema/SchemaDialogs'
 import { DownloadDialog } from '@/features/storage/DownloadDialog'
 import { StoreDialog } from '@/features/storage/StoreDialog'
 import { storeMenuItems } from '@/features/storage/storeMenu'
-import { TransferPanel } from '@/features/storage/TransferPanel'
 import { buildStoreTree, isStoreNode } from '@/features/storage/tree'
 import { ExportWizard, type ExportTarget } from '@/features/transfer/ExportWizard'
 import { ImportWizard, type ImportTarget } from '@/features/transfer/ImportWizard'
-import { Split, SplitHandle, SplitPanel, usePanelRef } from '@/shared/ui/Split'
+import { usePanelRef } from '@/shared/ui/Split'
 import { useBackupsStore } from '@/stores/backups'
 import { buildTree, useConnectionsStore } from '@/stores/connections'
 import { useObjectStoresStore } from '@/stores/objectStores'
@@ -53,21 +53,19 @@ import { useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
-import { CommandBar } from './layout/CommandBar'
-import { MenuBar } from './layout/MenuBar'
-import { Sidebar } from './layout/Sidebar'
-import { StatusBar } from './layout/StatusBar'
+import { ClassicShell } from './layout/ClassicShell'
+import { HubShell } from './layout/HubShell'
+import { RailShell } from './layout/RailShell'
+import type { ShellProps } from './layout/shell'
 import type { StatusInfo } from './layout/status'
-import { WorkArea } from './layout/WorkArea'
-
-const SIDEBAR_DEFAULT_WIDTH = 240
-const SIDEBAR_MIN_WIDTH = 180
-const SIDEBAR_MAX_WIDTH = 480
 
 export function App() {
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
   const sidebarResized = useUIStore((s) => s.sidebarResized)
   const sidebarRef = usePanelRef()
+  const layout = useSettingsStore((s) => s.settings.layout)
+  const optionsOpen = useUIStore((s) => s.optionsOpen)
+  const setOptionsOpen = useUIStore((s) => s.setOptionsOpen)
   const openTab = useTabsStore((s) => s.open)
   const openTable = useTabsStore((s) => s.openTable)
   const openDesign = useTabsStore((s) => s.openDesign)
@@ -250,7 +248,8 @@ export function App() {
     if (!panel) return
     if (sidebarCollapsed) panel.collapse()
     else panel.expand()
-  }, [sidebarCollapsed, sidebarRef])
+    // A new layout mounts a new panel, which opens at its own default and has to be told again.
+  }, [sidebarCollapsed, sidebarRef, layout])
 
   const openNewConnection = useCallback(() => {
     setDialogProfile(null)
@@ -753,68 +752,49 @@ export function App() {
     storeStatuses,
   ])
 
+  // Everything a layout is handed. A layout places these and decides nothing — see `ShellProps`.
+  const shell: ShellProps = {
+    actions: {
+      onNewConnection: openNewConnection,
+      onNewStore: openNewStore,
+      onNewQuery: newQuery,
+      onNewBucket: newBucket,
+      onBackup: newBackup,
+    },
+    status,
+    sidebar: {
+      roots: shownRoots,
+      expanded: shownExpanded,
+      pickedIds,
+      focusedId: selected?.id ?? null,
+      filter,
+      onFilterChange: setFilter,
+      databaseFilters,
+      onToggle: toggleTreeNode,
+      onSelect: selectNode,
+      onActivate: activateNode,
+      onDatabaseFilter: setDatabaseFilter,
+      onNewConnection: openNewConnection,
+      onNewStore: openNewStore,
+      menuItemsFor,
+    },
+    allRoots: roots,
+    sidebarRef,
+    onSidebarResize: sidebarResized,
+  }
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <MenuBar />
+      {/* The window around the work: which of three arrangements is the reader's Options pick. */}
+      {layout === 'rail' ? (
+        <RailShell {...shell} />
+      ) : layout === 'hub' ? (
+        <HubShell {...shell} />
+      ) : (
+        <ClassicShell {...shell} />
+      )}
 
-      <CommandBar
-        onNewConnection={openNewConnection}
-        onNewStore={openNewStore}
-        onNewQuery={newQuery}
-        onNewBucket={newBucket}
-        onBackup={newBackup}
-        status={status}
-      />
-
-      <Split
-        id="vibe-db.shell"
-        orientation="horizontal"
-        panelIds={['sidebar', 'work']}
-        className="min-h-0 flex-1"
-      >
-        <SplitPanel
-          id="sidebar"
-          panelRef={sidebarRef}
-          collapsible
-          collapsedSize={0}
-          defaultSize={SIDEBAR_DEFAULT_WIDTH}
-          minSize={SIDEBAR_MIN_WIDTH}
-          maxSize={SIDEBAR_MAX_WIDTH}
-          // Dragging the divider past the minimum closes the sidebar as well, so the button that
-          // opens it has to hear about it from here — see `sidebarResized`.
-          onResize={(size) => sidebarResized(size.inPixels === 0)}
-        >
-          <Sidebar
-            roots={shownRoots}
-            expanded={shownExpanded}
-            pickedIds={pickedIds}
-            focusedId={selected?.id ?? null}
-            filter={filter}
-            onFilterChange={setFilter}
-            databaseFilters={databaseFilters}
-            onToggle={toggleTreeNode}
-            onSelect={selectNode}
-            onActivate={activateNode}
-            onDatabaseFilter={setDatabaseFilter}
-            onNewConnection={openNewConnection}
-            onNewStore={openNewStore}
-            menuItemsFor={menuItemsFor}
-          />
-        </SplitPanel>
-
-        <SplitHandle orientation="horizontal" />
-
-        <SplitPanel id="work" minSize="30%">
-          <WorkArea onNewQuery={newQuery} />
-        </SplitPanel>
-      </Split>
-
-      {/* The transfers, above the status bar and below everything else. It belongs to the **window**
-          and not to a tab: a download outlives the tab it was started from, which is the first thing
-          a reader finds out by closing one. */}
-      <TransferPanel />
-
-      <StatusBar {...status} />
+      <SettingsDialog open={optionsOpen} onOpenChange={setOptionsOpen} />
 
       <ConnectionDialog open={dialogOpen} initial={dialogProfile} onOpenChange={setDialogOpen} />
 

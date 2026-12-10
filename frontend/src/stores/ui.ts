@@ -18,11 +18,20 @@ interface UIState {
    */
   compareLayout: CompareLayout
   setCompareLayout: (layout: CompareLayout) => void
+  /**
+   * Whether Options is open. It is the window's rather than the gear's, because the gear lives in a
+   * different bar in each layout — and picking a layout in Options must not close Options with it.
+   */
+  optionsOpen: boolean
+  setOptionsOpen: (open: boolean) => void
 }
 
 export const useUIStore = create<UIState>((set) => ({
   sidebarCollapsed: false,
   compareLayout: 'columns',
+  optionsOpen: false,
+
+  setOptionsOpen: (optionsOpen) => set({ optionsOpen }),
 
   setCompareLayout: (compareLayout) => set({ compareLayout }),
 

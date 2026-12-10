@@ -1,5 +1,34 @@
 export type Theme = 'dark' | 'light'
 
+/**
+ * How the window is arranged around the work area. All three draw the **same** sidebar, tab strip,
+ * work area and status bar — they move where the controls sit, never what a control does. See
+ * `docs/features/layouts.md`.
+ */
+export type ShellLayout = 'classic' | 'rail' | 'hub'
+
+export const SHELL_LAYOUTS: ReadonlyArray<{ id: ShellLayout; label: string; hint: string }> = [
+  {
+    id: 'classic',
+    label: 'Classic',
+    hint: 'Menu bar, command bar with labelled buttons, and the object tree on the left.',
+  },
+  {
+    id: 'rail',
+    label: 'Activity Rail',
+    hint: 'One slim title bar, and a column of icons beside the tree — more room for the work area.',
+  },
+  {
+    id: 'hub',
+    label: 'Connection Hub',
+    hint: 'A column of connections to switch between; the tree shows only the one picked.',
+  },
+]
+
+export function isShellLayout(value: unknown): value is ShellLayout {
+  return SHELL_LAYOUTS.some((layout) => layout.id === value)
+}
+
 /** The font data is drawn in: a family the machine has, at the size and weight the reader set. */
 export interface DataFont {
   family: string

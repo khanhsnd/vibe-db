@@ -1,0 +1,65 @@
+# Window layouts
+
+[← Features and UI behaviour](../features.md)
+
+**Options → General → Layout** arranges the window three ways. The pick applies at once, is kept in
+`vibe-db.settings` beside the theme (`stores/settings.ts`), and Options stays open while it is
+changed, so the three can be compared in place — the dialog belongs to the window
+(`useUIStore.optionsOpen`), not to the bar its gear happens to sit in.
+
+## What a layout may change
+
+**Where a control sits, never what it does.** All three draw the same `Sidebar`, `WorkArea`,
+`TransferPanel`, `StatusBar` and `ConnectionBanner`, and every button is the callback the command bar
+has always been handed (`ShellActions` in `app/layout/shell.ts`) — dead in the same places, for the
+same reasons. `App` works out the state once and hands it to whichever shell is chosen; a shell
+places it and decides nothing. The theme switch, the open-connection count and the gear are one
+component, `WindowControls`, drawn across the end of a bar or down the foot of a rail.
+
+Each shell keeps its own sidebar width (`vibe-db.shell`, `vibe-db.shell.rail`, `vibe-db.shell.hub`),
+since a tree beside a rail and a tree beside a hub start at different distances from the edge.
+Whether the tree is shown is one fact for all three.
+
+## Classic
+
+The [shell](shell.md) as it has always been: menu bar, command bar of labelled buttons with the
+connection banner in the middle, the tree on the left. It is the default.
+
+## Activity Rail
+
+The menu bar and the command bar folded into **one title bar** — mark, menus, and the connection
+banner kept in the middle — and the command bar's actions moved to a 48 px **column of icons** down
+the left edge: show/hide the tree, New Connection (the same two-kind menu, opening sideways), New
+Query or New Bucket, Backup, then Automation and the History Log, with the theme and Options at the
+foot. One strip above the work area instead of two is a screenful of rows more on a laptop.
+
+A rail has no room for words, so every icon's name is its tooltip and its accessible label. The tree
+button reads as **on** while the tree is shown — the selected surface, full foreground, and an accent
+bar against the window's edge — so the state is not carried by colour alone.
+
+## Connection Hub
+
+Every saved connection and store as a **tile** down the left edge: its engine's (or provider's) chip,
+its [status dot](connections.md) in the corner, and its border in its
+[environment's colour](connections.md#which-environment-a-connection-is-for) — production drawn
+heavier. The first tile is *All connections*.
+
+- **Picking a tile narrows the tree to that connection.** It is a view of the one tree, not a second
+  one: for a shut connection the tile presses the caret the tree's own row would have — so dialling,
+  the password prompt and every menu are the tree's — and an open one that is folded is unfolded the
+  same way. A search still searches; it searches what the tile left showing.
+- **The heading over the tree** says what it is showing: the connection's name, engine, environment
+  and status, or *All connections*.
+- **The bar over the work area** carries the connection banner, then New Query (or New Bucket) and
+  Backup.
+- **The window is outlined in the environment colour of the connection in front** — the one mark on
+  screen too large to overlook. A connection that names no environment draws no frame. The frame is
+  drawn over everything and catches no pointer, so no pane can paint over it.
+
+## Colour and contrast
+
+Every colour is a token from `tokens.css`; nothing here adds one. Text on the new surfaces is `fg` or
+`muted` (at least 6.5:1 on every panel and bar, in both themes), never `faint`, which falls under 4.5:1 on the light theme's
+bars. The open/saved count in `WindowControls` was moved from `faint` to `muted` for the same reason.
+A chosen tile, rail button or layout card is marked by **shape as well as colour** — an accent bar,
+a ring, a tick — and a layout card's thumbnail is a miniature of the window it picks.

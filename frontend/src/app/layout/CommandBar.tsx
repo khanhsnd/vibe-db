@@ -1,29 +1,16 @@
-import { useState } from 'react'
-import {
-  Archive,
-  CalendarClock,
-  Database,
-  Moon,
-  PanelLeft,
-  Plus,
-  Settings,
-  Sun,
-  Terminal,
-} from 'lucide-react'
+import { Archive, CalendarClock, Database, PanelLeft, Plus, Terminal } from 'lucide-react'
 
-import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { IconButton } from '@/shared/ui/IconButton'
 import { Button } from '@/shared/ui/Button'
 import { MenuButton } from '@/shared/ui/MenuButton'
 import { ICON } from '@/shared/ui/menuIcons'
-import { useTheme } from '@/shared/theme/useTheme'
-import { useConnectionsStore } from '@/stores/connections'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
 import { ConnectionBanner } from './ConnectionBanner'
 import { newConnectionItems } from './newMenu'
 import type { StatusInfo } from './status'
+import { WindowControls } from './WindowControls'
 
 interface CommandBarProps {
   onNewConnection: () => void
@@ -65,16 +52,11 @@ export function CommandBar({
   onBackup,
   status,
 }: CommandBarProps) {
-  const { theme, toggleTheme } = useTheme()
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
   // The one action here that is nobody's target: a job names the connection it dials, so this asks
   // the shell for nothing and is never dead — which is why it comes from the store rather than
   // being handed down as the other three are.
   const openAutomation = useTabsStore((s) => s.openAutomation)
-  const [options, setOptions] = useState(false)
-
-  const open = useConnectionsStore((s) => Object.keys(s.sessions).length)
-  const saved = useConnectionsStore((s) => s.profiles.length)
 
   // Three columns rather than one row of controls, so the banner sits in the middle of the window
   // and stays there as the actions on either side of it come and go. The two `1fr` ends are what
@@ -133,29 +115,7 @@ export function CommandBar({
 
       <ConnectionBanner {...status} />
 
-      <div className="flex items-center justify-end gap-2">
-        {/* How much the app is holding, where a reader looks before deciding whether to open more:
-            how many of the saved connections are live. Nothing at all is saved on a first run, and
-            the count would then say only that — so it is not drawn. */}
-        {saved > 0 ? (
-          <span
-            title={`${open} of ${saved} connections open`}
-            className="shrink-0 font-mono text-2xs text-muted tabular-nums"
-          >
-            <span className={open > 0 ? 'text-success' : 'text-faint'}>{open}</span>
-            <span className="text-faint">{` / ${saved}`}</span>
-          </span>
-        ) : null}
-
-        <IconButton
-          label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          icon={theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-          onClick={toggleTheme}
-        />
-        <IconButton label="Options" icon={<Settings size={15} />} onClick={() => setOptions(true)} />
-      </div>
-
-      <SettingsDialog open={options} onOpenChange={setOptions} />
+      <WindowControls className="justify-end" />
     </header>
   )
 }
