@@ -59,6 +59,8 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   pending, because the WebView's own `Ctrl+S` is a Save As dialog. The
   [key space](key-space.md#the-key-panel-is-always-open)'s panel takes it from here, being the same
   shape, though its Apply stages a draft rather than writing.
+- **`Record`** opens a panel to the right of the grid showing the focused row as a form — one field
+  per column, typed into exactly as the cell is. It is [record-panel.md](record-panel.md).
 - **`Transaction`** turns autocommit off for the whole **connection**, and is the same menu the
   query tab carries. What it means and why it is not a fact of this tab is
   [transaction.md](transaction.md).

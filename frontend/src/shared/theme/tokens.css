@@ -57,6 +57,12 @@
   --accent-hover: #6ba1ff;
   --accent-subtle: #1d2b45;
 
+  /** The app's own mark. A step deeper than the accent, so its white glyph clears 5:1 — the accent
+      itself carries white at only 3.2:1 — and a hairline in the accent keeps it the accent's. */
+  --brand-mark: #2563eb;
+  --brand-mark-fg: #ffffff;
+  --brand-mark-ring: #6ba1ff;
+
   --success: #3fb950;
   --danger: #f85149;
   --danger-subtle: #3a1d1c;
@@ -232,6 +238,10 @@
   --accent-hover: #1d4ed8;
   --accent-subtle: #e8f0fe;
 
+  --brand-mark: #1d4ed8;
+  --brand-mark-fg: #ffffff;
+  --brand-mark-ring: #93b4f5;
+
   --success: #1a7f37;
   --danger: #cf222e;
   --danger-subtle: #ffebe9;
@@ -349,6 +359,9 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-subtle: var(--accent-subtle);
+  --color-brand-mark: var(--brand-mark);
+  --color-on-brand-mark: var(--brand-mark-fg);
+  --color-brand-mark-ring: var(--brand-mark-ring);
 
   --color-success: var(--success);
   --color-danger: var(--danger);

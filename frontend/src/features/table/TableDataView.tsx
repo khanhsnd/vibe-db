@@ -65,6 +65,8 @@ import {
 import { sampledTotal } from './keyValue'
 import { columnReference, referenceFilter, referencesOf } from './references'
 import { useWholeValue } from './useWholeValue'
+import { FilterChips } from './FilterChips'
+import { RecordPanel } from './RecordPanel'
 import { TableToolbar, type PanelKind } from './TableToolbar'
 import { useTableData } from './useTableData'
 
@@ -74,6 +76,9 @@ import { useTableData } from './useTableData'
 const PICKER_WIDTH = 168
 const PICKER_MIN_WIDTH = 120
 const PICKER_MAX_WIDTH = 420
+/** The Record panel opens wide enough for a name, its type and a value on one line each. */
+const RECORD_WIDTH = 300
+const RECORD_MIN_WIDTH = 220
 
 /**
  * What the key column opens at where it is drawn as a tree. A tree's name column is wider than a
@@ -359,6 +364,22 @@ export function TableDataView({
   const record =
     data === null ? 0 : data.offset + Math.max(0, realRow(focusOf(selection)?.row ?? 0)) + 1
 
+  /**
+   * The focused row as the Record panel reads it: its cells in the grid's own column order, and the
+   * row of the page they came from. A branch of a key space is no row, and a key space has no
+   * Record panel anyway — its panel below already is the whole key.
+   */
+  const recordSource = (() => {
+    const picked = focusOf(selection)?.row
+    if (picked === undefined || keySpace) return -1
+    return realRow(picked)
+  })()
+  const recordRow = useMemo(() => {
+    const row = recordSource < 0 ? undefined : edits.rows[recordSource]
+    return row === undefined ? null : visible.map((entry) => row[entry.index] ?? null)
+  }, [recordSource, edits.rows, visible])
+  const recordShown = !keySpace && panels.has('record')
+
   const togglePanel = (kind: PanelKind) => change(tabId, { panels: toggled(panels, kind) })
 
   const toggleColumn = (name: string) => {
@@ -541,7 +562,14 @@ export function TableDataView({
     () => (editorShown ? ['rows', keySpace ? 'key' : 'cell'] : ['rows']),
     [editorShown, keySpace],
   )
-  const gridPanels = useMemo(() => (panels.has('column') ? ['picker', 'grid'] : ['grid']), [panels])
+  const gridPanels = useMemo(
+    () => [
+      ...(panels.has('column') ? ['picker'] : []),
+      'grid',
+      ...(recordShown ? ['record'] : []),
+    ],
+    [panels, recordShown],
+  )
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
@@ -568,6 +596,21 @@ export function TableDataView({
             : undefined
         }
       />
+
+      {/* What the read is narrowed and ordered by, while the panel that spells it is shut. Taking a
+          chip off narrows less and opens nothing — see `FilterChips`. */}
+      {keySpace || filterShown ? null : (
+        <FilterChips
+          criteria={criteria}
+          sort={sort}
+          onCriteriaChange={(next) => {
+            setSelection(null)
+            changeCriteria(next)
+          }}
+          onSortChange={changeOrder}
+          onOpenPanel={() => setFilterShown(true)}
+        />
+      )}
 
       {/* A re-read leaves the rows on screen, so this is the whole of what says one is happening —
           the pager's spinner and the footer's `↻` are thirteen pixels each and are at the other end
@@ -709,6 +752,40 @@ export function TableDataView({
                 />
               )}
             </SplitPanel>
+
+            {recordShown ? (
+              <>
+                <SplitHandle orientation="horizontal" />
+
+                <SplitPanel
+                  id="record"
+                  defaultSize={RECORD_WIDTH}
+                  minSize={RECORD_MIN_WIDTH}
+                  maxSize="60%"
+                >
+                  <RecordPanel
+                    columns={drawn}
+                    row={recordRow}
+                    record={record}
+                    readOnly={
+                      editable
+                        ? undefined
+                        : readOnly
+                          ? 'This connection is read-only.'
+                          : 'This table has no primary key, so a row cannot be identified for editing.'
+                    }
+                    isDirty={(column) =>
+                      recordSource >= 0 && edits.isDirty(recordSource, realColumn(column))
+                    }
+                    onChange={(column, value) => {
+                      if (recordSource >= 0) {
+                        edits.setCell({ row: recordSource, column: realColumn(column) }, value)
+                      }
+                    }}
+                  />
+                </SplitPanel>
+              </>
+            ) : null}
           </Split>
         </SplitPanel>
 

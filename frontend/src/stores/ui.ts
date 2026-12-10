@@ -24,6 +24,15 @@ interface UIState {
    */
   optionsOpen: boolean
   setOptionsOpen: (open: boolean) => void
+  /** Whether the Ctrl K palette is up — see `CommandPalette`. */
+  paletteOpen: boolean
+  setPaletteOpen: (open: boolean) => void
+  /**
+   * Whether the Connection Hub's SQL console drawer is open under the work area. It is the window's
+   * rather than a tab's: the drawer follows whichever connection is in front.
+   */
+  consoleDrawer: boolean
+  toggleConsoleDrawer: () => void
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -32,6 +41,10 @@ export const useUIStore = create<UIState>((set) => ({
   optionsOpen: false,
 
   setOptionsOpen: (optionsOpen) => set({ optionsOpen }),
+  paletteOpen: false,
+  setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+  consoleDrawer: false,
+  toggleConsoleDrawer: () => set((s) => ({ consoleDrawer: !s.consoleDrawer })),
 
   setCompareLayout: (compareLayout) => set({ compareLayout }),
 

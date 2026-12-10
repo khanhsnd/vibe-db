@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Archive, CalendarClock, Layers, Plus, Terminal } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Archive, CalendarClock, Layers, Plus, SquareTerminal, Terminal } from 'lucide-react'
 
 import { engineInfo, environmentInfo } from '@/bridge/connections'
 import { providerInfo } from '@/bridge/objects'
@@ -14,10 +14,14 @@ import { MenuButton } from '@/shared/ui/MenuButton'
 import { ICON } from '@/shared/ui/menuIcons'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { useTabsStore } from '@/stores/tabs'
+import { useUIStore } from '@/stores/ui'
 
 import { ConnectionBanner } from './ConnectionBanner'
+import { ConsoleDrawer } from './ConsoleDrawer'
+import { HubObjectStrip } from './HubObjectStrip'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
+import { PaletteButton } from './PaletteButton'
 import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MAX_WIDTH,
@@ -28,6 +32,9 @@ import { Sidebar } from './Sidebar'
 import { StatusBar } from './StatusBar'
 import { WindowControls } from './WindowControls'
 import { WorkArea } from './WorkArea'
+
+/** The console drawer opens a third of a laptop screen tall. */
+const DRAWER_HEIGHT = 260
 
 const STATUS_WORDS = {
   idle: 'Not connected',
@@ -72,6 +79,29 @@ export function HubShell({
 
   const env = environmentInfo(status.environment)
 
+  // The console follows the connection in front: the tab's, else the tile picked, else none.
+  const drawer = useUIStore((s) => s.consoleDrawer)
+  const toggleDrawer = useUIStore((s) => s.toggleConsoleDrawer)
+  const frontTab = useTabsStore((s) => s.tabs.find((one) => one.id === s.activeId) ?? null)
+  const consoleProfile =
+    frontTab !== null && frontTab.kind !== 'bucket' && frontTab.profileId !== ''
+      ? frontTab.profileId
+      : focus?.kind === 'connection'
+        ? focus.profileId
+        : ''
+
+  // Ctrl ` opens and shuts the drawer, the key a terminal panel answers to elsewhere.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.code === 'Backquote') {
+        event.preventDefault()
+        toggleDrawer()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [toggleDrawer])
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <MenuBar />
@@ -115,9 +145,26 @@ export function HubShell({
           <SplitPanel id="work" minSize="30%">
             <div className="flex h-full min-h-0 flex-col">
               <WorkspaceBar {...actions} status={status} />
-              <div className="min-h-0 flex-1">
-                <WorkArea onNewQuery={actions.onNewQuery} />
-              </div>
+              <HubObjectStrip />
+              <Split
+                id="vibe-db.shell.hub.drawer"
+                orientation="vertical"
+                panelIds={drawer ? ['main', 'drawer'] : ['main']}
+                className="min-h-0 flex-1"
+              >
+                <SplitPanel id="main" minSize="25%">
+                  <WorkArea onNewQuery={actions.onNewQuery} />
+                </SplitPanel>
+
+                {drawer ? (
+                  <>
+                    <SplitHandle orientation="vertical" />
+                    <SplitPanel id="drawer" defaultSize={DRAWER_HEIGHT} minSize={120} maxSize="70%">
+                      <ConsoleDrawer profileId={consoleProfile} />
+                    </SplitPanel>
+                  </>
+                ) : null}
+              </Split>
             </div>
           </SplitPanel>
         </Split>
@@ -188,7 +235,7 @@ function ConnectionHub({
             title="New connection or object store"
             className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-dashed border-line-strong text-muted transition-colors hover:border-accent hover:text-fg data-[state=open]:border-accent data-[state=open]:text-fg"
           >
-            <Plus size={18} />
+            <Plus size={18} className="text-kind-database" />
           </button>
         </MenuButton>
       </div>
@@ -201,7 +248,7 @@ function ConnectionHub({
           onClick={openAutomation}
           className="grid h-9 w-9 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg"
         >
-          <CalendarClock size={17} />
+          <CalendarClock size={17} className="text-kind-schema" />
         </button>
         <WindowControls vertical buttonClassName="h-9 w-9" />
       </div>
@@ -319,25 +366,42 @@ function WorkspaceBar({
   onBackup,
   status,
 }: ShellProps['actions'] & { status: ShellProps['status'] }) {
+  const drawer = useUIStore((s) => s.consoleDrawer)
+  const toggleDrawer = useUIStore((s) => s.toggleConsoleDrawer)
+
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
       <div className="flex min-w-0 flex-1">
         <ConnectionBanner {...status} />
       </div>
 
+      <PaletteButton compact />
+
+      <Button
+        variant="toolbar"
+        icon={<SquareTerminal size={14} className="text-kind-routine" />}
+        aria-pressed={drawer}
+        aria-keyshortcuts="Control+`"
+        title="SQL console under the work area (Ctrl `)"
+        onClick={toggleDrawer}
+        className={cn(drawer && 'bg-selected')}
+      >
+        Console
+      </Button>
+
       {onNewBucket !== null ? (
-        <Button icon={ICON.bucket} onClick={onNewBucket}>
+        <Button icon={<span className="text-kind-bucket">{ICON.bucket}</span>} onClick={onNewBucket}>
           New Bucket
         </Button>
       ) : (
-        <Button icon={<Terminal size={14} />} onClick={onNewQuery}>
+        <Button icon={<Terminal size={14} className="text-kind-routine" />} onClick={onNewQuery}>
           New Query
         </Button>
       )}
 
       <Button
-        variant="subtle"
-        icon={<Archive size={14} />}
+        variant="toolbar"
+        icon={<Archive size={14} className="text-kind-view" />}
         disabled={onBackup === null}
         onClick={() => onBackup?.()}
       >

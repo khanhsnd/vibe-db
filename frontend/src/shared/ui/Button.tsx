@@ -2,12 +2,15 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
-type Variant = 'primary' | 'default' | 'subtle' | 'danger'
+type Variant = 'primary' | 'default' | 'subtle' | 'toolbar' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover border-transparent',
   default: 'bg-elevated text-fg border-line-strong hover:bg-hover',
   subtle: 'bg-transparent text-muted border-transparent hover:bg-hover hover:text-fg',
+  /** A bar's own action: borderless like `subtle`, but in full foreground, so a word on a bar of
+      them reads at the same strength as the rest of the window. */
+  toolbar: 'bg-transparent text-fg border-transparent hover:bg-hover',
   danger: 'bg-transparent text-danger border-line-strong hover:bg-danger-subtle',
 }
 

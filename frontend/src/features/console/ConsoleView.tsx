@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { Eraser, Square } from 'lucide-react'
 
-import { engineInfo } from '@/bridge/connections'
+import { engineInfo, type Namespace } from '@/bridge/connections'
 import { NamespacePicker } from '@/features/connections/NamespacePicker'
 import { ResultPane } from '@/features/results/ResultPane'
 import { BusyBar } from '@/shared/ui/BusyBar'
@@ -20,6 +20,11 @@ interface ConsoleViewProps {
   databases: string[]
   schemas: string[]
   engine: string
+  /**
+   * Where a namespace pick goes, for a console that is **not a tab** — the Connection Hub's drawer,
+   * whose namespace is the drawer's own. A tab leaves it out and is retargeted in the strip's store.
+   */
+  onRetarget?: ((namespace: Namespace) => void) | undefined
 }
 
 /**
@@ -33,7 +38,14 @@ interface ConsoleViewProps {
  * before it runs. A console is for one line at a time, and a reader with a script to think about
  * wants a query tab — see [console.md](../../../../docs/features/console.md).
  */
-export function ConsoleView({ tab, sessionId, databases, schemas, engine }: ConsoleViewProps) {
+export function ConsoleView({
+  tab,
+  sessionId,
+  databases,
+  schemas,
+  engine,
+  onRetarget,
+}: ConsoleViewProps) {
   const run = useQueriesStore((s) => s.runs[tab.id] ?? IDLE_RUN)
   const rerun = useQueriesStore((s) => s.rerun)
   const cancel = useQueriesStore((s) => s.cancel)
@@ -66,7 +78,9 @@ export function ConsoleView({ tab, sessionId, databases, schemas, engine }: Cons
           schemas={schemas}
           namespace={tab.namespace}
           hasSchemas={engineInfo(engine).hasSchemas}
-          onChange={(namespace) => retarget(tab.id, namespace)}
+          onChange={(namespace) =>
+            onRetarget ? onRetarget(namespace) : retarget(tab.id, namespace)
+          }
         />
 
         <span className="mx-1 h-4 w-px bg-line" />

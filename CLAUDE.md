@@ -400,6 +400,8 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Touch any table, grid, cell or selection | [docs/grid.md](docs/grid.md) |
 | Touch the SQL editor or completion | [docs/editor.md](docs/editor.md) |
 | Change the window's arrangement — a layout, the rail, the hub | [docs/features/layouts.md](docs/features/layouts.md) |
+| Touch the command palette, or what it finds | [docs/features/command-palette.md](docs/features/command-palette.md) |
+| Touch the record panel of a table tab | [docs/features/record-panel.md](docs/features/record-panel.md) |
 | Write a component, a store, or a style | [docs/frontend.md](docs/frontend.md) |
 | Wonder why something looks wrong | [docs/decisions.md](docs/decisions.md) |
 | Claim anything about memory | [docs/memory.md](docs/memory.md) |

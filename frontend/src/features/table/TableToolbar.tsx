@@ -1,4 +1,4 @@
-import { Columns3, ListTree } from 'lucide-react'
+import { Columns3, ListTree, PanelRight } from 'lucide-react'
 
 import type { Namespace } from '@/bridge/connections'
 import type { ExportFormat } from '@/bridge/export'
@@ -12,7 +12,7 @@ import { Button } from '@/shared/ui/Button'
 import { KeySearch } from './KeySearch'
 import type { KeySearch as Search } from './keySpace'
 
-export type PanelKind = 'cell' | 'column'
+export type PanelKind = 'cell' | 'column' | 'record'
 
 /**
  * What the strip carries over a **key space** instead of what it carries over a table. Its presence is
@@ -111,6 +111,19 @@ export function TableToolbar({
       >
         Column
       </Button>
+
+      {keySpace ? null : (
+        <Button
+          variant="subtle"
+          icon={<PanelRight size={14} className="text-kind-field" />}
+          aria-pressed={active.has('record')}
+          onClick={() => onToggle('record')}
+          title="Read the selected row down the page, one field to a line"
+          className={cn(active.has('record') && 'bg-selected text-fg')}
+        >
+          Record
+        </Button>
+      )}
 
       <TransactionMenu
         sessionId={sessionId}

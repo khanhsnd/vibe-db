@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import {
   Archive,
   CalendarClock,
-  Database,
   FolderTree,
   Plus,
   ScrollText,
@@ -17,9 +16,11 @@ import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
+import { AppMark } from './AppMark'
 import { ConnectionBanner } from './ConnectionBanner'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
+import { PaletteButton } from './PaletteButton'
 import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MAX_WIDTH,
@@ -43,23 +44,23 @@ const RAIL_BUTTON = 'h-9 w-9'
 export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Three columns for the reason the command bar has them: the banner stays in the middle of
-          the window as the menus and the window's edge narrow around it. */}
-      <header className="grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-line bg-panel px-2">
+      {/* Three columns: the menus, the Ctrl K search in the middle of the window, and the connection
+          banner against the right. The ends share what is left, so a narrow window shortens the
+          banner's host before it moves the search. */}
+      <header className="grid h-10 shrink-0 grid-cols-[minmax(0,1fr)_minmax(14rem,32rem)_minmax(0,1fr)] items-center gap-3 border-b border-line bg-panel px-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex shrink-0 items-center gap-1.5 pl-1">
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-accent text-on-accent">
-              <Database size={12} strokeWidth={2.5} />
-            </span>
-            <span className="text-sm font-semibold tracking-tight text-fg">Vibe DB</span>
+          <span className="pl-1">
+            <AppMark />
           </span>
           <span className="mx-1 h-4 w-px shrink-0 bg-line" />
           <MenuBar embedded />
         </div>
 
-        <ConnectionBanner {...status} />
+        <PaletteButton />
 
-        <div />
+        <div className="flex min-w-0 justify-end">
+          <ConnectionBanner {...status} />
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -121,37 +122,37 @@ function ActivityRail({
         pressed={!sidebarCollapsed}
         onClick={toggleSidebar}
       >
-        <FolderTree size={18} />
+        <FolderTree size={18} className="text-kind-table" />
       </RailButton>
 
       <MenuButton side="right" items={newConnectionItems(onNewConnection, onNewStore)}>
         <RailButton label="New connection or object store">
-          <Plus size={18} />
+          <Plus size={18} className="text-kind-database" />
         </RailButton>
       </MenuButton>
 
       {/* One slot, two sentences — see `CommandBar`'s `onNewBucket`. */}
       {onNewBucket !== null ? (
         <RailButton label="New bucket" onClick={onNewBucket}>
-          {ICON.bucket}
+          <span className="text-kind-bucket">{ICON.bucket}</span>
         </RailButton>
       ) : (
         <RailButton label="New query" onClick={onNewQuery}>
-          <Terminal size={18} />
+          <Terminal size={18} className="text-kind-routine" />
         </RailButton>
       )}
 
       <RailButton label="Backup" disabled={onBackup === null} onClick={() => onBackup?.()}>
-        <Archive size={18} />
+        <Archive size={18} className="text-kind-view" />
       </RailButton>
 
       <span aria-hidden className="my-1 h-px w-6 bg-line" />
 
       <RailButton label="Automation" onClick={openAutomation}>
-        <CalendarClock size={18} />
+        <CalendarClock size={18} className="text-kind-schema" />
       </RailButton>
       <RailButton label="History log" onClick={openLog}>
-        <ScrollText size={18} />
+        <ScrollText size={18} className="text-kind-account" />
       </RailButton>
 
       <div className="flex-1" />

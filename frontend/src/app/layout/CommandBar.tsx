@@ -1,4 +1,4 @@
-import { Archive, CalendarClock, Database, PanelLeft, Plus, Terminal } from 'lucide-react'
+import { Archive, CalendarClock, PanelLeft, Plus, Terminal } from 'lucide-react'
 
 import { IconButton } from '@/shared/ui/IconButton'
 import { Button } from '@/shared/ui/Button'
@@ -7,11 +7,18 @@ import { ICON } from '@/shared/ui/menuIcons'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
+import { AppMark } from './AppMark'
 import { ConnectionBanner } from './ConnectionBanner'
 import { newConnectionItems } from './newMenu'
 import type { StatusInfo } from './status'
 import { WindowControls } from './WindowControls'
 
+/**
+ * The bar's buttons are `toolbar` buttons — full foreground rather than a subtle button's muted grey —
+ * and each glyph wears the colour of what it makes: the `--kind-*` colours the tree and the tab strip
+ * use, every one above 3:1 on the bar in both themes, so an action is found by its colour before its
+ * word is read.
+ */
 interface CommandBarProps {
   onNewConnection: () => void
   /**
@@ -58,31 +65,27 @@ export function CommandBar({
   // being handed down as the other three are.
   const openAutomation = useTabsStore((s) => s.openAutomation)
 
-  // Three columns rather than one row of controls, so the banner sits in the middle of the window
-  // and stays there as the actions on either side of it come and go. The two `1fr` ends are what
-  // keep it off them: an element merely centred over the strip would ride over the buttons the
-  // moment the window narrowed. Only the banner carries `min-w-0`, so a narrow window shortens
-  // the host it names rather than the labels on the buttons.
+  // Three columns rather than one row of controls. The actions and the window controls take
+  // their natural width and the banner takes what is left, centred in it — so the banner can never
+  // ride over a button (the coloured icons made the buttons wider than a `1fr` third), and a narrow
+  // window shortens the host it names rather than the labels on the buttons.
   return (
-    <header className="grid h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-line bg-panel px-2">
+    <header className="grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-panel px-2">
       <div className="flex items-center gap-2">
-        <IconButton label="Toggle sidebar" icon={<PanelLeft size={15} />} onClick={toggleSidebar} />
+        <IconButton
+          label="Toggle sidebar"
+          icon={<PanelLeft size={15} className="text-fg" />}
+          onClick={toggleSidebar}
+        />
 
-        {/* The app's own mark, in the accent: the one thing on the bar that is not a control, and
-            what tells the reader at a glance which window of several this is. */}
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-accent text-on-accent">
-            <Database size={12} strokeWidth={2.5} />
-          </span>
-          <span className="text-sm font-semibold tracking-tight text-fg">Vibe DB</span>
-        </span>
+        <AppMark />
 
         <span className="mx-1 h-4 w-px bg-line" />
 
         {/* The button a reader actually reaches for, so it is where **both** kinds are offered: a
             store reachable only from the sidebar's 24-pixel `+` is a store nobody finds. */}
         <MenuButton items={newConnectionItems(onNewConnection, onNewStore)}>
-          <Button variant="subtle" icon={<Plus size={14} />}>
+          <Button variant="toolbar" icon={<Plus size={14} className="text-kind-database" />}>
             New Connection
           </Button>
         </MenuButton>
@@ -90,30 +93,44 @@ export function CommandBar({
         {/* One slot, two sentences — see `onNewBucket`. What the reader is looking at decides which,
             so neither is ever drawn dead. */}
         {onNewBucket !== null ? (
-          <Button variant="subtle" icon={ICON.bucket} onClick={onNewBucket}>
+          <Button
+            variant="toolbar"
+            icon={<span className="text-kind-bucket">{ICON.bucket}</span>}
+            onClick={onNewBucket}
+          >
             New Bucket
           </Button>
         ) : (
-          <Button variant="subtle" icon={<Terminal size={14} />} onClick={onNewQuery}>
+          <Button
+            variant="toolbar"
+            icon={<Terminal size={14} className="text-kind-routine" />}
+            onClick={onNewQuery}
+          >
             New Query
           </Button>
         )}
 
         <Button
-          variant="subtle"
-          icon={<Archive size={14} />}
+          variant="toolbar"
+          icon={<Archive size={14} className="text-kind-view" />}
           disabled={onBackup === null}
           onClick={() => onBackup?.()}
         >
           Backup
         </Button>
 
-        <Button variant="subtle" icon={<CalendarClock size={14} />} onClick={openAutomation}>
+        <Button
+          variant="toolbar"
+          icon={<CalendarClock size={14} className="text-kind-schema" />}
+          onClick={openAutomation}
+        >
           Automation
         </Button>
       </div>
 
-      <ConnectionBanner {...status} />
+      <div className="flex min-w-0 justify-center">
+        <ConnectionBanner {...status} />
+      </div>
 
       <WindowControls className="justify-end" />
     </header>

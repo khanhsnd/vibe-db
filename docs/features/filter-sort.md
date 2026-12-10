@@ -13,6 +13,13 @@ number keeps, so a plain decimal is compared exactly (`features/results/numbers.
 spelling with an exponent is read as a float; a cell that is not a number at all is compared as the
 text it is.
 
+**On a table tab the conditions in force are also drawn as chips** under the toolbar while the panel
+is shut (`features/table/FilterChips.tsx`): one per condition or group at the root, the root's `AND`
+or `OR` between them, a disabled condition struck through, and each sort key with its arrow. A
+chip's `×` removes that condition — the same change the panel's own remove makes, applied at once —
+and `+ Condition`, or a click on a chip, opens the panel. The chips are a view of the conditions and
+nothing else: a value is shown as the panel would label it, never spelled as SQL.
+
 **A [server monitor's panes](monitor.md#narrowing-and-ordering) build the same conditions and apply
 them themselves.** Their rows are one catalogue answer, all of it already in memory, and one of the
 engines behind them takes no condition at all — so the panel, the operators and the sort are the ones

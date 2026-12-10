@@ -48,13 +48,19 @@ export function WindowControls({
 
       <IconButton
         label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-        icon={theme === 'dark' ? <Sun size={vertical ? 17 : 15} /> : <Moon size={vertical ? 17 : 15} />}
+        icon={
+          theme === 'dark' ? (
+            <Sun size={vertical ? 17 : 15} className="text-kind-trigger" />
+          ) : (
+            <Moon size={vertical ? 17 : 15} className="text-kind-schema" />
+          )
+        }
         onClick={toggleTheme}
         className={buttonClassName}
       />
       <IconButton
         label="Options"
-        icon={<Settings size={vertical ? 17 : 15} />}
+        icon={<Settings size={vertical ? 17 : 15} className="text-fg" />}
         onClick={() => setOptionsOpen(true)}
         className={buttonClassName}
       />
