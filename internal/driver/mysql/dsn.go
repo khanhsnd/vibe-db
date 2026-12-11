@@ -33,6 +33,9 @@ func BuildDSN(
 	cfg.ParseTime = false
 	cfg.InterpolateParams = true
 	cfg.MultiStatements = false
+	// `program_name` is the attribute a process list reads a client's name from — see
+	// driver.ClientName. go-sql-driver sends its own `_client_name` beside it.
+	cfg.ConnectionAttributes = "program_name:" + driver.ClientName
 
 	// An IAM token is a signed request rather than a password, and the server hands it to the
 	// AWS authentication plugin, which wants it in the clear over an encrypted connection.

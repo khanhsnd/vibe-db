@@ -50,6 +50,11 @@ checks:
 | MongoDB | `Client` | `Application` (`appName`) and `Driver` (`clientMetadata.driver`); `currentOp` is asked with `$all`, so an idle connection is a row whose `State` is `idle` and has no id — nothing on it to cancel — and the server's own threads are rows with no client |
 | Redis | `Address`, `Name` | `Library` and `Library Version` (`CLIENT SETINFO`, Redis 7.2 on) |
 
+**This app says who it is on three of them**, so its own connections are named in this list and in
+any other tool's: `Vibe Db` (`driver.ClientName`) is MySQL's `program_name` connection attribute,
+PostgreSQL's `application_name` and MongoDB's `appName`, all set where the connection is dialled.
+SQL Server, Oracle and Redis show what their client libraries say by default.
+
 **Reading any of it is privileged on every one of these engines**, and each answers a reader without
 the privilege in its own way: MySQL shows them their own threads and no error, PostgreSQL blanks
 somebody else's statement text, and the rest refuse in the server's own words. None of it is a broken

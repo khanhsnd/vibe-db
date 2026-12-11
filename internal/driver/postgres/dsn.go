@@ -40,6 +40,9 @@ func BuildDSN(profile domain.ConnectionProfile, creds driver.Credentials) (strin
 		{"dbname", profile.Database},
 		{"sslmode", sslMode},
 		{"connect_timeout", strconv.Itoa(int(dialTimeout.Seconds()))},
+		// What `pg_stat_activity.application_name` shows for this connection — see
+		// driver.ClientName.
+		{"application_name", driver.ClientName},
 	}
 
 	// A file left blank is left out rather than sent empty: libpq reads `sslrootcert=''` as a

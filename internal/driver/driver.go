@@ -7,6 +7,13 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/domain"
 )
 
+// ClientName is what this app calls itself to a server it dials, wherever the engine has somewhere
+// to say it: MySQL's `program_name` connection attribute, PostgreSQL's `application_name` and
+// MongoDB's `appName`. It is what a process list shows beside a connection — this app's own Server
+// Monitor and somebody else's tool alike — so a reader looking at a busy server can tell which
+// connections are this app's. It is the client's own word about itself, and nothing checks it.
+const ClientName = "Vibe Db"
+
 type Credentials struct {
 	Password string
 }

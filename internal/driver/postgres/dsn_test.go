@@ -140,3 +140,19 @@ func TestBuildDSNRoundTripsSpecialCharactersInPassword(t *testing.T) {
 		t.Errorf("database = %q, want shop: quoting must not swallow the fields after it", parsed.Database)
 	}
 }
+
+// A connection says who it is, so `pg_stat_activity.application_name` names this app in any tool
+// that lists the server's backends — and the space in the name survives being parsed back.
+func TestBuildDSNNamesTheApplication(t *testing.T) {
+	dsn, err := BuildDSN(profile(), driver.Credentials{})
+	if err != nil {
+		t.Fatalf("BuildDSN() error = %v", err)
+	}
+	config, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		t.Fatalf("ParseConfig() error = %v", err)
+	}
+	if got := config.RuntimeParams["application_name"]; got != driver.ClientName {
+		t.Errorf("application_name = %q, want %q", got, driver.ClientName)
+	}
+}

@@ -13,8 +13,6 @@ import (
 )
 
 const (
-	appName = "vibe-db"
-
 	connectTimeout = 5 * time.Second
 	// selectTimeout is how long the driver looks for a server to talk to before saying it cannot
 	// find one. The driver's own default is thirty seconds, which turns a mistyped host into half a
@@ -57,7 +55,7 @@ func clientOptions(
 	// read — a spinner until server selection gives up — and it is worth more than the failover
 	// discovery would have bought a client that is one reader looking at one server.
 	opts := options.Client().
-		SetAppName(appName).
+		SetAppName(driver.ClientName).
 		SetHosts([]string{profile.Address()}).
 		SetDirect(true).
 		SetConnectTimeout(connectTimeout).

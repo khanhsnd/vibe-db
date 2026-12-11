@@ -161,3 +161,19 @@ func TestBuildDSNRoundTripsSpecialCharactersInPassword(t *testing.T) {
 		t.Errorf("password round-trip = %q, want %q", parsed.Passwd, password)
 	}
 }
+
+// A connection says who it is, so `session_connect_attrs` names this app as its `program_name` in
+// any tool that lists the server's threads — and the space in the name survives the DSN.
+func TestBuildDSNNamesTheProgram(t *testing.T) {
+	dsn, err := built(t, profile(), driver.Credentials{})
+	if err != nil {
+		t.Fatalf("BuildDSN() error = %v", err)
+	}
+	cfg, err := gomysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatalf("ParseDSN() error = %v", err)
+	}
+	if want := "program_name:" + driver.ClientName; cfg.ConnectionAttributes != want {
+		t.Errorf("ConnectionAttributes = %q, want %q", cfg.ConnectionAttributes, want)
+	}
+}
