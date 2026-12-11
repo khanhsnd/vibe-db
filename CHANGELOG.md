@@ -8,6 +8,9 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- A `×` at the end of the Record panel's header shuts it, as the DDL panel's does.
+
 ### Changed
 - The Record panel's Form view is back to one labelled box per field — the name, type, `PK`,
   `changed` and `NULL` above the value — keeping the tick for a boolean and the calendar and `Now`

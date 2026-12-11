@@ -4,7 +4,7 @@
 
 **`Record`** on a [table tab](table-tab.md)'s toolbar opens a panel that shows **the focused row
 whole**: every column the grid draws, in the grid's order. It starts **shut** on every tab and is a
-toggle like `Cell Editor` and `Column`. A key space has none — a key is edited in its own
+toggle like `Cell Editor` and `Column`; the `×` at the end of its header is that toggle turned off. A key space has none — a key is edited in its own
 [key panel](key-space.md), which is already the whole of a row.
 
 It sits **right of the grid** until it is moved, and is moved exactly as the Cell Editor is — four

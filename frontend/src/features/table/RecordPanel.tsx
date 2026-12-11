@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Calendar, Clock3, WandSparkles } from 'lucide-react'
+import { ArrowUpRight, Calendar, Clock3, WandSparkles, X } from 'lucide-react'
 
 import type { Cell } from '@/bridge/tables'
 import { APPLY_HINT, onApplyKey } from '@/features/results/applyShortcut'
@@ -57,6 +57,8 @@ interface RecordPanelProps {
   onApply: () => void
   /** The control that moves the panel to another side of the grid. */
   dock?: ReactNode
+  /** Shuts the panel — the toolbar's `Record` toggle turned off. */
+  onClose?: (() => void) | undefined
 }
 
 /**
@@ -82,6 +84,7 @@ export function RecordPanel({
   onChange,
   onApply,
   dock,
+  onClose,
 }: RecordPanelProps) {
   const [view, setView] = useState<RecordView>('form')
   // Each press of Format, counted — the JSON view lays its text out again when the count moves.
@@ -126,6 +129,18 @@ export function RecordPanel({
 
         {dock ? <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line" /> : null}
         {dock}
+
+        {onClose ? (
+          <button
+            type="button"
+            aria-label="Close Record"
+            title="Close"
+            onClick={onClose}
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-fg"
+          >
+            <X size={13} />
+          </button>
+        ) : null}
       </div>
 
       {row === null ? (

@@ -669,6 +669,7 @@ export function TableDataView({
         }}
         onApply={() => void edits.apply()}
         dock={<RecordDock />}
+        onClose={() => togglePanel('record')}
       />
     </SplitPanel>
   )
