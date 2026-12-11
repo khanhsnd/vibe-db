@@ -8,6 +8,15 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-11
+
+### Changed
+- A table's `DDL` opens as a panel beside the grid instead of a dialog, and moves above, below, left
+  or right of it the way the Cell Editor does — by four buttons in its header, or by dragging its
+  grip to an edge. It can be open together with the Cell Editor.
+- The filter bar under a table's toolbar is hidden while no condition or sort is in force.
+- A bolder, larger app icon that reads clearly in the taskbar and the title bar.
+
 ## [1.8.0] - 2026-12-11
 
 ### Added
@@ -176,7 +185,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/khanhsnd/vibe-db/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/khanhsnd/vibe-db/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/khanhsnd/vibe-db/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/khanhsnd/vibe-db/compare/v1.5.1...v1.6.0
