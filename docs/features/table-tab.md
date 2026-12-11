@@ -63,9 +63,10 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
 - **`Transaction`** turns autocommit off for the whole **connection**, and is the same menu the
   query tab carries. What it means and why it is not a fact of this tab is
   [transaction.md](transaction.md).
-- **`DDL`**, beside it, opens the statements that create the table — the same dialog the Connection
-  Hub's [strip](layouts.md#connection-hub) opens, a read through `CreateStatements` that copies them
-  or opens them in a query tab and runs nothing. A document store and a key space draw no button.
+- **`DDL`**, beside it, opens a dialog of the statements that create the table, read through
+  `CreateStatements` — the read a dump's structure half and a [DDL comparison](compare.md) already
+  make — and shown exactly as the server spelled them. It copies them or opens them in a query tab,
+  and runs nothing. A document store and a key space draw no button.
 - **`Column`** opens a checkbox list to the left of the grid that picks which columns show.
   Unchecking the last visible column is blocked, so the grid can never go blank. Selection is
   cleared on a change, because the cell coordinates the grid reports are positions among the

@@ -54,13 +54,10 @@ heavier. The first tile is *All connections*.
 - **The bar over the work area** carries the [data search box](shell.md#which-connection-you-are-on),
   then **Console**, New Query (or New Bucket) and Backup.
 - **A table's views are a strip of their own** under that bar while a table or its design is in
-  front: **Data** (*Documents* on a document store), **Structure**, **Diagram** and **DDL**. The
-  first three open the tab the tree's own items open — the table, its designer, the namespace's
-  [diagram](diagram.md) — so the strip is a shortcut and not a second view. **DDL** is a dialog of
-  the statements that create the table, read through `CreateStatements` — the read a dump's structure half and a
-  [DDL comparison](compare.md) already make — and shown exactly as the server spelled them; it copies
-  them or opens them in a query tab, and runs nothing. An engine that creates no tables draws no
-  strip.
+  front: **Data** (*Documents* on a document store), **Structure** and **Diagram**. Each opens the
+  tab the tree's own items open — the table, its designer, the namespace's [diagram](diagram.md) —
+  so the strip is a shortcut and not a second view. An engine that creates no tables draws no strip.
+  A table's DDL is the [table toolbar's](table-tab.md) button, in every layout.
 - **`Console`, or ``Ctrl ` ``, opens a [console](console.md) in a drawer under the work area**, on
   the connection in front — the active tab's, or else the tile picked. It is the same `ConsoleView`
   a console tab draws, so what runs there is logged, guarded and confirmed exactly as it is in one;
