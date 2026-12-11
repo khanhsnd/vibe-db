@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-11
+
 ### Added
 - A `×` at the end of the Record panel's header shuts it, as the DDL panel's does.
 
@@ -15,6 +17,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 - The Record panel's Form view is back to one labelled box per field — the name, type, `PK`,
   `changed` and `NULL` above the value — keeping the tick for a boolean and the calendar and `Now`
   buttons for a date or a time.
+- A new app icon: `vibe` over `db`, cream and orange on black. It is drawn from `build/appicon.svg`
+  by `node build/appicon.mjs`, which writes `build/appicon.png` and `build/windows/icon.ico`.
 
 ## [1.10.0] - 2026-12-11
 
@@ -238,7 +242,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/khanhsnd/vibe-db/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/khanhsnd/vibe-db/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/khanhsnd/vibe-db/compare/v1.8.2...v1.9.0
 [1.8.2]: https://github.com/khanhsnd/vibe-db/compare/v1.8.1...v1.8.2
