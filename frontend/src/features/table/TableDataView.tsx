@@ -4,11 +4,7 @@ import { engineInfo, type Namespace } from '@/bridge/connections'
 import { rowExport, type ExportFormat } from '@/bridge/export'
 import { queries } from '@/bridge/query'
 import { tables, type Cell, type TablePage } from '@/bridge/tables'
-import {
-  CellEditor,
-  EDITOR_HEIGHT,
-  EDITOR_MIN_HEIGHT,
-} from '@/features/results/CellEditor'
+import { CellEditor, EDITOR_HEIGHT, EDITOR_MIN_HEIGHT } from '@/features/results/CellEditor'
 import { GridFooter } from '@/features/results/GridFooter'
 import { GridPager } from '@/features/results/GridPager'
 import { GridStatus } from '@/features/results/GridStatus'
@@ -44,7 +40,12 @@ import { Loading } from '@/shared/ui/Loading'
 import { ICON } from '@/shared/ui/menuIcons'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { tableKey, useConnectionsStore, useReadOnlySession } from '@/stores/connections'
-import { useDdlDockStore, useEditorDockStore, type EditorSide } from '@/stores/panels'
+import {
+  useDdlDockStore,
+  useEditorDockStore,
+  useRecordDockStore,
+  type EditorSide,
+} from '@/stores/panels'
 import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
 import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore } from '@/stores/tabs'
@@ -68,8 +69,9 @@ import {
 import { sampledTotal } from './keyValue'
 import { columnReference, referenceFilter, referencesOf } from './references'
 import { useWholeValue } from './useWholeValue'
-import { DdlDock, EditorDock } from './EditorDock'
+import { DdlDock, EditorDock, RecordDock } from './EditorDock'
 import { FilterChips } from './FilterChips'
+import { RECORD_HEIGHT, RECORD_WIDTH, RecordPanel } from './RecordPanel'
 import { TableToolbar, type PanelKind } from './TableToolbar'
 import { useTableData } from './useTableData'
 
@@ -158,6 +160,7 @@ export function TableDataView({
   const [curlOpen, setCurlOpen] = useState(false)
   // The statements that create this table, read only while the toolbar's DDL panel is open.
   const ddlSide = useDdlDockStore((s) => s.side)
+  const recordSide = useRecordDockStore((s) => s.side)
   const showsDdl = engineInfo(engine).createsTables && !engineInfo(engine).documents
 
   const setFilterShown = (shown: boolean) => change(tabId, { filterShown: shown })
@@ -210,9 +213,11 @@ export function TableDataView({
         return {
           ...column,
           reference: columnReference(namespace, reference, (row) => {
-            const tab = useTabsStore
-              .getState()
-              .openTable({ profileId, namespace: reference.namespace, table: reference.table })
+            const tab = useTabsStore.getState().openTable({
+              profileId,
+              namespace: reference.namespace,
+              table: reference.table,
+            })
             if (row === undefined) return
 
             const criteria = referenceFilter(reference, (name) => {
@@ -277,8 +282,9 @@ export function TableDataView({
 
     return {
       // The hierarchy is one *column's* business and not a mode of the grid — see `GridOutline`.
-      columns: drawn.map((column, at): ResultColumn =>
-        visible[at]?.index === keyColumn ? { ...column, outline, width: TREE_KEY_WIDTH } : column,
+      columns: drawn.map(
+        (column, at): ResultColumn =>
+          visible[at]?.index === keyColumn ? { ...column, outline, width: TREE_KEY_WIDTH } : column,
       ),
       rows: tree.map((row) => {
         const held = row.source < 0 ? undefined : edits.rows[row.source]
@@ -319,6 +325,21 @@ export function TableDataView({
       column: entry.column,
       value: row[entry.index] ?? null,
     }
+  }, [selection, visible, edits.rows, tree])
+
+  /**
+   * The row the Record panel shows: the focused one, its cells in the grid's own column order. A
+   * key space has no Record panel, so this is only ever asked of a flat grid.
+   */
+  const recordRow = useMemo(() => {
+    const focus = focusOf(selection)
+    if (!focus) return null
+
+    const at = realRow(focus.row)
+    const row = at < 0 ? undefined : edits.rows[at]
+    if (!row) return null
+
+    return { at, cells: visible.map((entry) => row[entry.index] ?? null) }
   }, [selection, visible, edits.rows, tree])
 
   /**
@@ -564,12 +585,14 @@ export function TableDataView({
     () => (editorShown ? ['rows', keySpace ? 'key' : 'cell'] : ['rows']),
     [editorShown, keySpace],
   )
-  const gridPanels = useMemo(
-    () => [
-      ...(panels.has('column') ? ['picker'] : []),
-      'grid',
-    ],
-    [panels],
+  const gridPanels = useMemo(() => [...(panels.has('column') ? ['picker'] : []), 'grid'], [panels])
+
+  const recordShown = !keySpace && panels.has('record')
+  const recordAcross = recordSide === 'left' || recordSide === 'right'
+  const recordFirst = recordSide === 'top' || recordSide === 'left'
+  const recordPanels = useMemo(
+    () => (recordShown ? (recordFirst ? ['record', 'main'] : ['main', 'record']) : ['main']),
+    [recordShown, recordFirst],
   )
 
   const ddlShown = showsDdl && panels.has('ddl')
@@ -607,6 +630,45 @@ export function TableDataView({
         onOpenInQuery={openInQuery}
         onClose={() => togglePanel('ddl')}
         dock={<DdlDock />}
+      />
+    </SplitPanel>
+  )
+
+  const noWrite = editable
+    ? undefined
+    : readOnly
+      ? 'This connection is read-only, so a row cannot be written from here.'
+      : 'This table has no primary key, so a row cannot be identified for editing.'
+
+  const recordPanel = (
+    <SplitPanel
+      id="record"
+      defaultSize={recordAcross ? RECORD_WIDTH : RECORD_HEIGHT}
+      minSize={recordAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
+      maxSize="70%"
+    >
+      <RecordPanel
+        columns={drawn}
+        row={recordRow?.cells ?? null}
+        original={(column) =>
+          recordRow === null
+            ? undefined
+            : edits.originalOf({
+                row: recordRow.at,
+                column: realColumn(column),
+              })
+        }
+        record={record}
+        readOnly={noWrite}
+        busy={edits.saving}
+        pending={edits.pending}
+        isDirty={(column) => recordRow !== null && edits.isDirty(recordRow.at, realColumn(column))}
+        onChange={(column, value) => {
+          if (recordRow !== null)
+            edits.setCell({ row: recordRow.at, column: realColumn(column) }, value)
+        }}
+        onApply={() => void edits.apply()}
+        dock={<RecordDock />}
       />
     </SplitPanel>
   )
@@ -716,9 +778,7 @@ export function TableDataView({
                     }
               }
               cellMenu={
-                keySpace
-                  ? (context) => keyMenuItems(context, { onAddKey: addRow })
-                  : undefined
+                keySpace ? (context) => keyMenuItems(context, { onAddKey: addRow }) : undefined
               }
               columnMenuItems={(column) => [
                 {
@@ -738,7 +798,6 @@ export function TableDataView({
             />
           )}
         </SplitPanel>
-
       </Split>
     </SplitPanel>
   )
@@ -815,94 +874,125 @@ export function TableDataView({
           </>
         ) : null}
         <SplitPanel id="body" minSize="25%">
+          {/* The Record panel goes round the grid and the Cell Editor, inside the DDL, on whichever
+              side the reader put it (`RecordDock`). */}
           <Split
-            key={editorSide}
-            id={editorSide === 'bottom' ? 'vibe-db.table.rows' : `vibe-db.table.rows.${editorSide}`}
-            orientation={editorAcross ? 'horizontal' : 'vertical'}
-            panelIds={editorFirst ? [...rowPanels].reverse() : rowPanels}
+            key={`record:${recordSide}`}
+            id={`vibe-db.table.record.${recordSide}`}
+            orientation={recordAcross ? 'horizontal' : 'vertical'}
+            panelIds={recordPanels}
             className="min-h-0"
           >
-            {editorFirst ? null : rowsPanel}
-            {editorShown ? (
+            {recordShown && recordFirst ? (
               <>
-                {editorFirst ? null : (
-                  <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
-                )}
-
-                {keySpace ? (
-                  <SplitPanel
-                    id="key"
-                    defaultSize={KEY_EDITOR_HEIGHT}
-                    minSize={KEY_EDITOR_MIN_HEIGHT}
-                    maxSize="70%"
-                  >
-                    {keyTarget === null ? (
-                      <Empty title="No key selected" hint="Click a key in the grid to edit it." />
-                    ) : (
-                      <KeyEditor
-                        // The whole value arriving is a different value to edit, so the panel starts
-                        // again on it: a draft typed against a sample was never going to be written.
-                        // The key's *name* is in it as well as its row: after a refresh the same row
-                        // can be a different key, and a draft carried over to it would be applied to
-                        // that key — its value overwritten and a RENAME run over another key.
-                        key={`${keyTarget.source}:${keyTarget.name}:${whole.value === null ? 'sample' : 'whole'}`}
-                        keyName={keyTarget.name}
-                        type={keyTarget.type}
-                        value={whole.value ?? keyTarget.value}
-                        ttl={keyTarget.ttl}
-                        busy={edits.saving}
-                        onApply={applyKey}
-                        formatValue={formatValue}
-                      />
-                    )}
-                  </SplitPanel>
-                ) : (
-                  <SplitPanel
-                    id="cell"
-                    defaultSize={editorAcross ? EDITOR_WIDTH : EDITOR_HEIGHT}
-                    minSize={editorAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
-                    maxSize="70%"
-                  >
-                    {target === null ? (
-                      <div className="flex h-full min-h-0 flex-col bg-canvas">
-                        <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
-                          <EditorDock />
-                        </div>
-                        <div className="min-h-0 flex-1">
-                          <Empty
-                            title="No cell selected"
-                            hint="Click a cell in the grid to edit its value."
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <CellEditor
-                        key={`${target.ref.row}:${target.ref.column}`}
-                        column={target.column}
-                        value={target.value}
-                        original={edits.originalOf(target.ref)}
-                        readOnly={
-                          editable
-                            ? undefined
-                            : 'This table has no primary key, so a row cannot be identified for editing.'
-                        }
-                        busy={edits.saving}
-                        pending={edits.pending}
-                        onChange={(value) => edits.setCell(target.ref, value)}
-                        onApply={() => void edits.apply()}
-                        formatValue={formatValue}
-                        dock={<EditorDock />}
-                      />
-                    )}
-                  </SplitPanel>
-                )}
-
-                {editorFirst ? (
-                  <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
-                ) : null}
+                {recordPanel}
+                <SplitHandle orientation={recordAcross ? 'horizontal' : 'vertical'} />
               </>
             ) : null}
-            {editorFirst ? rowsPanel : null}
+            <SplitPanel id="main" minSize="25%">
+              <Split
+                key={editorSide}
+                id={
+                  editorSide === 'bottom'
+                    ? 'vibe-db.table.rows'
+                    : `vibe-db.table.rows.${editorSide}`
+                }
+                orientation={editorAcross ? 'horizontal' : 'vertical'}
+                panelIds={editorFirst ? [...rowPanels].reverse() : rowPanels}
+                className="min-h-0"
+              >
+                {editorFirst ? null : rowsPanel}
+                {editorShown ? (
+                  <>
+                    {editorFirst ? null : (
+                      <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
+                    )}
+
+                    {keySpace ? (
+                      <SplitPanel
+                        id="key"
+                        defaultSize={KEY_EDITOR_HEIGHT}
+                        minSize={KEY_EDITOR_MIN_HEIGHT}
+                        maxSize="70%"
+                      >
+                        {keyTarget === null ? (
+                          <Empty
+                            title="No key selected"
+                            hint="Click a key in the grid to edit it."
+                          />
+                        ) : (
+                          <KeyEditor
+                            // The whole value arriving is a different value to edit, so the panel starts
+                            // again on it: a draft typed against a sample was never going to be written.
+                            // The key's *name* is in it as well as its row: after a refresh the same row
+                            // can be a different key, and a draft carried over to it would be applied to
+                            // that key — its value overwritten and a RENAME run over another key.
+                            key={`${keyTarget.source}:${keyTarget.name}:${whole.value === null ? 'sample' : 'whole'}`}
+                            keyName={keyTarget.name}
+                            type={keyTarget.type}
+                            value={whole.value ?? keyTarget.value}
+                            ttl={keyTarget.ttl}
+                            busy={edits.saving}
+                            onApply={applyKey}
+                            formatValue={formatValue}
+                          />
+                        )}
+                      </SplitPanel>
+                    ) : (
+                      <SplitPanel
+                        id="cell"
+                        defaultSize={editorAcross ? EDITOR_WIDTH : EDITOR_HEIGHT}
+                        minSize={editorAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
+                        maxSize="70%"
+                      >
+                        {target === null ? (
+                          <div className="flex h-full min-h-0 flex-col bg-canvas">
+                            <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
+                              <EditorDock />
+                            </div>
+                            <div className="min-h-0 flex-1">
+                              <Empty
+                                title="No cell selected"
+                                hint="Click a cell in the grid to edit its value."
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <CellEditor
+                            key={`${target.ref.row}:${target.ref.column}`}
+                            column={target.column}
+                            value={target.value}
+                            original={edits.originalOf(target.ref)}
+                            readOnly={
+                              editable
+                                ? undefined
+                                : 'This table has no primary key, so a row cannot be identified for editing.'
+                            }
+                            busy={edits.saving}
+                            pending={edits.pending}
+                            onChange={(value) => edits.setCell(target.ref, value)}
+                            onApply={() => void edits.apply()}
+                            formatValue={formatValue}
+                            dock={<EditorDock />}
+                          />
+                        )}
+                      </SplitPanel>
+                    )}
+
+                    {editorFirst ? (
+                      <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
+                    ) : null}
+                  </>
+                ) : null}
+                {editorFirst ? rowsPanel : null}
+              </Split>
+            </SplitPanel>
+            {recordShown && !recordFirst ? (
+              <>
+                <SplitHandle orientation={recordAcross ? 'horizontal' : 'vertical'} />
+                {recordPanel}
+              </>
+            ) : null}
           </Split>
         </SplitPanel>
         {ddlShown && !ddlFirst ? (
@@ -917,7 +1007,11 @@ export function TableDataView({
 
       <CurlDrawer
         open={curlOpen}
-        target={{ namespace, table, fields: columns.map((column) => column.name) }}
+        target={{
+          namespace,
+          table,
+          fields: columns.map((column) => column.name),
+        }}
         onOpenChange={setCurlOpen}
       />
 
@@ -928,7 +1022,11 @@ export function TableDataView({
         busy={edits.saving || loading}
         onAddRow={addRow}
         onDeleteRow={() =>
-          edits.deleteRows(selectedRows(selection).map(realRow).filter((row) => row >= 0))
+          edits.deleteRows(
+            selectedRows(selection)
+              .map(realRow)
+              .filter((row) => row >= 0),
+          )
         }
         onApply={() => void edits.apply()}
         onDiscard={edits.discard}

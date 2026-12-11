@@ -107,3 +107,9 @@ export const useEditorDockStore = dockStore('vibe-db.cellEditor', 'bottom')
  * its own because the two panels can be open together and each goes where the reader put it.
  */
 export const useDdlDockStore = dockStore('vibe-db.ddlPanel', 'right')
+
+/**
+ * Where the Record panel sits — right of the grid until the reader moves it. A store of its own for
+ * the reason the DDL's is: it can be open beside the Cell Editor, each where the reader put it.
+ */
+export const useRecordDockStore = dockStore('vibe-db.recordDock', 'right')

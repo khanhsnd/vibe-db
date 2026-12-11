@@ -3,9 +3,18 @@ import { GripVertical, PanelBottom, PanelLeft, PanelRight, PanelTop } from 'luci
 
 import { cn } from '@/lib/cn'
 import { DockGrip, type DockZone } from '@/shared/ui/PanelDock'
-import { useDdlDockStore, useEditorDockStore, type EditorSide } from '@/stores/panels'
+import {
+  useDdlDockStore,
+  useEditorDockStore,
+  useRecordDockStore,
+  type EditorSide,
+} from '@/stores/panels'
 
-const SIDES: ReadonlyArray<{ side: EditorSide; where: string; icon: ReactNode }> = [
+const SIDES: ReadonlyArray<{
+  side: EditorSide
+  where: string
+  icon: ReactNode
+}> = [
   { side: 'top', where: 'above the grid', icon: <PanelTop size={13} /> },
   { side: 'bottom', where: 'below the grid', icon: <PanelBottom size={13} /> },
   { side: 'left', where: 'left of the grid', icon: <PanelLeft size={13} /> },
@@ -41,6 +50,13 @@ export function DdlDock() {
   return <PanelDock name="DDL" side={side} onMove={setSide} />
 }
 
+/** Where the Record panel sits beside the grid — see `PanelDock`. */
+export function RecordDock() {
+  const side = useRecordDockStore((s) => s.side)
+  const setSide = useRecordDockStore((s) => s.setSide)
+  return <PanelDock name="Record" side={side} onMove={setSide} />
+}
+
 /**
  * Where a docked panel sits beside the grid, chosen two ways: one of four buttons, or the grip
  * dragged over the edge of the window it should go to.
@@ -55,7 +71,11 @@ function PanelDock({
   onMove: (side: EditorSide) => void
 }) {
   return (
-    <div role="group" aria-label={`${name} position`} className="flex shrink-0 items-center gap-0.5">
+    <div
+      role="group"
+      aria-label={`${name} position`}
+      className="flex shrink-0 items-center gap-0.5"
+    >
       <DockGrip
         label={`Drag the ${name} to an edge — or press to move it round`}
         current={side}

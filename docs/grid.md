@@ -273,7 +273,7 @@ the thing the reader opened the surface to read is the thing they cannot see. Th
   than on a row: `ExportMenu` opens CSV, JSON and SQL, each writing what the grid holds to a file
   picked in the system's own save dialog. It is one component in two places — the head strip the
   grid draws for itself, or the surface's own toolbar, where `TableDataView` sets it beside the
-  **Cell Editor** and **Column** toggles and passes `headStrip={false}`, so a table carries one
+  **Cell Editor**, [**Record**](features/record-panel.md) and **Column** toggles and passes `headStrip={false}`, so a table carries one
   row of controls rather than two stacked. It is on the right because that is where a reader looks
   for what to *do with* the table, the left of the footer being where a row is changed.
   `FilterSortButton` is the same arrangement on the other side of the strip. What each

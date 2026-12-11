@@ -60,6 +60,9 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   pending, because the WebView's own `Ctrl+S` is a Save As dialog. The
   [key space](key-space.md#the-key-panel-is-always-open)'s panel takes it from here, being the same
   shape, though its Apply stages a draft rather than writing.
+- **`Record`**, beside it, opens a panel showing **the focused row whole** — as a form or as JSON,
+  typed into either way, with Apply and Discard as the Cell Editor has them. It starts **shut** on
+  every tab. It is [record-panel.md](record-panel.md).
 - **`Transaction`** turns autocommit off for the whole **connection**, and is the same menu the
   query tab carries. What it means and why it is not a fact of this tab is
   [transaction.md](transaction.md).
@@ -102,9 +105,13 @@ and keeps an answer of its own (`vibe-db.ddlPanel`, `useDdlDockStore`), **right 
 it is moved. It goes round everything else, the grid and the Cell Editor together, so the two can be
 open at once and each stays where it was put; moving it remounts only the outer split.
 
+**The Record panel is moved the same way** too, with an answer of its own (`vibe-db.recordDock`,
+`useRecordDockStore`), **right of the grid** until it is moved. It goes round the grid and the Cell
+Editor and sits inside the DDL, so all three can be open at once.
+
 ## How a toolbar toggle reads when it is on
 
-A toggle that is on — `Cell Editor`, `Filter & Sort`, `Column`, `Flatten`, the hub's `Console` — is
+A toggle that is on — `Cell Editor`, `Record`, `Filter & Sort`, `Column`, `Flatten`, the hub's `Console` — is
 drawn with an **accent border round an accent-tinted surface**, in full foreground, by `Button`
 itself whenever `aria-pressed` is true; an open `Transaction` takes the warning colour for its
 border instead. The selected surface alone was a shade away from the bar it sat on. The labels on

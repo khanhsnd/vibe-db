@@ -9,6 +9,9 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 ## [Unreleased]
 
 ### Added
+- `Record` is back on a table's toolbar, shut until pressed: a panel showing the focused row whole,
+  as a form or as JSON, edited with Apply and Discard as the Cell Editor is, and moved to any side of
+  the grid by its own four buttons or by dragging its grip.
 - A pill on the top bar of every layout says whether the connection in front is open —
   `Connected`, `Connecting…`, `Failed to connect` or `Not connected`.
 - An `All` box at the top of a table's `Column` panel shows every column, or hides all but the

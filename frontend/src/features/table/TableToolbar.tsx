@@ -1,4 +1,4 @@
-import { Columns3, FileCode2, ListTree } from 'lucide-react'
+import { Columns3, FileCode2, ListTree, Rows3 } from 'lucide-react'
 
 import type { Namespace } from '@/bridge/connections'
 import type { ExportFormat } from '@/bridge/export'
@@ -12,7 +12,7 @@ import { Button } from '@/shared/ui/Button'
 import { KeySearch } from './KeySearch'
 import type { KeySearch as Search } from './keySpace'
 
-export type PanelKind = 'cell' | 'column' | 'ddl'
+export type PanelKind = 'cell' | 'record' | 'column' | 'ddl'
 
 /**
  * What the strip carries over a **key space** instead of what it carries over a table. Its presence is
@@ -104,6 +104,18 @@ export function TableToolbar({
       ) : (
         <>
           <CellEditorButton shown={active.has('cell')} onToggle={() => onToggle('cell')} />
+
+          {/* The whole focused row as a form or as JSON — see `RecordPanel`. A key space has none,
+              its key panel being the whole of a row already. */}
+          <Button
+            variant="toolbar"
+            icon={<Rows3 size={14} className="text-accent" />}
+            aria-pressed={active.has('record')}
+            onClick={() => onToggle('record')}
+            title="Show the focused row as a form or as JSON"
+          >
+            Record
+          </Button>
 
           <FilterSortButton shown={filterShown} count={filterCount} onToggle={onFilterToggle} />
         </>
