@@ -129,6 +129,9 @@
   /** How much of that colour the rows under a connection are washed with: light enough to read a
       name through, strong enough to tell two connections apart without reading either. */
   --conn-tint: 15%;
+  /** How strongly the context strip under the tabs is washed in its environment's colour. A step
+      stronger than a connection's own wash: the strip is one line and is there to be noticed. */
+  --env-tint: 16%;
 
   /** One per kind of thing the catalogue holds, so a sidebar six levels deep reads as colours
       before it is read as words. There is no colour for a folder: a folder wears the colour of
@@ -288,6 +291,7 @@
 
   /** Lighter than the dark theme's: the same wash over white reads as a stronger colour. */
   --conn-tint: 11%;
+  --env-tint: 10%;
 
   --kind-database: #0969da;
   --kind-schema: #6639ba;

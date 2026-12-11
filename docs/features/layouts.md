@@ -24,6 +24,9 @@ Whether the tree is shown is one fact for all three.
 
 The [shell](shell.md) as it has always been: menu bar, command bar of labelled buttons with the
 [data search box](shell.md#which-connection-you-are-on) in the middle, the tree on the left. It is the default.
+Its tabs say [which connection and environment they are on](shell.md#which-connection-a-tab-is-on)
+— a chip, the connection's colour, its name where a title is held twice — over a line naming the
+tab in front in full.
 
 ## Activity Rail
 

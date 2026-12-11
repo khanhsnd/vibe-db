@@ -107,6 +107,34 @@ tooltip is where that is settled. It is lines rather than a sentence because a r
 one of those facts, not reading prose, and it is the platform's own tooltip rather than a component,
 which is what makes it appear over a tab the pointer merely passes.
 
+### Which connection a tab is on
+
+**In the [Classic layout](layouts.md#classic) a tab says where it is without a hover**, because two
+`users` tabs a 2 px stripe apart were being read as one — and the one edited was production's. Three
+marks, each drawn only where it says something (`TabBar`'s `identity`, `TabContext`):
+
+- **The environment's chip** before the glyph — `DEV`, `STG`, `PROD`, the short form of the
+  [badge](connections.md#which-environment-a-connection-is-for), filled for production alone. The
+  stripe stays beside it. A connection naming no environment draws no chip.
+- **The connection's [colour](connections.md#marking-a-connection-with-a-colour)**, washed over
+  the tab exactly as it is over the connection's row in the tree — behind the text, so hovering and
+  the tab in front read through it. It is the tab alone: the line under the strip and the grid are
+  never washed in it.
+- **The connection's name, where a title is held on more than one connection** — `users shop ·
+  local` beside `users shop · prod-eu`. A strip naming every tab's connection would be twice as long
+  to say what the chip and the colour already say of the rest, so a title held by one connection
+  keeps its namespace instead. Where the name is drawn, the title keeps its width and the name gives
+  way, and the namespace is left to the tooltip and to the line below.
+
+**Under the strip is one line saying in full where the tab in front is**: the environment written
+out, then `connection › user@host:port › namespace › table`, washed in the environment's colour with
+a rule in it at full strength underneath, and `Read-only` with its lock where the session is. It is
+the line the eye crosses between the tabs and the grid. It says what *is* and promises nothing about
+what will be confirmed — that is the Go side's answer per statement, and a sentence here would be a
+second copy of the rule. A tab on no connection (the History Log, Automation) draws no line.
+
+The Activity Rail and the Connection Hub draw the stripe alone, as they always have.
+
 **Only the tab in front is mounted**, so anything a tab is holding in component state is taken down
 with it the moment the reader looks at another one. What each kind of tab keeps across that is
 therefore a deliberate list, kept in a store under the tab's id and dropped when the tab closes:

@@ -190,6 +190,9 @@ profile that changes how the app *behaves* rather than how it connects.
 - **A stripe** down the leading edge of the connection's row in the tree and of every tab on that
   connection; **a badge** in the [search box on the bar](shell.md#which-connection-you-are-on) and in
   the dialog that asks about a dangerous statement.
+  In the Classic layout each tab also wears a short chip (`PROD`, `STG`, `DEV`) and the strip
+  has a line under it in the environment's colour — see
+  [Which connection a tab is on](shell.md#which-connection-a-tab-is-on).
   A connection naming no environment draws no stripe and no badge, and the picker still shows the
   muted dot — a gap where the other rows have a mark reads as a fault rather than as an absence.
 - **Only the connection row is striped**, not everything under it: a database, a table and a field
@@ -259,5 +262,8 @@ the staging primary, four copies of one schema on one host.
 - The wash sits **behind the row's text and in front of its background**, so hovering and selecting
   still read through it. How strong it is comes from one token, `--conn-tint`, and it is lighter on
   the light theme, where the same wash over white reads as a stronger colour.
+- **In the Classic layout every tab on the connection is washed in it too** — the tab alone, never
+  the line under the strip or the grid; see
+  [Which connection a tab is on](shell.md#which-connection-a-tab-is-on).
 - It is saved on the profile like any other field — `colour` in `connections.json` — so it survives
   a restart, and it is the one field of a profile no server ever hears about.

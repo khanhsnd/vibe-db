@@ -27,7 +27,7 @@ export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarRe
         onSidebarResize={onSidebarResize}
         className="min-h-0 flex-1"
         sidebar={<Sidebar {...sidebar} dock={<SidebarGrip layout="classic" />} />}
-        work={<WorkArea actions={actions} />}
+        work={<WorkArea actions={actions} identity />}
       />
 
       {/* The transfers, above the status bar and below everything else. It belongs to the **window**

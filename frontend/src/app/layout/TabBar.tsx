@@ -22,16 +22,21 @@ import {
 import { useEffect, useRef } from 'react'
 
 import { environmentInfo, namespaceLabel, type Profile } from '@/bridge/connections'
-import { EnvironmentStripe } from '@/features/connections/EnvironmentDot'
+import { colourTint } from '@/features/connections/ConnectionColour'
+import { EnvironmentBadge, EnvironmentStripe } from '@/features/connections/EnvironmentDot'
 import { cn } from '@/lib/cn'
 import { IconButton } from '@/shared/ui/IconButton'
 import { ContextMenu, type MenuItem } from '@/shared/ui/ContextMenu'
 import { ICON } from '@/shared/ui/menuIcons'
 import { useConnectionsStore } from '@/stores/connections'
+import { useObjectStoresStore } from '@/stores/objectStores'
 import { useSchemaStore } from '@/stores/schema'
 import { targetLabel, useTabsStore, type Tab, type TabKind } from '@/stores/tabs'
 
+import { tabConnection, titlesOnSeveralConnections } from './tabConnection'
+
 const MIDDLE_BUTTON = 1
+const NO_TITLES = new Set<string>()
 
 /**
  * What a tab is, in one place: the word it is called by in full — its title is only ever the last
@@ -68,7 +73,18 @@ export const KINDS: Record<TabKind, { label: string; icon: LucideIcon; tint: str
   automation: { label: 'Automation', icon: CalendarClock, tint: 'text-kind-backup' },
 }
 
-export function TabBar({ onNewQuery }: { onNewQuery: () => void }) {
+/**
+ * `identity` is the Classic layout's strip: each tab wears its environment's chip, is washed in its
+ * connection's colour, and — where two connections hold a tab of one title — names its connection.
+ * The other two layouts draw the stripe alone, as they always have.
+ */
+export function TabBar({
+  onNewQuery,
+  identity = false,
+}: {
+  onNewQuery: () => void
+  identity?: boolean
+}) {
   const tabs = useTabsStore((s) => s.tabs)
   const activeId = useTabsStore((s) => s.activeId)
   const activate = useTabsStore((s) => s.activate)
@@ -82,6 +98,8 @@ export function TabBar({ onNewQuery }: { onNewQuery: () => void }) {
   const saveQueryAs = useTabsStore((s) => s.saveQueryAs)
   const ask = useSchemaStore((s) => s.ask)
   const profiles = useConnectionsStore((s) => s.profiles)
+  const stores = useObjectStoresStore((s) => s.profiles)
+  const several = identity ? titlesOnSeveralConnections(tabs) : NO_TITLES
 
   return (
     <div
@@ -90,6 +108,7 @@ export function TabBar({ onNewQuery }: { onNewQuery: () => void }) {
     >
       {tabs.map((tab, index) => {
         const profile = profiles.find((one) => one.id === tab.profileId)
+        const connection = identity ? tabConnection(tab, profiles, stores) : null
 
         return (
           <TabItem
@@ -97,6 +116,15 @@ export function TabBar({ onNewQuery }: { onNewQuery: () => void }) {
             tab={tab}
             active={tab.id === activeId}
             environment={profile?.environment ?? ''}
+            identity={
+              connection === null
+                ? null
+                : {
+                    environment: connection.environment,
+                    colour: connection.colour,
+                    name: several.has(tab.title) ? connection.name : '',
+                  }
+            }
             tooltip={tabTooltip(tab, profile)}
             onSelect={() => activate(tab.id)}
             onClose={() => close(tab.id)}
@@ -168,6 +196,11 @@ interface TabItemProps {
   active: boolean
   /** The connection's environment, drawn as the stripe down the tab's leading edge. */
   environment: string
+  /**
+   * What the Classic strip adds about the connection, or `null` everywhere else and for a tab on no
+   * connection. `name` is empty unless another connection holds a tab of the same title.
+   */
+  identity: { environment: string; colour: string; name: string } | null
   tooltip: string
   onSelect: () => void
   onClose: () => void
@@ -186,6 +219,7 @@ function TabItem({
   tab,
   active,
   environment,
+  identity,
   tooltip,
   onSelect,
   onClose,
@@ -201,6 +235,10 @@ function TabItem({
 }: TabItemProps) {
   const { icon: Icon, tint } = KINDS[tab.kind]
   const where = namespaceLabel(tab.namespace)
+  const wash = identity ? colourTint(identity.colour) : undefined
+  // A tab naming its connection leaves the namespace to its tooltip and to the line under the
+  // strip: the two would otherwise share a tab's width and both be cut short.
+  const named = identity !== null && identity.name !== ''
   const self = useRef<HTMLDivElement>(null)
 
   // A tab brought to the front from anywhere else — the tree, a menu, a new query, a close beside
@@ -262,25 +300,51 @@ function TabItem({
         if (e.button === MIDDLE_BUTTON) onClose()
       }}
       className={cn(
-        'group relative flex max-w-[260px] min-w-0 shrink-0 cursor-default items-center gap-1.5',
+        'group relative isolate flex',
+        identity ? 'max-w-[320px]' : 'max-w-[260px]',
+        'min-w-0 shrink-0 cursor-default items-center gap-1.5',
         'border-r border-line px-3 text-sm whitespace-nowrap transition-colors',
         active ? 'bg-canvas text-fg' : 'text-muted hover:bg-hover hover:text-fg',
       )}
       >
         {active ? <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" /> : null}
+        {/* The connection's own colour, washed over the tab exactly as it is over the
+            connection's row in the tree: behind the text and in front of the tab's background,
+            so hovering and the tab in front still read through it. */}
+        {wash ? (
+          <span
+            aria-hidden
+            style={{ background: wash }}
+            className="pointer-events-none absolute inset-0 -z-10"
+          />
+        ) : null}
         <EnvironmentStripe environment={environment} />
+        {identity ? <EnvironmentBadge environment={identity.environment} short /> : null}
 
       {/* The tab's kind keeps its colour whether or not the tab is in front: it says what the tab
           *is*, which does not change with the selection, and a strip of grey glyphs would leave
           the reader reading every title to find the query among the tables. */}
         <Icon size={13} className={cn('shrink-0', tint)} />
-        <span className="min-w-0 truncate">{tab.title}</span>
+        {/* Where the tab names its connection, the title is what keeps its width and the name is
+            what gives way: `users` cut to `u…` beside `shop · prod-eu` names the wrong thing. */}
+        <span className={cn('truncate', named ? 'max-w-[160px] shrink-0' : 'min-w-0')}>
+          {tab.title}
+        </span>
         {tab.pinned ? <Pin size={11} className="shrink-0 text-faint" /> : null}
 
       {/* Which namespace, for the reader holding two tabs on one table name. It is capped well
           under the title's share of the tab: the title is what was asked for, and this only says
           which of two the reader is looking at. */}
-        {where === '' ? null : (
+        {/* Which connection, said only where it is needed: when another connection holds a tab
+            of this title. A strip naming every tab's connection would be twice as long to say
+            what the chip and the colour already say of all the others. */}
+        {identity && identity.name !== '' ? (
+          <span className="min-w-0 truncate text-2xs text-muted">
+            {identity.name}
+          </span>
+        ) : null}
+
+        {where === '' || named ? null : (
           <span className="max-w-[84px] shrink-0 truncate font-mono text-2xs text-faint">
             {where}
           </span>

@@ -20,10 +20,21 @@ import { useTabsStore } from '@/stores/tabs'
 import type { ShellActions } from './shell'
 import { StartPage } from './StartPage'
 import { TabBar } from './TabBar'
+import { TabContext } from './TabContext'
 
 const NO_DATABASES: string[] = []
 
-export function WorkArea({ actions }: { actions: ShellActions }) {
+/**
+ * `identity` is the Classic layout's: tabs that say which connection and environment they are on,
+ * and the context line under them (`TabContext`). See docs/features/shell.md.
+ */
+export function WorkArea({
+  actions,
+  identity = false,
+}: {
+  actions: ShellActions
+  identity?: boolean
+}) {
   const { onNewQuery } = actions
   const activeTab = useTabsStore((s) => s.tabs.find((t) => t.id === s.activeId) ?? null)
   const sessionId = useConnectionsStore((s) =>
@@ -43,7 +54,8 @@ export function WorkArea({ actions }: { actions: ShellActions }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
-      <TabBar onNewQuery={onNewQuery} />
+      <TabBar onNewQuery={onNewQuery} identity={identity} />
+      {identity ? <TabContext /> : null}
 
       <div className="min-h-0 flex-1">
         {activeTab === null ? (

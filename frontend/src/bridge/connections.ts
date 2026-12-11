@@ -149,6 +149,11 @@ export type Environment = '' | 'development' | 'staging' | 'production'
 export interface EnvironmentInfo {
   value: Environment
   label: string
+  /**
+   * The label cut to a tab's width — `PROD`, `STG`, `DEV` — for the chip every tab on the
+   * connection wears in the Classic layout. Empty for a connection that names none.
+   */
+  short: string
   /** The token behind the colour. Never a hex — see `shared/theme/tokens.css`. */
   colour: string
   /** Whether anything that writes is answered for before it runs here. Production alone is. */
@@ -156,10 +161,10 @@ export interface EnvironmentInfo {
 }
 
 export const ENVIRONMENTS = [
-  { value: '', label: 'None', colour: 'var(--env-none)', guarded: false },
-  { value: 'development', label: 'Development', colour: 'var(--env-development)', guarded: false },
-  { value: 'staging', label: 'Staging', colour: 'var(--env-staging)', guarded: false },
-  { value: 'production', label: 'Production', colour: 'var(--env-production)', guarded: true },
+  { value: '', label: 'None', short: '', colour: 'var(--env-none)', guarded: false },
+  { value: 'development', label: 'Development', short: 'DEV', colour: 'var(--env-development)', guarded: false },
+  { value: 'staging', label: 'Staging', short: 'STG', colour: 'var(--env-staging)', guarded: false },
+  { value: 'production', label: 'Production', short: 'PROD', colour: 'var(--env-production)', guarded: true },
 ] as const satisfies readonly EnvironmentInfo[]
 
 export function environmentInfo(environment: string): EnvironmentInfo {

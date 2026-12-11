@@ -52,25 +52,34 @@ export function EnvironmentStripe({ environment }: { environment: string }) {
 /**
  * The environment written out, for a surface with room for a word: the dialog that confirms a
  * dangerous statement, and the status bar. Production is the one drawn filled, because it is the
- * one whose whole purpose is to be noticed.
+ * one whose whole purpose is to be noticed. `short` cuts it to a tab's width — `PROD`, `STG`,
+ * `DEV` — and the full name is still its tooltip.
  */
-export function EnvironmentBadge({ environment }: { environment: string }) {
+export function EnvironmentBadge({
+  environment,
+  short = false,
+}: {
+  environment: string
+  short?: boolean
+}) {
   const info = environmentInfo(environment)
   if (info.value === '') return null
 
   return (
     <span
+      title={short ? `Environment: ${info.label}` : undefined}
       style={
         info.guarded
           ? { backgroundColor: info.colour, color: 'var(--fg-on-accent)' }
           : { color: info.colour, borderColor: info.colour }
       }
       className={cn(
-        'shrink-0 rounded px-1.5 py-px text-2xs font-medium uppercase',
+        'shrink-0 rounded font-medium uppercase',
+        short ? 'px-1 py-px text-2xs leading-none font-semibold' : 'px-1.5 py-px text-2xs',
         info.guarded ? '' : 'border',
       )}
     >
-      {info.label}
+      {short ? info.short : info.label}
     </span>
   )
 }
