@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-11
+
 ### Added
 - `Record` is back on a table's toolbar, shut until pressed: a panel showing the focused row whole,
   as a form or as JSON, edited with Apply and Discard as the Cell Editor is, and moved to any side of
@@ -211,7 +213,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.8.2...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/khanhsnd/vibe-db/compare/v1.8.2...v1.9.0
 [1.8.2]: https://github.com/khanhsnd/vibe-db/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/khanhsnd/vibe-db/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/khanhsnd/vibe-db/compare/v1.7.0...v1.8.0
