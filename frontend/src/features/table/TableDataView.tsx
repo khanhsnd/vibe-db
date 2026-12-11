@@ -23,7 +23,7 @@ import { countConditions, type Group } from '@/features/results/filter'
 import { pageCount } from '@/features/results/paging'
 import { ResultGrid } from '@/features/results/ResultGrid'
 import { CurlDrawer } from '@/features/results/CurlDrawer'
-import { DdlDialog } from '@/features/schema/DdlDialog'
+import { DdlPanel } from '@/features/schema/DdlPanel'
 import {
   focusOf,
   oneRange,
@@ -44,7 +44,7 @@ import { Loading } from '@/shared/ui/Loading'
 import { ICON } from '@/shared/ui/menuIcons'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { tableKey, useConnectionsStore, useReadOnlySession } from '@/stores/connections'
-import { useEditorDockStore, type EditorSide } from '@/stores/panels'
+import { useDdlDockStore, useEditorDockStore, type EditorSide } from '@/stores/panels'
 import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
 import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore } from '@/stores/tabs'
@@ -68,7 +68,7 @@ import {
 import { sampledTotal } from './keyValue'
 import { columnReference, referenceFilter, referencesOf } from './references'
 import { useWholeValue } from './useWholeValue'
-import { EditorDock } from './EditorDock'
+import { DdlDock, EditorDock } from './EditorDock'
 import { FilterChips } from './FilterChips'
 import { TableToolbar, type PanelKind } from './TableToolbar'
 import { useTableData } from './useTableData'
@@ -82,6 +82,8 @@ const PICKER_MAX_WIDTH = 420
 /** The Cell Editor beside the grid rather than under it opens wide enough for a line of value. */
 const EDITOR_WIDTH = 360
 const EDITOR_MIN_WIDTH = 240
+const DDL_WIDTH = 480
+const DDL_HEIGHT = 260
 
 /**
  * What the key column opens at where it is drawn as a tree. A tree's name column is wider than a
@@ -154,8 +156,8 @@ export function TableDataView({
   const readOnly = useReadOnlySession(sessionId)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [curlOpen, setCurlOpen] = useState(false)
-  // The statements that create this table, read only when the toolbar's DDL is pressed.
-  const [ddlOpen, setDdlOpen] = useState(false)
+  // The statements that create this table, read only while the toolbar's DDL panel is open.
+  const ddlSide = useDdlDockStore((s) => s.side)
   const showsDdl = engineInfo(engine).createsTables && !engineInfo(engine).documents
 
   const setFilterShown = (shown: boolean) => change(tabId, { filterShown: shown })
@@ -565,6 +567,45 @@ export function TableDataView({
     [panels],
   )
 
+  const ddlShown = showsDdl && panels.has('ddl')
+  const ddlAcross = ddlSide === 'left' || ddlSide === 'right'
+  const ddlFirst = ddlSide === 'top' || ddlSide === 'left'
+  const ddlPanels = useMemo(
+    () => (ddlShown ? (ddlFirst ? ['ddl', 'body'] : ['body', 'ddl']) : ['body']),
+    [ddlShown, ddlFirst],
+  )
+
+  const openInQuery = (sql: string) => {
+    const tabs = useTabsStore.getState()
+    const count = tabs.tabs.filter((one) => one.kind === 'query').length
+    tabs.open({
+      kind: 'query',
+      title: `Query ${count + 1}`,
+      profileId,
+      namespace,
+      sql,
+      rowLimit: useSettingsStore.getState().settings.queryRows,
+    })
+  }
+
+  const ddlPanel = (
+    <SplitPanel
+      id="ddl"
+      defaultSize={ddlAcross ? DDL_WIDTH : DDL_HEIGHT}
+      minSize={ddlAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
+      maxSize="70%"
+    >
+      <DdlPanel
+        sessionId={sessionId}
+        namespace={namespace}
+        table={table}
+        onOpenInQuery={openInQuery}
+        onClose={() => togglePanel('ddl')}
+        dock={<DdlDock />}
+      />
+    </SplitPanel>
+  )
+
   const rowsPanel = (
     <SplitPanel id="rows" minSize="25%">
       <Split
@@ -710,7 +751,7 @@ export function TableDataView({
         namespace={namespace}
         engine={engine}
         onSettled={refresh}
-        onShowDdl={showsDdl ? () => setDdlOpen(true) : undefined}
+        showsDdl={showsDdl}
         keySpace={
           keySpace
             ? {
@@ -751,94 +792,119 @@ export function TableDataView({
           space's panel stays below, being the whole key rather than one cell of a row. Each side
           keeps a size of its own, and moving it remounts the split, whose order and direction are
           fixed when it is drawn. */}
+      {/* The DDL goes round everything else — the grid and the Cell Editor both — on whichever side
+          the reader put it (`DdlDock`), so either panel can be open with the other and each keeps
+          its own place. Moving it remounts the outer split, as moving the editor does the inner. */}
       <Split
-        key={editorSide}
-        id={editorSide === 'bottom' ? 'vibe-db.table.rows' : `vibe-db.table.rows.${editorSide}`}
-        orientation={editorAcross ? 'horizontal' : 'vertical'}
-        panelIds={editorFirst ? [...rowPanels].reverse() : rowPanels}
+        key={`ddl:${ddlSide}`}
+        id={`vibe-db.table.ddl.${ddlSide}`}
+        orientation={ddlAcross ? 'horizontal' : 'vertical'}
+        panelIds={ddlPanels}
         className="min-h-0 flex-1"
       >
-        {editorFirst ? null : rowsPanel}
-        {editorShown ? (
+        {ddlShown && ddlFirst ? (
           <>
-            {editorFirst ? null : (
-              <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
-            )}
-
-            {keySpace ? (
-              <SplitPanel
-                id="key"
-                defaultSize={KEY_EDITOR_HEIGHT}
-                minSize={KEY_EDITOR_MIN_HEIGHT}
-                maxSize="70%"
-              >
-                {keyTarget === null ? (
-                  <Empty title="No key selected" hint="Click a key in the grid to edit it." />
-                ) : (
-                  <KeyEditor
-                    // The whole value arriving is a different value to edit, so the panel starts
-                    // again on it: a draft typed against a sample was never going to be written.
-                    // The key's *name* is in it as well as its row: after a refresh the same row
-                    // can be a different key, and a draft carried over to it would be applied to
-                    // that key — its value overwritten and a RENAME run over another key.
-                    key={`${keyTarget.source}:${keyTarget.name}:${whole.value === null ? 'sample' : 'whole'}`}
-                    keyName={keyTarget.name}
-                    type={keyTarget.type}
-                    value={whole.value ?? keyTarget.value}
-                    ttl={keyTarget.ttl}
-                    busy={edits.saving}
-                    onApply={applyKey}
-                    formatValue={formatValue}
-                  />
-                )}
-              </SplitPanel>
-            ) : (
-              <SplitPanel
-                id="cell"
-                defaultSize={editorAcross ? EDITOR_WIDTH : EDITOR_HEIGHT}
-                minSize={editorAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
-                maxSize="70%"
-              >
-                {target === null ? (
-                  <div className="flex h-full min-h-0 flex-col bg-canvas">
-                    <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
-                      <EditorDock />
-                    </div>
-                    <div className="min-h-0 flex-1">
-                      <Empty
-                        title="No cell selected"
-                        hint="Click a cell in the grid to edit its value."
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <CellEditor
-                    key={`${target.ref.row}:${target.ref.column}`}
-                    column={target.column}
-                    value={target.value}
-                    original={edits.originalOf(target.ref)}
-                    readOnly={
-                      editable
-                        ? undefined
-                        : 'This table has no primary key, so a row cannot be identified for editing.'
-                    }
-                    busy={edits.saving}
-                    pending={edits.pending}
-                    onChange={(value) => edits.setCell(target.ref, value)}
-                    onApply={() => void edits.apply()}
-                    formatValue={formatValue}
-                    dock={<EditorDock />}
-                  />
-                )}
-              </SplitPanel>
-            )}
-
-            {editorFirst ? (
-              <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
-            ) : null}
+            {ddlPanel}
+            <SplitHandle orientation={ddlAcross ? 'horizontal' : 'vertical'} />
           </>
         ) : null}
-        {editorFirst ? rowsPanel : null}
+        <SplitPanel id="body" minSize="25%">
+          <Split
+            key={editorSide}
+            id={editorSide === 'bottom' ? 'vibe-db.table.rows' : `vibe-db.table.rows.${editorSide}`}
+            orientation={editorAcross ? 'horizontal' : 'vertical'}
+            panelIds={editorFirst ? [...rowPanels].reverse() : rowPanels}
+            className="min-h-0"
+          >
+            {editorFirst ? null : rowsPanel}
+            {editorShown ? (
+              <>
+                {editorFirst ? null : (
+                  <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
+                )}
+
+                {keySpace ? (
+                  <SplitPanel
+                    id="key"
+                    defaultSize={KEY_EDITOR_HEIGHT}
+                    minSize={KEY_EDITOR_MIN_HEIGHT}
+                    maxSize="70%"
+                  >
+                    {keyTarget === null ? (
+                      <Empty title="No key selected" hint="Click a key in the grid to edit it." />
+                    ) : (
+                      <KeyEditor
+                        // The whole value arriving is a different value to edit, so the panel starts
+                        // again on it: a draft typed against a sample was never going to be written.
+                        // The key's *name* is in it as well as its row: after a refresh the same row
+                        // can be a different key, and a draft carried over to it would be applied to
+                        // that key — its value overwritten and a RENAME run over another key.
+                        key={`${keyTarget.source}:${keyTarget.name}:${whole.value === null ? 'sample' : 'whole'}`}
+                        keyName={keyTarget.name}
+                        type={keyTarget.type}
+                        value={whole.value ?? keyTarget.value}
+                        ttl={keyTarget.ttl}
+                        busy={edits.saving}
+                        onApply={applyKey}
+                        formatValue={formatValue}
+                      />
+                    )}
+                  </SplitPanel>
+                ) : (
+                  <SplitPanel
+                    id="cell"
+                    defaultSize={editorAcross ? EDITOR_WIDTH : EDITOR_HEIGHT}
+                    minSize={editorAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
+                    maxSize="70%"
+                  >
+                    {target === null ? (
+                      <div className="flex h-full min-h-0 flex-col bg-canvas">
+                        <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
+                          <EditorDock />
+                        </div>
+                        <div className="min-h-0 flex-1">
+                          <Empty
+                            title="No cell selected"
+                            hint="Click a cell in the grid to edit its value."
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <CellEditor
+                        key={`${target.ref.row}:${target.ref.column}`}
+                        column={target.column}
+                        value={target.value}
+                        original={edits.originalOf(target.ref)}
+                        readOnly={
+                          editable
+                            ? undefined
+                            : 'This table has no primary key, so a row cannot be identified for editing.'
+                        }
+                        busy={edits.saving}
+                        pending={edits.pending}
+                        onChange={(value) => edits.setCell(target.ref, value)}
+                        onApply={() => void edits.apply()}
+                        formatValue={formatValue}
+                        dock={<EditorDock />}
+                      />
+                    )}
+                  </SplitPanel>
+                )}
+
+                {editorFirst ? (
+                  <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
+                ) : null}
+              </>
+            ) : null}
+            {editorFirst ? rowsPanel : null}
+          </Split>
+        </SplitPanel>
+        {ddlShown && !ddlFirst ? (
+          <>
+            <SplitHandle orientation={ddlAcross ? 'horizontal' : 'vertical'} />
+            {ddlPanel}
+          </>
+        ) : null}
       </Split>
 
       {failure !== null ? <ErrorStrip error={failure} /> : null}
@@ -847,23 +913,6 @@ export function TableDataView({
         open={curlOpen}
         target={{ namespace, table, fields: columns.map((column) => column.name) }}
         onOpenChange={setCurlOpen}
-      />
-
-      <DdlDialog
-        target={ddlOpen ? { sessionId, namespace, table } : null}
-        onClose={() => setDdlOpen(false)}
-        onOpenInQuery={(sql) => {
-          const tabs = useTabsStore.getState()
-          const count = tabs.tabs.filter((one) => one.kind === 'query').length
-          tabs.open({
-            kind: 'query',
-            title: `Query ${count + 1}`,
-            profileId,
-            namespace,
-            sql,
-            rowLimit: useSettingsStore.getState().settings.queryRows,
-          })
-        }}
       />
 
       <GridFooter

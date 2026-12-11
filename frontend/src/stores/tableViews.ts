@@ -24,7 +24,7 @@ import { useSettingsStore } from './settings'
  * take the row they had added and not yet applied with it. **Refresh** is what sends for more.
  */
 export interface TableView {
-  /** The side panels showing: the cell editor, the column list. */
+  /** The side panels showing: the cell editor, the column list, the DDL. */
   panels: ReadonlySet<PanelKind>
   filterShown: boolean
   /** Columns the reader took off the grid, by name — a name outlives the column list being re-read. */

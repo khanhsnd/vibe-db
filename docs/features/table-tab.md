@@ -38,7 +38,7 @@ panel too small to read or the grid with nothing left. A panel's width or height
 it — see [frontend.md](../frontend.md) on `panelIds`.
 
 - **`Cell Editor`** opens a panel beside the grid for the selected cell — below it unless the
-  reader moved it (see [where the Cell Editor sits](#where-the-cell-editor-sits)) — and **what is typed into it
+  reader moved it (see [where the Cell Editor sits](#where-the-cell-editor-and-the-ddl-sit)) — and **what is typed into it
   is on the cell as it is typed** — staged exactly as an edit in the grid is, so the cell turns
   pending, the footer's ✓ lights up, and clicking ✓ writes it without a second press anywhere. The
   panel holds no draft of its own: it shows the cell as it now stands, so after a write and a reload
@@ -63,10 +63,12 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
 - **`Transaction`** turns autocommit off for the whole **connection**, and is the same menu the
   query tab carries. What it means and why it is not a fact of this tab is
   [transaction.md](transaction.md).
-- **`DDL`**, beside it, opens a dialog of the statements that create the table, read through
-  `CreateStatements` — the read a dump's structure half and a [DDL comparison](compare.md) already
-  make — and shown exactly as the server spelled them. It copies them or opens them in a query tab,
-  and runs nothing. A document store and a key space draw no button.
+- **`DDL`**, beside it, toggles a panel of the statements that create the table, read through
+  `CreateStatements` when the panel opens — the read a dump's structure half and a
+  [DDL comparison](compare.md) already make — and shown exactly as the server spelled them. It
+  copies them or opens them in a query tab, and runs nothing. It is docked like the Cell Editor —
+  see [where the Cell Editor and the DDL sit](#where-the-cell-editor-and-the-ddl-sit) — and its `×`
+  is the toggle turned off. A document store and a key space draw no button.
 - **`Column`** opens a checkbox list to the left of the grid that picks which columns show.
   Unchecking the last visible column is blocked, so the grid can never go blank. Selection is
   cleared on a change, because the cell coordinates the grid reports are positions among the
@@ -81,7 +83,7 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   so a column added to the table since, or one dropped from it, moves nothing else.
   [grid.md](../grid.md) specifies the drag.
 
-## Where the Cell Editor sits
+## Where the Cell Editor and the DDL sit
 
 **Above, below, left of or right of the grid**, picked at the end of the panel's own header: four
 buttons, one per side, the current one marked by an accent border, and a grip beside them that is
@@ -91,6 +93,11 @@ is, since where a reader wants the value they type is a habit of theirs and not 
 Each side keeps a size of its own, and moving the panel remounts the split. A
 [key space](key-space.md#the-key-panel-is-always-open)'s panel stays below the grid, being the whole
 key rather than one cell of a row, and a query result's panel stays under its grid.
+
+**The DDL panel is moved the same way** — the same four buttons and grip at the end of its header —
+and keeps an answer of its own (`vibe-db.ddlPanel`, `useDdlDockStore`), **right of the grid** until
+it is moved. It goes round everything else, the grid and the Cell Editor together, so the two can be
+open at once and each stays where it was put; moving it remounts only the outer split.
 
 ## How a toolbar toggle reads when it is on
 

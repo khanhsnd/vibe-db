@@ -72,14 +72,12 @@ export const usePanelsStore = create<PanelsState>((set, get) => ({
   },
 }))
 
-/** Which side of a table tab's grid the Cell Editor sits on. */
+/** Which side of a table tab's grid a docked panel — the Cell Editor, the DDL — sits on. */
 export type EditorSide = 'top' | 'bottom' | 'left' | 'right'
 
-const EDITOR_KEY = 'vibe-db.cellEditor'
-
-function storedEditorSide(): EditorSide {
-  const raw = prefs.getItem(EDITOR_KEY)
-  return raw === 'top' || raw === 'left' || raw === 'right' ? raw : 'bottom'
+function storedSide(key: string, fallback: EditorSide): EditorSide {
+  const raw = prefs.getItem(key)
+  return raw === 'top' || raw === 'bottom' || raw === 'left' || raw === 'right' ? raw : fallback
 }
 
 interface EditorDockState {
@@ -91,10 +89,21 @@ interface EditorDockState {
   setSide: (side: EditorSide) => void
 }
 
-export const useEditorDockStore = create<EditorDockState>((set) => ({
-  side: storedEditorSide(),
-  setSide: (side) => {
-    prefs.setItem(EDITOR_KEY, side)
-    set({ side })
-  },
-}))
+function dockStore(key: string, fallback: EditorSide) {
+  return create<EditorDockState>((set) => ({
+    side: storedSide(key, fallback),
+    setSide: (side) => {
+      prefs.setItem(key, side)
+      set({ side })
+    },
+  }))
+}
+
+/** Where the Cell Editor sits — below the grid until the reader moves it. */
+export const useEditorDockStore = dockStore('vibe-db.cellEditor', 'bottom')
+
+/**
+ * Where the DDL panel sits — right of everything else until the reader moves it. It is a store of
+ * its own because the two panels can be open together and each goes where the reader put it.
+ */
+export const useDdlDockStore = dockStore('vibe-db.ddlPanel', 'right')

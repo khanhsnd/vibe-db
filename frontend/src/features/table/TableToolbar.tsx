@@ -12,7 +12,7 @@ import { Button } from '@/shared/ui/Button'
 import { KeySearch } from './KeySearch'
 import type { KeySearch as Search } from './keySpace'
 
-export type PanelKind = 'cell' | 'column'
+export type PanelKind = 'cell' | 'column' | 'ddl'
 
 /**
  * What the strip carries over a **key space** instead of what it carries over a table. Its presence is
@@ -53,10 +53,11 @@ interface TableToolbarProps {
   /** Run after a Commit or a Rollback, the rows on screen then being about a truth that has moved. */
   onSettled: () => void
   /**
-   * Opens the statements that create this table (`DdlDialog`). Left out where the engine creates no
-   * tables or keeps documents, which is what keeps the button off a key space and a collection.
+   * Whether the statements that create this table can be shown (`DdlPanel`), toggled as `ddl` in
+   * `active`. False where the engine creates no tables or keeps documents, which is what keeps the
+   * button off a key space and a collection.
    */
-  onShowDdl?: (() => void) | undefined
+  showsDdl?: boolean
   /** Set only where the namespace is a key space, and then it replaces three of the four above. */
   keySpace?: KeySpaceControls | undefined
 }
@@ -78,7 +79,7 @@ export function TableToolbar({
   namespace,
   engine,
   onSettled,
-  onShowDdl,
+  showsDdl = false,
   keySpace,
 }: TableToolbarProps) {
   return (
@@ -125,11 +126,13 @@ export function TableToolbar({
         onSettled={onSettled}
       />
 
-      {onShowDdl ? (
+      {showsDdl ? (
         <Button
           variant="toolbar"
           icon={<FileCode2 size={14} className="text-kind-view" />}
-          onClick={onShowDdl}
+          aria-pressed={active.has('ddl')}
+          onClick={() => onToggle('ddl')}
+          className={cn(active.has('ddl') && 'bg-selected text-fg')}
         >
           DDL
         </Button>
