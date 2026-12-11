@@ -34,10 +34,3 @@ export function SaveTextFile(arg1, arg2, arg3, arg4) {
   return window['go']['app']['SystemAPI']['SaveTextFile'](arg1, arg2, arg3, arg4);
 }
 
-export function SetWindowOpacity(arg1) {
-  return window['go']['app']['SystemAPI']['SetWindowOpacity'](arg1);
-}
-
-export function WindowFadesWhole() {
-  return window['go']['app']['SystemAPI']['WindowFadesWhole']();
-}

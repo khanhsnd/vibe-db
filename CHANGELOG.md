@@ -8,6 +8,15 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Changed
+- Vibe DB names itself `Vibe Db` to MySQL (`program_name`) and PostgreSQL (`application_name`) as
+  well as MongoDB (`appName`), so any process list — this app's or another tool's — shows which
+  connections are its own.
+
+### Removed
+- The translucent window and its Opacity slider in Options → General, which did not work reliably.
+  The window is always opaque.
+
 ## [1.8.2] - 2026-12-11
 
 ### Fixed

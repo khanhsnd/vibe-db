@@ -39,23 +39,6 @@ func (s *SystemAPI) SavePreferences(values map[string]string, remove []string) e
 	return wrapError(s.prefs.Set(values, remove))
 }
 
-// WindowFadesWhole says how this machine draws a translucent window. True is the whole window drawn
-// at an opacity (`SetWindowOpacity`), which needs no restart — Windows before 11 22H2, where there is
-// no backdrop to show through. False is a blurred backdrop behind surfaces the page lets through,
-// which is fixed when the window is created.
-func (s *SystemAPI) WindowFadesWhole() bool {
-	return FadesWholeWindow()
-}
-
-// SetWindowOpacity draws the whole window at `percent` (20–100) where the window fades whole, and
-// does nothing anywhere else.
-func (s *SystemAPI) SetWindowOpacity(percent int) error {
-	if !FadesWholeWindow() {
-		return nil
-	}
-	return wrapError(setWindowOpacity(min(100, max(20, percent))))
-}
-
 // ListFonts answers the font families installed on this machine, sorted. It returns no error on
 // purpose: a machine whose font list cannot be read is not a failure a reader can act on, and the
 // picker falls back to the families the stylesheet ships with.

@@ -17,6 +17,3 @@ export function SavePreferences(arg1:{[key: string]: string},arg2:Array<string>)
 
 export function SaveTextFile(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
 
-export function SetWindowOpacity(arg1:number):Promise<void>;
-
-export function WindowFadesWhole():Promise<boolean>;

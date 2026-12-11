@@ -62,23 +62,6 @@ export const FALLBACK_FAMILIES = [
 /** Mirrors the `--font-data*` block in `tokens.css`, which is what draws until a pick is made. */
 export const DEFAULT_DATA_FONT: DataFont = { family: 'Cascadia Mono', size: 13, weight: 300 }
 
-/** How opaque the window's surfaces are while it is translucent, in percent, and its bounds. */
-export const DEFAULT_OPACITY = 85
-export const MIN_OPACITY = 20
-export const MAX_OPACITY = 100
-
-/**
- * Lets the desktop show through the window's own surfaces — canvas, panel and bar — by `opacity`
- * percent of each, which is a stylesheet variable and so changes at once. It does anything only on
- * a window the host *created* translucent (`started`): on an opaque one, a surface let through would
- * show the window's own dark background rather than the desktop. Menus, dialogs and every hover and
- * selection stay solid, being what is read closest.
- */
-export function applyOpacity(started: boolean, translucent: boolean, opacity: number) {
-  const shown = started && translucent ? Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, opacity)) : 100
-  document.documentElement.style.setProperty('--surface-alpha', `${shown}%`)
-}
-
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
 }

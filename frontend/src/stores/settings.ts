@@ -2,13 +2,10 @@ import { create } from 'zustand'
 
 import { prefs } from '@/bridge/prefs'
 import { DEFAULT_PAGE_SIZE, DEFAULT_QUERY_ROWS } from '@/bridge/rows'
-import { setWindowOpacity, windowFadesWhole } from '@/bridge/window'
 import {
   applyDataFont,
-  applyOpacity,
   applyTheme,
   DEFAULT_DATA_FONT,
-  DEFAULT_OPACITY,
   isShellLayout,
   type DataFont,
   type ShellLayout,
@@ -27,14 +24,6 @@ export interface Settings {
   pageSize: number
   /** The cap a new query tab starts with. */
   queryRows: number
-  /**
-   * Whether the window is see-through. Where it is a backdrop the host reads it before there is a
-   * page (`app.Translucent`), so a change takes a restart — see `STARTED_TRANSLUCENT`; where the
-   * window fades whole (`fadesWhole`) it applies at once.
-   */
-  translucent: boolean
-  /** How opaque the surfaces — or the whole window — are while it is, in percent; applied at once. */
-  opacity: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,8 +33,6 @@ export const DEFAULT_SETTINGS: Settings = {
   wordWrap: true,
   pageSize: DEFAULT_PAGE_SIZE,
   queryRows: DEFAULT_QUERY_ROWS,
-  translucent: false,
-  opacity: DEFAULT_OPACITY,
 }
 
 const SETTINGS_KEY = 'vibe-db.settings'
@@ -62,7 +49,12 @@ function stored(): Settings {
   if (raw === null) return legacy
 
   try {
-    const parsed = JSON.parse(raw) as Partial<Settings>
+    // `translucent` and `opacity` belonged to a translucent window this version no longer has; they
+    // are left behind here so the next save drops them from the file.
+    const { translucent: _translucent, opacity: _opacity, ...parsed } = JSON.parse(raw) as Partial<Settings> & {
+      translucent?: unknown
+      opacity?: unknown
+    }
     return {
       ...legacy,
       ...parsed,
@@ -70,8 +62,6 @@ function stored(): Settings {
       // than leaving the window with no arrangement at all.
       layout: isShellLayout(parsed.layout) ? parsed.layout : legacy.layout,
       font: { ...legacy.font, ...parsed.font },
-      translucent: parsed.translucent === true,
-      opacity: typeof parsed.opacity === 'number' ? parsed.opacity : legacy.opacity,
     }
   } catch {
     return legacy
@@ -83,57 +73,22 @@ function commit(settings: Settings): Settings {
   prefs.setItem(SETTINGS_KEY, JSON.stringify(settings))
   applyTheme(settings.theme)
   applyDataFont(settings.font)
-  applyWindow(settings, useSettingsStore.getState().fadesWhole)
   return settings
-}
-
-/**
- * Puts the window's translucency in force, one of two ways. Where it fades whole the surfaces stay
- * solid and the host draws the window at the opacity; everywhere else the surfaces let the backdrop
- * through, on a window created translucent.
- */
-function applyWindow(settings: Settings, fadesWhole: boolean) {
-  if (fadesWhole) {
-    applyOpacity(false, false, 100)
-    void setWindowOpacity(settings.translucent ? settings.opacity : 100)
-  } else {
-    applyOpacity(STARTED_TRANSLUCENT, settings.translucent, settings.opacity)
-  }
 }
 
 interface SettingsState {
   settings: Settings
-  /**
-   * Whether a translucent window is the whole window faded (Windows 10) rather than a backdrop —
-   * the host's answer, false until it has given one. See `bridge/window.ts`.
-   */
-  fadesWhole: boolean
   update: (part: Partial<Settings>) => void
   restoreDefaults: () => void
 }
 
 const initial = stored()
 
-/**
- * What the window was created as, which is what the settings said when this page loaded — the host
- * read the same file a moment before. A change to `translucent` is kept but waits for a restart.
- */
-export const STARTED_TRANSLUCENT = initial.translucent
-
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   settings: initial,
-  fadesWhole: false,
-
   update: (part) => set({ settings: commit({ ...get().settings, ...part }) }),
   restoreDefaults: () => set({ settings: commit(DEFAULT_SETTINGS) }),
 }))
 
 applyTheme(useSettingsStore.getState().settings.theme)
 applyDataFont(useSettingsStore.getState().settings.font)
-applyWindow(initial, false)
-
-void windowFadesWhole().then((fadesWhole) => {
-  if (!fadesWhole) return
-  useSettingsStore.setState({ fadesWhole })
-  applyWindow(useSettingsStore.getState().settings, true)
-})
