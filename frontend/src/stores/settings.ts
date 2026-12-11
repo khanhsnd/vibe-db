@@ -4,8 +4,10 @@ import { prefs } from '@/bridge/prefs'
 import { DEFAULT_PAGE_SIZE, DEFAULT_QUERY_ROWS } from '@/bridge/rows'
 import {
   applyDataFont,
+  applyOpacity,
   applyTheme,
   DEFAULT_DATA_FONT,
+  DEFAULT_OPACITY,
   isShellLayout,
   type DataFont,
   type ShellLayout,
@@ -24,6 +26,13 @@ export interface Settings {
   pageSize: number
   /** The cap a new query tab starts with. */
   queryRows: number
+  /**
+   * Whether the window is created see-through. The host reads it before there is a page
+   * (`app.Translucent`), so a change takes a restart — see `STARTED_TRANSLUCENT`.
+   */
+  translucent: boolean
+  /** How opaque the surfaces are while it is, in percent — applied at once. */
+  opacity: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +42,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wordWrap: true,
   pageSize: DEFAULT_PAGE_SIZE,
   queryRows: DEFAULT_QUERY_ROWS,
+  translucent: false,
+  opacity: DEFAULT_OPACITY,
 }
 
 const SETTINGS_KEY = 'vibe-db.settings'
@@ -57,6 +68,8 @@ function stored(): Settings {
       // than leaving the window with no arrangement at all.
       layout: isShellLayout(parsed.layout) ? parsed.layout : legacy.layout,
       font: { ...legacy.font, ...parsed.font },
+      translucent: parsed.translucent === true,
+      opacity: typeof parsed.opacity === 'number' ? parsed.opacity : legacy.opacity,
     }
   } catch {
     return legacy
@@ -68,6 +81,7 @@ function commit(settings: Settings): Settings {
   prefs.setItem(SETTINGS_KEY, JSON.stringify(settings))
   applyTheme(settings.theme)
   applyDataFont(settings.font)
+  applyOpacity(STARTED_TRANSLUCENT, settings.translucent, settings.opacity)
   return settings
 }
 
@@ -77,8 +91,16 @@ interface SettingsState {
   restoreDefaults: () => void
 }
 
+const initial = stored()
+
+/**
+ * What the window was created as, which is what the settings said when this page loaded — the host
+ * read the same file a moment before. A change to `translucent` is kept but waits for a restart.
+ */
+export const STARTED_TRANSLUCENT = initial.translucent
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
-  settings: stored(),
+  settings: initial,
 
   update: (part) => set({ settings: commit({ ...get().settings, ...part }) }),
   restoreDefaults: () => set({ settings: commit(DEFAULT_SETTINGS) }),
@@ -86,3 +108,4 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
 applyTheme(useSettingsStore.getState().settings.theme)
 applyDataFont(useSettingsStore.getState().settings.font)
+applyOpacity(STARTED_TRANSLUCENT, initial.translucent, initial.opacity)

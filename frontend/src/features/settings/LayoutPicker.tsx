@@ -111,7 +111,7 @@ function Thumbnail({ layout }: { layout: ShellLayout }) {
       ) : null}
 
       {layout === 'hub' ? (
-        <span className="flex min-h-0 flex-1 rounded border border-env-production">
+        <span className="flex min-h-0 flex-1">
           <span className="flex w-3 shrink-0 flex-col items-center gap-0.5 border-r border-line bg-bar pt-1">
             <span className="h-1.5 w-1.5 rounded-sm bg-engine-mysql" />
             <span className="h-1.5 w-1.5 rounded-sm bg-engine-postgres" />

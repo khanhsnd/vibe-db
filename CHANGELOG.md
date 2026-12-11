@@ -9,6 +9,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 ## [Unreleased]
 
 ### Added
+- A translucent window, with an opacity slider, in Options → General (Acrylic on Windows 11,
+  vibrancy on macOS); turning it on or off takes a restart.
 - The Cell Editor moves above, below, left or right of a table's grid — by four buttons in its
   header, or by dragging its grip to an edge.
 

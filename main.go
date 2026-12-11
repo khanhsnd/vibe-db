@@ -10,6 +10,9 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
+	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
 //go:embed all:frontend/dist
@@ -35,6 +38,16 @@ func main() {
 		return
 	}
 
+	// A translucent window is the platform's own backdrop — Acrylic on Windows 11, vibrancy on macOS —
+	// behind a page whose surfaces let it through; how much they do is Options' opacity, which the
+	// page applies at once. Whether the window is see-through at all is fixed when it is created, so
+	// it is read here and changing it takes a restart — see docs/features/layouts.md.
+	translucent := app.Translucent()
+	background := &options.RGBA{R: 0x0F, G: 0x11, B: 0x15, A: 1}
+	if translucent {
+		background = &options.RGBA{R: 0, G: 0, B: 0, A: 0}
+	}
+
 	err = wails.Run(&options.App{
 		Title:            "Vibe DB",
 		Width:            1280,
@@ -42,7 +55,17 @@ func main() {
 		MinWidth:         900,
 		MinHeight:        560,
 		AssetServer:      &assetserver.Options{Assets: assets},
-		BackgroundColour: &options.RGBA{R: 0x0F, G: 0x11, B: 0x15, A: 1},
+		BackgroundColour: background,
+		Windows: &windows.Options{
+			WebviewIsTransparent: translucent,
+			WindowIsTranslucent:  translucent,
+			BackdropType:         backdrop(translucent),
+		},
+		Mac: &mac.Options{
+			WebviewIsTransparent: translucent,
+			WindowIsTranslucent:  translucent,
+		},
+		Linux: &linux.Options{WindowIsTranslucent: translucent},
 		// A file dropped on a bucket is uploaded, so the window has to hand over the **paths** of what
 		// was let go rather than a `File` the webview would have to read: that is the whole reason a
 		// drop can be an upload at all, an object's bytes never crossing the bridge. Registering the
@@ -57,4 +80,13 @@ func main() {
 	if err != nil {
 		log.Fatalf("vibe-db: %v", err)
 	}
+}
+
+// backdrop is Acrylic for a translucent window — the one of Windows 11's three that blurs what is
+// behind the window rather than tinting it with the wallpaper — and the system's own otherwise.
+func backdrop(translucent bool) windows.BackdropType {
+	if translucent {
+		return windows.Acrylic
+	}
+	return windows.Auto
 }

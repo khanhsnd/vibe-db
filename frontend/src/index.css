@@ -10,7 +10,7 @@
   }
 
   body {
-    background-color: var(--surface-canvas);
+    background-color: var(--color-canvas);
     color: var(--fg);
     font-family: var(--font-ui);
     font-size: var(--text-sm);

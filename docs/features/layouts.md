@@ -94,6 +94,19 @@ split's panels is fixed when it is drawn. It is pointer events and not HTML drag
 the window's drag-and-drop belongs to the [host's file drop](object-download.md#files-dropped-on-a-bucket). The status bar,
 the menu bar and the transfer panel do not move.
 
+## A translucent window
+
+**Options → General → Translucent window** has the desktop show through the window, blurred by the
+platform's own backdrop — Acrylic on Windows 11, vibrancy on macOS, a transparent window where a
+Linux compositor offers one. Whether a window is see-through is fixed when the host creates it, so
+the host reads the setting from `preferences.json` before there is a page (`app.Translucent`) and a
+change waits for a restart; Options says so until it has had one. **Opacity** (20–100 %, 85 by
+default) is how much of the canvas, the panels and the bars is drawn over it, and applies at once:
+it is the `--surface-alpha` the three surface colours are mixed with in `tokens.css`, set by
+`applyOpacity`. Menus, dialogs, hovers and selections stay solid, being what is read closest, and
+on a window that was not created translucent the slider is disabled and the surfaces are opaque —
+let through there, they would show the window's own dark background rather than the desktop.
+
 ## Colour and contrast
 
 **Every icon on a bar or the rail carries its kind's colour** — New Connection the database colour,

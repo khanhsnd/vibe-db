@@ -325,9 +325,11 @@
 }
 
 @theme inline {
-  --color-canvas: var(--surface-canvas);
-  --color-panel: var(--surface-panel);
-  --color-bar: var(--surface-bar);
+  /* The three surfaces a window is built of let the desktop through on a translucent window, by
+     `--surface-alpha` — 100% everywhere else, which is the colour itself. See `applyOpacity`. */
+  --color-canvas: color-mix(in srgb, var(--surface-canvas) var(--surface-alpha, 100%), transparent);
+  --color-panel: color-mix(in srgb, var(--surface-panel) var(--surface-alpha, 100%), transparent);
+  --color-bar: color-mix(in srgb, var(--surface-bar) var(--surface-alpha, 100%), transparent);
   --color-elevated: var(--surface-elevated);
   --color-hover: var(--surface-hover);
   --color-active: var(--surface-active);

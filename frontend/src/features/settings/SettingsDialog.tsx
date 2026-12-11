@@ -9,7 +9,8 @@ import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { ErrorStrip } from '@/shared/ui/ErrorStrip'
 import { Checkbox, Field, SelectInput } from '@/shared/ui/Field'
-import { useSettingsStore, type Settings } from '@/stores/settings'
+import { MAX_OPACITY, MIN_OPACITY } from '@/shared/theme/appearance'
+import { STARTED_TRANSLUCENT, useSettingsStore, type Settings } from '@/stores/settings'
 
 import { FontPicker } from './FontPicker'
 import { LayoutPicker } from './LayoutPicker'
@@ -202,6 +203,41 @@ function General({ settings, update }: SectionProps) {
               <option value="light">Light</option>
             </SelectInput>
           </div>
+          )}
+        </Field>
+
+        <Checkbox
+          label="Translucent window"
+          checked={settings.translucent}
+          onChange={(event) => update({ translucent: event.target.checked })}
+        />
+        {settings.translucent !== STARTED_TRANSLUCENT ? (
+          <p className="-mt-1 text-xs text-warn">Restart Vibe DB to apply this.</p>
+        ) : null}
+
+        <Field
+          label="Opacity"
+          hint={
+            STARTED_TRANSLUCENT && settings.translucent
+              ? 'How much of the desktop shows through the window. Menus and dialogs stay solid.'
+              : 'Takes effect on a translucent window.'
+          }
+        >
+          {(controlId) => (
+            <div className="flex items-center gap-3">
+              <input
+                id={controlId}
+                type="range"
+                min={MIN_OPACITY}
+                max={MAX_OPACITY}
+                step={5}
+                value={settings.opacity}
+                disabled={!(STARTED_TRANSLUCENT && settings.translucent)}
+                onChange={(event) => update({ opacity: Number(event.target.value) })}
+                className="w-56 accent-[var(--accent)] disabled:opacity-45"
+              />
+              <span className="w-10 text-right font-mono text-xs text-fg">{settings.opacity}%</span>
+            </div>
           )}
         </Field>
       </Group>
