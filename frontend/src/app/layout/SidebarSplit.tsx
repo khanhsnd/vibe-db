@@ -5,7 +5,7 @@ import type { ShellLayout } from '@/shared/theme/appearance'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { usePanelsStore, type SidebarSide } from '@/stores/panels'
 
-import { DockGrip, type DockZone } from './PanelDock'
+import { DockGrip, type DockZone } from '@/shared/ui/PanelDock'
 import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MAX_WIDTH,

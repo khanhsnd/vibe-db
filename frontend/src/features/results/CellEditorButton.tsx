@@ -24,7 +24,7 @@ export function CellEditorButton({
 }) {
   return (
     <Button
-      variant="subtle"
+      variant="toolbar"
       icon={<PanelBottom size={14} className="text-accent" />}
       aria-pressed={shown}
       onClick={onToggle}

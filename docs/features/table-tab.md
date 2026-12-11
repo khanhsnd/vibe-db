@@ -37,7 +37,8 @@ panel too small to read or the grid with nothing left. A panel's width or height
 *combination of open panels*, so the list the reader widened is that width the next time they open
 it — see [frontend.md](../frontend.md) on `panelIds`.
 
-- **`Cell Editor`** opens a panel under the grid for the selected cell, and **what is typed into it
+- **`Cell Editor`** opens a panel beside the grid for the selected cell — below it unless the
+  reader moved it (see [where the Cell Editor sits](#where-the-cell-editor-sits)) — and **what is typed into it
   is on the cell as it is typed** — staged exactly as an edit in the grid is, so the cell turns
   pending, the footer's ✓ lights up, and clicking ✓ writes it without a second press anywhere. The
   panel holds no draft of its own: it shows the cell as it now stands, so after a write and a reload
@@ -59,8 +60,6 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   pending, because the WebView's own `Ctrl+S` is a Save As dialog. The
   [key space](key-space.md#the-key-panel-is-always-open)'s panel takes it from here, being the same
   shape, though its Apply stages a draft rather than writing.
-- **`Record`** opens a panel to the right of the grid showing the focused row as a form — one field
-  per column, typed into exactly as the cell is. It is [record-panel.md](record-panel.md).
 - **`Transaction`** turns autocommit off for the whole **connection**, and is the same menu the
   query tab carries. What it means and why it is not a fact of this tab is
   [transaction.md](transaction.md).
@@ -77,3 +76,23 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   its order goes with its statement, exactly as its sort does. The order is kept by column *name*,
   so a column added to the table since, or one dropped from it, moves nothing else.
   [grid.md](../grid.md) specifies the drag.
+
+## Where the Cell Editor sits
+
+**Above, below, left of or right of the grid**, picked at the end of the panel's own header: four
+buttons, one per side, the current one marked by an accent border, and a grip beside them that is
+dragged to an edge of the window — or pressed, to move the panel round to the next side. It is
+**one answer for every table tab** (`vibe-db.cellEditor`, `useEditorDockStore`), the way the theme
+is, since where a reader wants the value they type is a habit of theirs and not a fact of a table.
+Each side keeps a size of its own, and moving the panel remounts the split. A
+[key space](key-space.md#the-key-panel-is-always-open)'s panel stays below the grid, being the whole
+key rather than one cell of a row, and a query result's panel stays under its grid.
+
+## How a toolbar toggle reads when it is on
+
+A toggle that is on — `Cell Editor`, `Filter & Sort`, `Column`, `Flatten`, the hub's `Console` — is
+drawn with an **accent border round an accent-tinted surface**, in full foreground, by `Button`
+itself whenever `aria-pressed` is true; an open `Transaction` takes the warning colour for its
+border instead. The selected surface alone was a shade away from the bar it sat on. The labels on
+the table's toolbar are `fg` rather than `muted`, and every glyph carries its kind's colour.
+

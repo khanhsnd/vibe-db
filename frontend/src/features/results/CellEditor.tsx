@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { Cell } from '@/bridge/tables'
 import { Button } from '@/shared/ui/Button'
@@ -44,6 +44,8 @@ interface CellEditorProps {
   onApply?: (() => void) | undefined
   /** The engine's own layout, for a value that is not JSON — see `ValueViewer.formatValue`. */
   formatValue?: ((value: string) => Promise<string>) | undefined
+  /** The control that moves the panel to another side of the grid, where the surface has one. */
+  dock?: ReactNode
 }
 
 export function CellEditor({
@@ -56,6 +58,7 @@ export function CellEditor({
   onChange,
   onApply,
   formatValue,
+  dock,
 }: CellEditorProps) {
   const editable = readOnly === undefined && onChange !== undefined
   const isNull = value === null
@@ -78,7 +81,7 @@ export function CellEditor({
       className="flex h-full min-h-0 flex-col bg-canvas"
     >
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line bg-panel px-2">
-        <span className="truncate text-xs font-medium text-fg">{column.name}</span>
+        <span className="min-w-0 truncate text-xs font-medium text-fg">{column.name}</span>
         <span className="shrink-0 font-mono text-2xs text-faint uppercase">
           {column.fullType || column.type}
         </span>
@@ -115,6 +118,9 @@ export function CellEditor({
         >
           Apply
         </Button>
+
+        {dock ? <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line" /> : null}
+        {dock}
       </div>
 
       {/* The panel shows the cell as it now stands, staged edits and all. Every view that is text

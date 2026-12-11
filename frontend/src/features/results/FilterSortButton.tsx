@@ -23,7 +23,7 @@ interface FilterSortButtonProps {
 export function FilterSortButton({ shown, onToggle, count }: FilterSortButtonProps) {
   return (
     <Button
-      variant="subtle"
+      variant="toolbar"
       icon={<SlidersHorizontal size={14} className="text-accent" />}
       aria-pressed={shown}
       onClick={onToggle}

@@ -100,7 +100,6 @@ to reach the one they came for. How the docs are laid out is written down in
 | The two row-limit controls, and the streamed unbounded read | [features/row-limit.md](features/row-limit.md) |
 | The output panel, the history pane, editing a result, exporting a grid | [features/results.md](features/results.md) |
 | Turning autocommit off: Begin, Commit and Rollback by hand | [features/transaction.md](features/transaction.md) |
-| The record panel: the focused row of a table tab as a form | [features/record-panel.md](features/record-panel.md) |
 | Filtering and sorting a table tab | [features/filter-sort.md](features/filter-sort.md) |
 | Reading a value whole, and why bytes arrive as `\x…` | [features/value-viewer.md](features/value-viewer.md) |
 | The menu bar, the data search box, the status bar, the dividers, the tab strip, Options and the font list | [features/shell.md](features/shell.md) |

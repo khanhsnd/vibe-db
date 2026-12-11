@@ -43,7 +43,8 @@ import { Loading } from '@/shared/ui/Loading'
 import { ICON } from '@/shared/ui/menuIcons'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { tableKey, useConnectionsStore, useReadOnlySession } from '@/stores/connections'
-import { IDLE_VIEW, rememberRecordPanel, useTableViewsStore } from '@/stores/tableViews'
+import { useEditorDockStore, type EditorSide } from '@/stores/panels'
+import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
 import { useTabsStore } from '@/stores/tabs'
 import { useTransactionsStore } from '@/stores/transactions'
 
@@ -65,8 +66,8 @@ import {
 import { sampledTotal } from './keyValue'
 import { columnReference, referenceFilter, referencesOf } from './references'
 import { useWholeValue } from './useWholeValue'
+import { EditorDock } from './EditorDock'
 import { FilterChips } from './FilterChips'
-import { RecordPanel } from './RecordPanel'
 import { TableToolbar, type PanelKind } from './TableToolbar'
 import { useTableData } from './useTableData'
 
@@ -76,9 +77,9 @@ import { useTableData } from './useTableData'
 const PICKER_WIDTH = 168
 const PICKER_MIN_WIDTH = 120
 const PICKER_MAX_WIDTH = 420
-/** The Record panel opens wide enough for a name, its type and a value on one line each. */
-const RECORD_WIDTH = 300
-const RECORD_MIN_WIDTH = 220
+/** The Cell Editor beside the grid rather than under it opens wide enough for a line of value. */
+const EDITOR_WIDTH = 360
+const EDITOR_MIN_WIDTH = 240
 
 /**
  * What the key column opens at where it is drawn as a tree. A tree's name column is wider than a
@@ -143,6 +144,7 @@ export function TableDataView({
 
   // How the tab was set up is the tab's and survives it being looked away from; the selection is
   // not — it names rows of a read this mount is about to make again.
+  const dockedSide = useEditorDockStore((s) => s.side)
   const { panels, hidden, filterShown, flatten, shut, keyMatch } = useTableViewsStore(
     (s) => s.views[tabId] ?? IDLE_VIEW,
   )
@@ -364,28 +366,7 @@ export function TableDataView({
   const record =
     data === null ? 0 : data.offset + Math.max(0, realRow(focusOf(selection)?.row ?? 0)) + 1
 
-  /**
-   * The focused row as the Record panel reads it: its cells in the grid's own column order, and the
-   * row of the page they came from. A branch of a key space is no row, and a key space has no
-   * Record panel anyway — its panel below already is the whole key.
-   */
-  const recordSource = (() => {
-    const picked = focusOf(selection)?.row
-    if (picked === undefined || keySpace) return -1
-    return realRow(picked)
-  })()
-  const recordRow = useMemo(() => {
-    const row = recordSource < 0 ? undefined : edits.rows[recordSource]
-    return row === undefined ? null : visible.map((entry) => row[entry.index] ?? null)
-  }, [recordSource, edits.rows, visible])
-  const recordShown = !keySpace && panels.has('record')
-
-  const togglePanel = (kind: PanelKind) => {
-    const next = toggled(panels, kind)
-    // The Record panel's last state is what the next tab opens with — see `rememberRecordPanel`.
-    if (kind === 'record') rememberRecordPanel(next.has('record'))
-    change(tabId, { panels: next })
-  }
+  const togglePanel = (kind: PanelKind) => change(tabId, { panels: toggled(panels, kind) })
 
   const toggleColumn = (name: string) => {
     setSelection(null)
@@ -563,6 +544,10 @@ export function TableDataView({
    * one of them, there being no toggle for it.
    */
   const editorShown = keySpace || panels.has('cell')
+  // A key space's panel is always below — see the note on the split.
+  const editorSide: EditorSide = keySpace ? 'bottom' : dockedSide
+  const editorAcross = editorSide === 'left' || editorSide === 'right'
+  const editorFirst = editorSide === 'top' || editorSide === 'left'
   const rowPanels = useMemo(
     () => (editorShown ? ['rows', keySpace ? 'key' : 'cell'] : ['rows']),
     [editorShown, keySpace],
@@ -571,9 +556,139 @@ export function TableDataView({
     () => [
       ...(panels.has('column') ? ['picker'] : []),
       'grid',
-      ...(recordShown ? ['record'] : []),
     ],
-    [panels, recordShown],
+    [panels],
+  )
+
+  const rowsPanel = (
+    <SplitPanel id="rows" minSize="25%">
+      <Split
+        id="vibe-db.table.columns"
+        orientation="horizontal"
+        panelIds={gridPanels}
+        className="min-h-0"
+      >
+        {panels.has('column') ? (
+          <>
+            <SplitPanel
+              id="picker"
+              defaultSize={PICKER_WIDTH}
+              minSize={PICKER_MIN_WIDTH}
+              maxSize={PICKER_MAX_WIDTH}
+            >
+              <ColumnPicker
+                columns={arranged.map((one) => one.column)}
+                hidden={hidden}
+                onToggle={toggleColumn}
+              />
+            </SplitPanel>
+
+            <SplitHandle orientation="horizontal" />
+          </>
+        ) : null}
+
+        <SplitPanel id="grid" className="relative min-w-0">
+          {/* A read of every row arrives in batches and is watched rather than waited on, so
+              its count and its Stop sit over whatever the grid already holds. */}
+          {fetch !== null ? <FetchProgress fetched={fetch.fetched} onStop={stopFetch} /> : null}
+
+          {/* Nothing has arrived yet: a grid with no columns is a blank pane, and the first page
+              of a large table is exactly where the reader waits longest. Once rows are on screen
+              a re-read leaves them there and the footer's pager says it is working. */}
+          {data === null ? (
+            error ? (
+              <Empty title={error.message} hint={error.detail} />
+            ) : fetch === null ? (
+              // A streamed read reports itself, and two spinners over one another say no more.
+              <Loading label={`Loading ${table}…`} />
+            ) : null
+          ) : (
+            <ResultGrid
+              result={grid}
+              selection={selection}
+              // On a key space what a press picks is the **key**, not the cell under the pointer:
+              // a row there is one key and its five facts, so every range is widened to the whole
+              // row exactly as a press in the row gutter already does anywhere. The band then runs
+              // the width of the row rather than colouring one cell of it.
+              onSelectionChange={(next) =>
+                setSelection(keySpace ? wholeRows(next, grid.columns.length) : next)
+              }
+              // A key space passes none, which is what makes its rows **read** rather than
+              // typed: one click there shows the key in the panel below and changes nothing.
+              // Inline editing is the right gesture on a table store — a cell is one of forty
+              // and the reader is pointing at it already — and the wrong one here, where a click
+              // is how a reader walks a key space and the value is a container the panel lays
+              // out. Editing has one place, and it is that panel.
+              onEditCell={
+                editable && !keySpace
+                  ? (ref: CellRef, value) => {
+                      const row = realRow(ref.row)
+                      if (row >= 0) edits.setCell({ row, column: realColumn(ref.column) }, value)
+                    }
+                  : undefined
+              }
+              isDirty={(row, column) => {
+                const at = realRow(row)
+                return at >= 0 && edits.isDirty(at, realColumn(column))
+              }}
+              isDeleted={(row) => {
+                const at = realRow(row)
+                return at >= 0 && edits.deleted.has(at)
+              }}
+              sort={sort}
+              onSortChange={changeOrder}
+              onMoveColumn={moveColumn}
+              // Export and Filter & Sort live in this surface's own toolbar, so the grid draws
+              // no strip of its own — but the cell menu still reaches the same handlers.
+              onExport={exportRows}
+              headStrip={false}
+              onEditInPanel={editInPanel}
+              onDeleteRows={
+                editable
+                  ? (rows) => edits.deleteRows(rows.map(realRow).filter((row) => row >= 0))
+                  : undefined
+              }
+              onRefresh={refresh}
+              formatValue={formatValue}
+              // A key space is narrowed by the bar above rather than by the builder, so it
+              // passes none: no panel, no button, and no Add Filter on a header's own menu.
+              filtering={
+                keySpace
+                  ? undefined
+                  : {
+                      criteria,
+                      shown: filterShown,
+                      onChange: changeConditions,
+                      onShownChange: setFilterShown,
+                      suggest,
+                    }
+              }
+              cellMenu={
+                keySpace
+                  ? (context) => keyMenuItems(context, { onAddKey: addRow })
+                  : undefined
+              }
+              columnMenuItems={(column) => [
+                {
+                  label: 'Hide column',
+                  icon: ICON.hide,
+                  separatorBefore: true,
+                  disabled: visible.length === 1,
+                  onSelect: () => toggleColumn(column.name),
+                },
+                {
+                  label: 'Show all columns',
+                  icon: ICON.show,
+                  disabled: hidden.size === 0,
+                  onSelect: showAllColumns,
+                },
+              ]}
+            />
+          )}
+        </SplitPanel>
+
+      </Split>
+    </SplitPanel>
   )
 
   return (
@@ -626,177 +741,23 @@ export function TableDataView({
 
       {/* Both side panels are dragged rather than fixed, and the handle between them is the only
           divider — a border of their own beside it would read as two lines. */}
+      {/* The Cell Editor goes on whichever side of the grid the reader put it (`EditorDock`); a key
+          space's panel stays below, being the whole key rather than one cell of a row. Each side
+          keeps a size of its own, and moving it remounts the split, whose order and direction are
+          fixed when it is drawn. */}
       <Split
-        id="vibe-db.table.rows"
-        orientation="vertical"
-        panelIds={rowPanels}
+        key={editorSide}
+        id={editorSide === 'bottom' ? 'vibe-db.table.rows' : `vibe-db.table.rows.${editorSide}`}
+        orientation={editorAcross ? 'horizontal' : 'vertical'}
+        panelIds={editorFirst ? [...rowPanels].reverse() : rowPanels}
         className="min-h-0 flex-1"
       >
-        <SplitPanel id="rows" minSize="25%">
-          <Split
-            id="vibe-db.table.columns"
-            orientation="horizontal"
-            panelIds={gridPanels}
-            className="min-h-0"
-          >
-            {panels.has('column') ? (
-              <>
-                <SplitPanel
-                  id="picker"
-                  defaultSize={PICKER_WIDTH}
-                  minSize={PICKER_MIN_WIDTH}
-                  maxSize={PICKER_MAX_WIDTH}
-                >
-                  <ColumnPicker
-                    columns={arranged.map((one) => one.column)}
-                    hidden={hidden}
-                    onToggle={toggleColumn}
-                  />
-                </SplitPanel>
-
-                <SplitHandle orientation="horizontal" />
-              </>
-            ) : null}
-
-            <SplitPanel id="grid" className="relative min-w-0">
-              {/* A read of every row arrives in batches and is watched rather than waited on, so
-                  its count and its Stop sit over whatever the grid already holds. */}
-              {fetch !== null ? <FetchProgress fetched={fetch.fetched} onStop={stopFetch} /> : null}
-
-              {/* Nothing has arrived yet: a grid with no columns is a blank pane, and the first page
-                  of a large table is exactly where the reader waits longest. Once rows are on screen
-                  a re-read leaves them there and the footer's pager says it is working. */}
-              {data === null ? (
-                error ? (
-                  <Empty title={error.message} hint={error.detail} />
-                ) : fetch === null ? (
-                  // A streamed read reports itself, and two spinners over one another say no more.
-                  <Loading label={`Loading ${table}…`} />
-                ) : null
-              ) : (
-                <ResultGrid
-                  result={grid}
-                  selection={selection}
-                  // On a key space what a press picks is the **key**, not the cell under the pointer:
-                  // a row there is one key and its five facts, so every range is widened to the whole
-                  // row exactly as a press in the row gutter already does anywhere. The band then runs
-                  // the width of the row rather than colouring one cell of it.
-                  onSelectionChange={(next) =>
-                    setSelection(keySpace ? wholeRows(next, grid.columns.length) : next)
-                  }
-                  // A key space passes none, which is what makes its rows **read** rather than
-                  // typed: one click there shows the key in the panel below and changes nothing.
-                  // Inline editing is the right gesture on a table store — a cell is one of forty
-                  // and the reader is pointing at it already — and the wrong one here, where a click
-                  // is how a reader walks a key space and the value is a container the panel lays
-                  // out. Editing has one place, and it is that panel.
-                  onEditCell={
-                    editable && !keySpace
-                      ? (ref: CellRef, value) => {
-                          const row = realRow(ref.row)
-                          if (row >= 0) edits.setCell({ row, column: realColumn(ref.column) }, value)
-                        }
-                      : undefined
-                  }
-                  isDirty={(row, column) => {
-                    const at = realRow(row)
-                    return at >= 0 && edits.isDirty(at, realColumn(column))
-                  }}
-                  isDeleted={(row) => {
-                    const at = realRow(row)
-                    return at >= 0 && edits.deleted.has(at)
-                  }}
-                  sort={sort}
-                  onSortChange={changeOrder}
-                  onMoveColumn={moveColumn}
-                  // Export and Filter & Sort live in this surface's own toolbar, so the grid draws
-                  // no strip of its own — but the cell menu still reaches the same handlers.
-                  onExport={exportRows}
-                  headStrip={false}
-                  onEditInPanel={editInPanel}
-                  onDeleteRows={
-                    editable
-                      ? (rows) => edits.deleteRows(rows.map(realRow).filter((row) => row >= 0))
-                      : undefined
-                  }
-                  onRefresh={refresh}
-                  formatValue={formatValue}
-                  // A key space is narrowed by the bar above rather than by the builder, so it
-                  // passes none: no panel, no button, and no Add Filter on a header's own menu.
-                  filtering={
-                    keySpace
-                      ? undefined
-                      : {
-                          criteria,
-                          shown: filterShown,
-                          onChange: changeConditions,
-                          onShownChange: setFilterShown,
-                          suggest,
-                        }
-                  }
-                  cellMenu={
-                    keySpace
-                      ? (context) => keyMenuItems(context, { onAddKey: addRow })
-                      : undefined
-                  }
-                  columnMenuItems={(column) => [
-                    {
-                      label: 'Hide column',
-                      icon: ICON.hide,
-                      separatorBefore: true,
-                      disabled: visible.length === 1,
-                      onSelect: () => toggleColumn(column.name),
-                    },
-                    {
-                      label: 'Show all columns',
-                      icon: ICON.show,
-                      disabled: hidden.size === 0,
-                      onSelect: showAllColumns,
-                    },
-                  ]}
-                />
-              )}
-            </SplitPanel>
-
-            {recordShown ? (
-              <>
-                <SplitHandle orientation="horizontal" />
-
-                <SplitPanel
-                  id="record"
-                  defaultSize={RECORD_WIDTH}
-                  minSize={RECORD_MIN_WIDTH}
-                  maxSize="60%"
-                >
-                  <RecordPanel
-                    columns={drawn}
-                    row={recordRow}
-                    record={record}
-                    readOnly={
-                      editable
-                        ? undefined
-                        : readOnly
-                          ? 'This connection is read-only.'
-                          : 'This table has no primary key, so a row cannot be identified for editing.'
-                    }
-                    isDirty={(column) =>
-                      recordSource >= 0 && edits.isDirty(recordSource, realColumn(column))
-                    }
-                    onChange={(column, value) => {
-                      if (recordSource >= 0) {
-                        edits.setCell({ row: recordSource, column: realColumn(column) }, value)
-                      }
-                    }}
-                  />
-                </SplitPanel>
-              </>
-            ) : null}
-          </Split>
-        </SplitPanel>
-
+        {editorFirst ? null : rowsPanel}
         {editorShown ? (
           <>
-            <SplitHandle orientation="vertical" />
+            {editorFirst ? null : (
+              <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
+            )}
 
             {keySpace ? (
               <SplitPanel
@@ -828,15 +789,22 @@ export function TableDataView({
             ) : (
               <SplitPanel
                 id="cell"
-                defaultSize={EDITOR_HEIGHT}
-                minSize={EDITOR_MIN_HEIGHT}
+                defaultSize={editorAcross ? EDITOR_WIDTH : EDITOR_HEIGHT}
+                minSize={editorAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
                 maxSize="70%"
               >
                 {target === null ? (
-                  <Empty
-                    title="No cell selected"
-                    hint="Click a cell in the grid to edit its value."
-                  />
+                  <div className="flex h-full min-h-0 flex-col bg-canvas">
+                    <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
+                      <EditorDock />
+                    </div>
+                    <div className="min-h-0 flex-1">
+                      <Empty
+                        title="No cell selected"
+                        hint="Click a cell in the grid to edit its value."
+                      />
+                    </div>
+                  </div>
                 ) : (
                   <CellEditor
                     key={`${target.ref.row}:${target.ref.column}`}
@@ -853,12 +821,18 @@ export function TableDataView({
                     onChange={(value) => edits.setCell(target.ref, value)}
                     onApply={() => void edits.apply()}
                     formatValue={formatValue}
+                    dock={<EditorDock />}
                   />
                 )}
               </SplitPanel>
             )}
+
+            {editorFirst ? (
+              <SplitHandle orientation={editorAcross ? 'horizontal' : 'vertical'} />
+            ) : null}
           </>
         ) : null}
+        {editorFirst ? rowsPanel : null}
       </Split>
 
       {failure !== null ? <ErrorStrip error={failure} /> : null}

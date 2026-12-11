@@ -71,3 +71,30 @@ export const usePanelsStore = create<PanelsState>((set, get) => ({
     set(save({ ...now, [layout]: { ...now[layout], drawer } }))
   },
 }))
+
+/** Which side of a table tab's grid the Cell Editor sits on. */
+export type EditorSide = 'top' | 'bottom' | 'left' | 'right'
+
+const EDITOR_KEY = 'vibe-db.cellEditor'
+
+function storedEditorSide(): EditorSide {
+  const raw = prefs.getItem(EDITOR_KEY)
+  return raw === 'top' || raw === 'left' || raw === 'right' ? raw : 'bottom'
+}
+
+interface EditorDockState {
+  /**
+   * One answer for every table tab, as the theme is: where a reader wants the value they are typing
+   * is a habit of theirs, not a fact of a table.
+   */
+  side: EditorSide
+  setSide: (side: EditorSide) => void
+}
+
+export const useEditorDockStore = create<EditorDockState>((set) => ({
+  side: storedEditorSide(),
+  setSide: (side) => {
+    prefs.setItem(EDITOR_KEY, side)
+    set({ side })
+  },
+}))

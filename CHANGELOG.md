@@ -8,6 +8,17 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- The Cell Editor moves above, below, left or right of a table's grid — by four buttons in its
+  header, or by dragging its grip to an edge.
+
+### Changed
+- A toolbar toggle that is on is drawn with an accent border and tint, and the table toolbar's
+  labels and glyphs are drawn at full strength.
+
+### Removed
+- The Record panel and its toolbar button.
+
 ## [1.7.0] - 2026-12-11
 
 ### Added

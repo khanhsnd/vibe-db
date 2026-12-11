@@ -75,7 +75,7 @@ export function TransactionMenu({
       ]}
     >
       <Button
-        variant="subtle"
+        variant="toolbar"
         icon={<GitBranch size={14} className={open ? 'text-warn' : 'text-accent'} />}
         aria-pressed={open}
         title={
@@ -83,7 +83,8 @@ export function TransactionMenu({
             ? 'A transaction is open on this connection: nothing is committed until you say so.'
             : 'Autocommit. Every statement is true the moment it runs.'
         }
-        className={cn(open && 'bg-selected text-fg')}
+        // An open transaction is a warning rather than a setting, so its border is the warning's.
+        className={cn(open && 'aria-pressed:border-warn!')}
       >
         {open ? 'Transaction · Open' : 'Transaction'}
       </Button>

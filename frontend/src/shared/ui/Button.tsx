@@ -28,6 +28,11 @@ export function Button({ variant = 'default', icon, className, children, ...rest
         'text-sm font-medium whitespace-nowrap transition-colors',
         'disabled:pointer-events-none disabled:opacity-45',
         VARIANTS[variant],
+        // A toggle that is **on** says so by shape as well as colour — an accent border round an
+        // accent-tinted surface, in full foreground — whatever its variant. The selected surface
+        // alone was a shade away from the bar it sat on, and a reader could not tell a pressed
+        // Cell Editor from one that was not.
+        'aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-fg',
         className,
       )}
       {...rest}
