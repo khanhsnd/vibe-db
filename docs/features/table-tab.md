@@ -70,7 +70,10 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   see [where the Cell Editor and the DDL sit](#where-the-cell-editor-and-the-ddl-sit) — and its `×`
   is the toggle turned off. A document store and a key space draw no button.
 - **`Column`** opens a checkbox list to the left of the grid that picks which columns show.
-  Unchecking the last visible column is blocked, so the grid can never go blank. Selection is
+  Unchecking the last visible column is blocked, so the grid can never go blank. An **`All`** box
+  heads the list with a `shown/total` count: checked with every column showing, half-checked with
+  some hidden, and pressing it shows every column — or, with all of them showing, hides every one
+  but the first, for the same reason. Selection is
   cleared on a change, because the cell coordinates the grid reports are positions among the
   *visible* columns and the view maps them back to real column indexes. **Right-clicking a column
   header hides or restores columns too**, alongside the copy and paste items every grid's header menu

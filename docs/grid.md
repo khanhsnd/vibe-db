@@ -478,6 +478,9 @@ SELECT * FROM `shop`.`users` ORDER BY `id` LIMIT 100 OFFSET 0  ⧉ │ Record 19
   `LIMIT 100 OFFSET 300`, or its absence — is the last four words of it, so truncating from the
   right hid the only part worth watching: turning a page or clearing `Limit records` looked like
   nothing had happened. The column list is what gets clipped, being the same list on every page.
+- **The statement is text and a drag selects it** (`.selectable`), so part of it can be copied without
+  the button; the gap before the pinned tail is a real space, so what is copied reads as the
+  statement and not as `"users"LIMIT`.
 - **A read whose statement this side never learned says `No statement`.** Only the answer carries
   the statement, so a **stopped** read has none: what was on the bar belongs to the *previous* page,
   and leaving it there would put `LIMIT 100 OFFSET 0` beside thirty thousand rows. The copy is

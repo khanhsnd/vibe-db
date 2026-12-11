@@ -57,10 +57,12 @@ export function GridStatus({
           // rather than leaving the last statement standing beside rows it did not produce.
           <span className="text-faint">No statement</span>
         ) : (
-          // Two spans, so the ellipsis lands where it costs least — see PINNED_WORDS.
-          <span className="flex min-w-0 overflow-hidden font-mono text-accent" title={statement}>
+          // Two spans, so the ellipsis lands where it costs least — see PINNED_WORDS. `selectable`
+          // lets a drag pick the statement up as text, which the app otherwise refuses outside a box.
+          <span className="selectable flex min-w-0 overflow-hidden font-mono text-accent" title={statement}>
             <span className="min-w-0 truncate">{head}</span>
-            {tail === '' ? null : <span className="ml-1 shrink-0">{tail}</span>}
+            {/* A real space rather than a margin, so a copied selection reads `… "users" LIMIT`. */}
+            {tail === '' ? null : <span className="shrink-0 whitespace-pre">{` ${tail}`}</span>}
           </span>
         )}
         <CopyButton text={statement} label="Copy statement" />

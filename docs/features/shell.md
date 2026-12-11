@@ -38,6 +38,13 @@ the tab in front is pointed at, a lock where the session is read-only, and the
 why it did not, are on [the bar along the bottom](#the-bar-along-the-bottom) — the box has no room for
 an address, and a production server is not something a reader should learn about from a result.
 
+**Beside the box, a pill says in words whether that connection is open** — `Connected` in the
+success colour, `Connecting…` in the warning one, `Failed to connect` in the danger one and
+`Not connected` muted, each with its glyph (`ConnectionPill`). It reads the same `status` the box's
+dot does, so the two cannot disagree, and it sits on the top bar of all three layouts. Its hover
+names the connection and, for a failed dial, why. A failure with no connection in front is not a
+connection's, so the pill says `Not connected` and the bottom bar carries the failure.
+
 - **It searches the tab in front**, not whichever session happens to be first — and where no tab is
   open, the row selected in the tree, falling back to whichever connection is open. Naming an
   arbitrary session would search one server while the grid under it drew another's rows.

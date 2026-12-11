@@ -18,6 +18,7 @@ import { useUIStore } from '@/stores/ui'
 
 import { AppMark } from './AppMark'
 import { SearchDataBox } from './SearchDataBox'
+import { ConnectionPill } from './ConnectionPill'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
 import type { ShellProps } from './shell'
@@ -52,8 +53,9 @@ export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResiz
           <MenuBar embedded />
         </div>
 
-        <div className="flex min-w-0 justify-center">
+        <div className="flex min-w-0 items-center justify-center gap-2">
           <SearchDataBox onSearch={actions.onSearchData} status={status} />
+          <ConnectionPill status={status} />
         </div>
       </header>
 

@@ -8,7 +8,15 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- A pill on the top bar of every layout says whether the connection in front is open —
+  `Connected`, `Connecting…`, `Failed to connect` or `Not connected`.
+- An `All` box at the top of a table's `Column` panel shows every column, or hides all but the
+  first.
+
 ### Changed
+- The statement on the line under a grid can be selected with the mouse and copied, not only by
+  its copy button.
 - Vibe DB names itself `Vibe Db` to MySQL (`program_name`) and PostgreSQL (`application_name`) as
   well as MongoDB (`appName`), so any process list — this app's or another tool's — shows which
   connections are its own.

@@ -10,6 +10,7 @@ import { useUIStore } from '@/stores/ui'
 import { AppMark } from './AppMark'
 import { newConnectionItems } from './newMenu'
 import { SearchDataBox } from './SearchDataBox'
+import { ConnectionPill } from './ConnectionPill'
 import type { StatusInfo } from './status'
 import { WindowControls } from './WindowControls'
 
@@ -130,8 +131,9 @@ export function CommandBar({
         </Button>
       </div>
 
-      <div className="flex min-w-0 justify-center">
+      <div className="flex min-w-0 items-center justify-center gap-2">
         <SearchDataBox onSearch={onSearchData} status={status} />
+        <ConnectionPill status={status} />
       </div>
 
       <WindowControls className="justify-end" />

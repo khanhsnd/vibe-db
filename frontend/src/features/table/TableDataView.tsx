@@ -380,6 +380,11 @@ export function TableDataView({
     change(tabId, { hidden: toggled(hidden, name) })
   }
 
+  const setHiddenColumns = (names: Set<string>) => {
+    setSelection(null)
+    change(tabId, { hidden: names })
+  }
+
   /**
    * The draft lands after every fetched row, and is selected so a paste that follows means it.
    *
@@ -626,6 +631,7 @@ export function TableDataView({
                 columns={arranged.map((one) => one.column)}
                 hidden={hidden}
                 onToggle={toggleColumn}
+                onSetHidden={setHiddenColumns}
               />
             </SplitPanel>
 

@@ -27,6 +27,7 @@ import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
 import { SearchDataBox } from './SearchDataBox'
+import { ConnectionPill } from './ConnectionPill'
 import { ConsoleDrawer } from './ConsoleDrawer'
 import { HubObjectStrip } from './HubObjectStrip'
 import { MenuBar } from './MenuBar'
@@ -394,8 +395,9 @@ function WorkspaceBar({
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
-      <div className="flex min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         <SearchDataBox onSearch={onSearchData} status={status} />
+        <ConnectionPill status={status} />
       </div>
 
       <Button
