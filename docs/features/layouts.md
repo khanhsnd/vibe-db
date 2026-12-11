@@ -98,7 +98,12 @@ the menu bar and the transfer panel do not move.
 
 **Options → General → Translucent window** has the desktop show through the window, blurred by the
 platform's own backdrop — Acrylic on Windows 11, vibrancy on macOS, a transparent window where a
-Linux compositor offers one. Whether a window is see-through is fixed when the host creates it, so
+Linux compositor offers one. **Windows 10 has no backdrop to show**: the host's fallback there draws
+nothing, so the window **fades whole** instead — frame, page and text together drawn at the opacity
+by the system (`SetLayeredWindowAttributes`), applied at once with no restart (`app.FadesWholeWindow`,
+`SystemAPI.SetWindowOpacity`, `bridge/window.ts`). The window is then created opaque, its surfaces
+stay solid, and at 100 % it stops being a layered window at all. Everywhere else the rest of this
+paragraph holds. Whether a window is see-through is fixed when the host creates it, so
 the host reads the setting from `preferences.json` before there is a page (`app.Translucent`) and a
 change waits for a restart; Options says so until it has had one. **Opacity** (20–100 %, 85 by
 default) is how much of the canvas, the panels and the bars is drawn over it, and applies at once:

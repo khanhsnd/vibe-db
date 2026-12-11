@@ -42,7 +42,10 @@ func main() {
 	// behind a page whose surfaces let it through; how much they do is Options' opacity, which the
 	// page applies at once. Whether the window is see-through at all is fixed when it is created, so
 	// it is read here and changing it takes a restart — see docs/features/layouts.md.
-	translucent := app.Translucent()
+	// Where there is no backdrop to show through — Windows 10 — the window fades whole instead, which
+	// the page asks for at once (`SystemAPI.SetWindowOpacity`) and is no business of the window's
+	// creation: created translucent there, the host's fallback blur would draw nothing at all.
+	translucent := app.Translucent() && !app.FadesWholeWindow()
 	background := &options.RGBA{R: 0x0F, G: 0x11, B: 0x15, A: 1}
 	if translucent {
 		background = &options.RGBA{R: 0, G: 0, B: 0, A: 0}

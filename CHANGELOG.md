@@ -8,6 +8,10 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Fixed
+- A translucent window shows on Windows 10: there, with no Acrylic to draw, the whole window is
+  faded to the Opacity slider's value, and both the switch and the slider apply at once.
+
 ## [1.8.1] - 2026-12-11
 
 ### Changed

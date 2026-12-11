@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 import { prefs } from '@/bridge/prefs'
 import { DEFAULT_PAGE_SIZE, DEFAULT_QUERY_ROWS } from '@/bridge/rows'
+import { setWindowOpacity, windowFadesWhole } from '@/bridge/window'
 import {
   applyDataFont,
   applyOpacity,
@@ -27,11 +28,12 @@ export interface Settings {
   /** The cap a new query tab starts with. */
   queryRows: number
   /**
-   * Whether the window is created see-through. The host reads it before there is a page
-   * (`app.Translucent`), so a change takes a restart — see `STARTED_TRANSLUCENT`.
+   * Whether the window is see-through. Where it is a backdrop the host reads it before there is a
+   * page (`app.Translucent`), so a change takes a restart — see `STARTED_TRANSLUCENT`; where the
+   * window fades whole (`fadesWhole`) it applies at once.
    */
   translucent: boolean
-  /** How opaque the surfaces are while it is, in percent — applied at once. */
+  /** How opaque the surfaces — or the whole window — are while it is, in percent; applied at once. */
   opacity: number
 }
 
@@ -81,12 +83,31 @@ function commit(settings: Settings): Settings {
   prefs.setItem(SETTINGS_KEY, JSON.stringify(settings))
   applyTheme(settings.theme)
   applyDataFont(settings.font)
-  applyOpacity(STARTED_TRANSLUCENT, settings.translucent, settings.opacity)
+  applyWindow(settings, useSettingsStore.getState().fadesWhole)
   return settings
+}
+
+/**
+ * Puts the window's translucency in force, one of two ways. Where it fades whole the surfaces stay
+ * solid and the host draws the window at the opacity; everywhere else the surfaces let the backdrop
+ * through, on a window created translucent.
+ */
+function applyWindow(settings: Settings, fadesWhole: boolean) {
+  if (fadesWhole) {
+    applyOpacity(false, false, 100)
+    void setWindowOpacity(settings.translucent ? settings.opacity : 100)
+  } else {
+    applyOpacity(STARTED_TRANSLUCENT, settings.translucent, settings.opacity)
+  }
 }
 
 interface SettingsState {
   settings: Settings
+  /**
+   * Whether a translucent window is the whole window faded (Windows 10) rather than a backdrop —
+   * the host's answer, false until it has given one. See `bridge/window.ts`.
+   */
+  fadesWhole: boolean
   update: (part: Partial<Settings>) => void
   restoreDefaults: () => void
 }
@@ -101,6 +122,7 @@ export const STARTED_TRANSLUCENT = initial.translucent
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   settings: initial,
+  fadesWhole: false,
 
   update: (part) => set({ settings: commit({ ...get().settings, ...part }) }),
   restoreDefaults: () => set({ settings: commit(DEFAULT_SETTINGS) }),
@@ -108,4 +130,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
 applyTheme(useSettingsStore.getState().settings.theme)
 applyDataFont(useSettingsStore.getState().settings.font)
-applyOpacity(STARTED_TRANSLUCENT, initial.translucent, initial.opacity)
+applyWindow(initial, false)
+
+void windowFadesWhole().then((fadesWhole) => {
+  if (!fadesWhole) return
+  useSettingsStore.setState({ fadesWhole })
+  applyWindow(useSettingsStore.getState().settings, true)
+})

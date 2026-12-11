@@ -184,6 +184,11 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function General({ settings, update }: SectionProps) {
+  // On Windows 10 the window fades whole and a change applies at once; elsewhere a backdrop is fixed
+  // when the window is created, so the slider waits for a window that was.
+  const fadesWhole = useSettingsStore((s) => s.fadesWhole)
+  const live = settings.translucent && (fadesWhole || STARTED_TRANSLUCENT)
+
   return (
     <div className="flex flex-col gap-5">
       <Group title="Layout">
@@ -211,16 +216,20 @@ function General({ settings, update }: SectionProps) {
           checked={settings.translucent}
           onChange={(event) => update({ translucent: event.target.checked })}
         />
-        {settings.translucent !== STARTED_TRANSLUCENT ? (
+        {!fadesWhole && settings.translucent !== STARTED_TRANSLUCENT ? (
           <p className="-mt-1 text-xs text-warn">Restart Vibe DB to apply this.</p>
         ) : null}
 
         <Field
           label="Opacity"
           hint={
-            STARTED_TRANSLUCENT && settings.translucent
-              ? 'How much of the desktop shows through the window. Menus and dialogs stay solid.'
-              : 'Takes effect on a translucent window.'
+            fadesWhole
+              ? settings.translucent
+                ? 'How opaque the whole window is, text included.'
+                : 'Takes effect on a translucent window.'
+              : live
+                ? 'How much of the desktop shows through the window. Menus and dialogs stay solid.'
+                : 'Takes effect on a translucent window.'
           }
         >
           {(controlId) => (
@@ -232,7 +241,7 @@ function General({ settings, update }: SectionProps) {
                 max={MAX_OPACITY}
                 step={5}
                 value={settings.opacity}
-                disabled={!(STARTED_TRANSLUCENT && settings.translucent)}
+                disabled={!live}
                 onChange={(event) => update({ opacity: Number(event.target.value) })}
                 className="w-56 accent-[var(--accent)] disabled:opacity-45"
               />
