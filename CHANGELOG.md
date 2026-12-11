@@ -8,6 +8,11 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Changed
+- The Record panel's Form view is back to one labelled box per field — the name, type, `PK`,
+  `changed` and `NULL` above the value — keeping the tick for a boolean and the calendar and `Now`
+  buttons for a date or a time.
+
 ## [1.10.0] - 2026-12-11
 
 ### Added

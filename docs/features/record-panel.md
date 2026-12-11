@@ -21,22 +21,19 @@ either, the panel drawing what the grid draws.
 
 ## Two views: Form and JSON
 
-- **Form** is drawn as **a row of the grid turned on its side**: a `Field` column of names (type
-  glyph, name, a key mark for a primary key, the type in faint mono) beside a `Value` column of
-  cells, with the grid's own lines between them. A cell is typed into in place and drawn as the grid
-  draws one — a NULL as `(Null)` in the null colour, a number to the right, a changed value ringed in
-  the warning colour. A long value or one with a line break is a cell that wraps. Two types get a
-  control of their own:
+- **Form** is one box per column, under a line with its type glyph, its name, its type, a `PK`
+  mark, a `changed` mark in the warning colour and a `NULL` tick (unticking it brings back the text
+  it had). A long value or one with a line break is a box that wraps. Two types get a control of
+  their own inside the box:
   - a **boolean** (`typeKind` `bool`) is a tick, written in the spelling the value already has —
     `1`/`0`, `t`/`f` or `true`/`false` — so a tick changes what a column says and never how it is
     spelled; a NULL gets its type's pair (`1`/`0` for `TINYINT(1)`, `true`/`false` otherwise);
-  - a **date, time or timestamp** keeps its text, and two buttons beside it open the platform's own
-    calendar (the grid's `CellPicker` reading: a fraction of a second or a zone is kept until
-    something is picked) and write **Now**.
+  - a **date, time or timestamp** keeps its text, and two buttons at the end of the box open the
+    platform's own calendar (the grid's `CellPicker` reading: a fraction of a second or a zone is
+    kept until something is picked) and write **Now**.
 
-  A `NULL` button at the end of each cell sets the value to NULL and, pressed again, brings back
-  the text it had. A column the catalogue says **references** another table draws a `↗` in its
-  cell: the jump the referencing cell's own link makes, opening that table narrowed to this value.
+  A column the catalogue says **references** another table draws a `→ <table>.<column>` link under
+  its box: the jump the referencing cell's own link makes, opening that table narrowed to this value.
 - **JSON** is the row as one object keyed by column name, drawn in the Cell Editor's own JSON view
   (`DocumentView`): numbered lines, keys in a colour apart from their values, long lines wrapped,
   and a **fold arrow** beside every object and array. A cell that holds a JSON **object or array**

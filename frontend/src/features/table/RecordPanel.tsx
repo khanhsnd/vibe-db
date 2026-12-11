@@ -1,19 +1,18 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Calendar, Clock3, KeyRound, WandSparkles } from 'lucide-react'
+import { ArrowUpRight, Calendar, Clock3, WandSparkles } from 'lucide-react'
 
 import type { Cell } from '@/bridge/tables'
 import { APPLY_HINT, onApplyKey } from '@/features/results/applyShortcut'
 import { fromPicker, nowText, toPicker } from '@/features/results/CellPicker'
 import {
   ColumnTypeIcon,
-  isNumeric,
   temporalPicker,
   typeKind,
   type TemporalPicker,
 } from '@/features/results/columnType'
 import { DocumentView } from '@/features/results/DocumentView'
 import { layJSON } from '@/features/results/jsonLayout'
-import { NULL_TEXT, type ResultColumn } from '@/features/results/resultSet'
+import type { ResultColumn } from '@/features/results/resultSet'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { Empty } from '@/shared/ui/Empty'
@@ -26,9 +25,6 @@ export const RECORD_HEIGHT = 260
 
 /** Past this, or with a line break in it, a value is typed into a box that wraps rather than a line. */
 const LONG_VALUE = 60
-
-/** How wide the column of names is, as a share of the panel — the grid's header, turned on its side. */
-const NAME_WIDTH = '38%'
 
 type RecordView = 'form' | 'json'
 
@@ -209,35 +205,29 @@ function RecordForm({
   onChange: (column: number, value: Cell) => void
 }) {
   return (
-    <div className="scroll-thin min-h-0 flex-1 overflow-auto">
-      <div className="sticky top-0 z-1 flex h-6 border-b border-line bg-panel text-2xs font-medium text-muted">
-        <div className="shrink-0 border-r border-line px-2 leading-6" style={{ width: NAME_WIDTH }}>
-          Field
-        </div>
-        <div className="min-w-0 flex-1 px-2 leading-6">Value</div>
+    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-2">
+      <div className="flex flex-col gap-3">
+        {columns.map((column, at) => (
+          <Field
+            key={column.name}
+            column={column}
+            value={row[at] ?? null}
+            row={row}
+            dirty={isDirty(at)}
+            readOnly={!editable || column.readOnly === true}
+            onChange={(value) => onChange(at, value)}
+          />
+        ))}
       </div>
-      {columns.map((column, at) => (
-        <Field
-          key={column.name}
-          column={column}
-          value={row[at] ?? null}
-          row={row}
-          dirty={isDirty(at)}
-          readOnly={!editable || column.readOnly === true}
-          onChange={(value) => onChange(at, value)}
-        />
-      ))}
     </div>
   )
 }
 
 /**
- * One column of the row, drawn as **a row of the grid turned on its side**: the name where the
- * header would be, the value in a cell beside it, the grid's own lines between them. The cell is
- * typed into in place — no box around it until it has the focus — and is drawn as the grid draws
- * one: a NULL in the null colour, a number to the right, a changed value ringed in the warning
- * colour. A **boolean** is a tick, a **date or a time** keeps its text and offers the platform's
- * own calendar beside it, so what was picked is still text the reader can go on typing into.
+ * One column of the row: a line naming it — type glyph, name, type, `PK`, `changed`, `NULL` — over
+ * a box holding its value. A **boolean** is a tick in that box, and a **date or a time** keeps its
+ * text and offers the platform's own calendar and **Now** at the box's end, so what was picked is
+ * still text the reader can go on typing into.
  */
 function Field({
   column,
@@ -254,7 +244,7 @@ function Field({
   readOnly: boolean
   onChange: (value: Cell) => void
 }) {
-  // The text a NULL set off again comes back to, so setting it on and off loses nothing typed.
+  // The text a NULL ticked off again comes back to, so ticking it on and off loses nothing typed.
   const [text, setText] = useState(value ?? '')
   if (value !== null && value !== text) setText(value)
 
@@ -262,119 +252,110 @@ function Field({
   const id = `record-${column.name}`
   const kind = typeKind(column.type)
   const picker = temporalPicker(column.type)
-  const long = !isNull && (text.length > LONG_VALUE || text.includes('\n'))
+  const long = kind !== 'bool' && (text.length > LONG_VALUE || text.includes('\n'))
 
   const type = (next: string) => {
     setText(next)
     onChange(next)
   }
 
-  const tone = isNull ? 'text-null' : dirty ? 'text-warn' : 'text-fg'
+  const frame = cn(
+    'w-full rounded-md border bg-canvas data-font text-fg',
+    'focus-within:border-accent focus-within:ring-1 focus-within:ring-accent',
+    dirty ? 'border-warn' : 'border-line-strong',
+    readOnly && 'bg-panel',
+  )
   const box = cn(
-    'min-w-0 flex-1 bg-transparent px-2 data-font outline-none',
-    'placeholder:text-null placeholder:not-italic',
-    tone,
-    isNumeric(column.type) && !long && 'text-right',
+    'min-w-0 flex-1 bg-transparent px-2 py-1 outline-none',
+    'placeholder:text-muted placeholder:italic',
     readOnly && 'cursor-default',
   )
 
   let control: ReactNode
   if (kind === 'bool') {
     control = (
-      <BoolCell
-        value={value}
-        type={column.type}
-        readOnly={readOnly}
-        tone={tone}
-        onChange={onChange}
-      />
+      <div className={cn(frame, 'flex h-7 items-center')}>
+        <BoolCell value={value} type={column.type} readOnly={readOnly} onChange={onChange} />
+      </div>
     )
   } else if (long) {
     control = (
       <textarea
         id={id}
-        value={text}
+        value={isNull ? '' : text}
         readOnly={readOnly}
-        rows={Math.min(8, Math.max(2, text.split('\n').length))}
+        placeholder={isNull ? 'NULL' : undefined}
+        rows={Math.min(8, Math.max(3, text.split('\n').length))}
         spellCheck={false}
         onChange={(event) => type(event.target.value)}
-        className={cn(box, 'scroll-thin resize-y self-stretch py-1')}
+        className={cn(frame, box, 'block resize-y outline-none')}
       />
     )
   } else {
     control = (
-      <input
-        id={id}
-        value={isNull ? '' : text}
-        readOnly={readOnly}
-        placeholder={isNull ? NULL_TEXT : undefined}
-        spellCheck={false}
-        onChange={(event) => type(event.target.value)}
-        className={cn(box, 'h-full')}
-      />
+      <div className={cn(frame, 'flex h-7 items-center')}>
+        <input
+          id={id}
+          value={isNull ? '' : text}
+          readOnly={readOnly}
+          placeholder={isNull ? 'NULL' : undefined}
+          spellCheck={false}
+          onChange={(event) => type(event.target.value)}
+          className={cn(box, 'h-full py-0')}
+        />
+        {picker !== null && !readOnly ? (
+          <TemporalButtons picker={picker} value={isNull ? '' : text} onPick={type} />
+        ) : null}
+      </div>
     )
   }
 
   return (
-    <div className="group flex min-h-7 border-b border-line/60">
-      <div
-        className="flex shrink-0 items-center gap-1.5 border-r border-line/60 bg-panel px-2 text-xs"
-        style={{ width: NAME_WIDTH }}
-        title={`${column.name} · ${column.fullType || column.type}`}
-      >
+    <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 items-center gap-1.5 text-xs">
         <ColumnTypeIcon type={column.type} />
-        <label htmlFor={id} className="min-w-0 truncate font-medium text-fg">
+        <label htmlFor={id} className="truncate font-medium text-fg">
           {column.name}
         </label>
-        {column.primaryKey === true ? (
-          <KeyRound size={11} aria-label="Primary key" className="shrink-0 text-accent" />
-        ) : null}
-        <span className="ml-auto min-w-0 shrink truncate font-mono text-2xs text-faint uppercase">
+        <span className="truncate font-mono text-2xs text-faint uppercase">
           {column.fullType || column.type}
         </span>
-      </div>
-
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 items-center',
-          'focus-within:shadow-[inset_0_0_0_1px_var(--accent)]',
-          dirty && 'shadow-[inset_0_0_0_1px_var(--warn)]',
-        )}
-      >
-        {control}
-
-        {picker !== null && !readOnly ? (
-          <TemporalButtons picker={picker} value={isNull ? '' : text} onPick={type} />
+        {column.primaryKey === true ? (
+          <span className="shrink-0 rounded bg-accent-subtle px-1 font-mono text-2xs text-accent">
+            PK
+          </span>
         ) : null}
 
-        {column.reference ? (
-          <button
-            type="button"
-            onClick={() => column.reference?.onOpen(row)}
-            title={`Open ${column.reference.table}.${column.reference.column} narrowed to this value`}
-            className="mr-1 shrink-0 rounded p-0.5 text-kind-relation hover:bg-hover"
-          >
-            <ArrowUpRight size={12} />
-          </button>
-        ) : null}
+        <div className="min-w-2 flex-1" />
 
-        {readOnly ? null : (
-          <button
-            type="button"
-            aria-pressed={isNull}
-            title={isNull ? 'Give the field a value again' : 'Set to NULL'}
-            onClick={() => onChange(isNull ? text : null)}
-            className={cn(
-              'mr-1 h-4 shrink-0 rounded px-1 font-mono text-2xs transition-colors',
-              isNull
-                ? 'bg-active text-null'
-                : 'text-faint opacity-0 group-hover:opacity-100 hover:bg-hover hover:text-fg focus:opacity-100',
-            )}
-          >
-            NULL
-          </button>
-        )}
+        {dirty ? <span className="shrink-0 text-2xs font-medium text-warn">changed</span> : null}
+        <label className="flex shrink-0 items-center gap-1 text-2xs text-muted">
+          <input
+            type="checkbox"
+            checked={isNull}
+            disabled={readOnly}
+            onChange={(e) => onChange(e.target.checked ? null : text)}
+            className="accent-[var(--accent)]"
+          />
+          NULL
+        </label>
       </div>
+
+      {control}
+
+      {column.reference ? (
+        <button
+          type="button"
+          onClick={() => column.reference?.onOpen(row)}
+          className="flex min-w-0 items-center gap-1 self-start text-xs text-kind-relation hover:underline"
+          title={`Open ${column.reference.table} narrowed to this value`}
+        >
+          <ArrowUpRight size={12} className="shrink-0" />
+          <span className="truncate">
+            {column.reference.table}.{column.reference.column}
+          </span>
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -401,13 +382,11 @@ function BoolCell({
   value,
   type,
   readOnly,
-  tone,
   onChange,
 }: {
   value: Cell
   type: string
   readOnly: boolean
-  tone: string
   onChange: (value: Cell) => void
 }) {
   const [on, off] = boolPair(value, type)
@@ -427,7 +406,9 @@ function BoolCell({
         onChange={(event) => onChange(event.target.checked ? on : off)}
         className="shrink-0 accent-[var(--accent)]"
       />
-      <span className={cn('data-font min-w-0 truncate', tone)}>{value ?? NULL_TEXT}</span>
+      <span className={cn('min-w-0 truncate', value === null ? 'text-muted italic' : 'text-fg')}>
+        {value ?? 'NULL'}
+      </span>
     </label>
   )
 }
