@@ -23,6 +23,7 @@ import { countConditions, type Group } from '@/features/results/filter'
 import { pageCount } from '@/features/results/paging'
 import { ResultGrid } from '@/features/results/ResultGrid'
 import { CurlDrawer } from '@/features/results/CurlDrawer'
+import { DdlDialog } from '@/features/schema/DdlDialog'
 import {
   focusOf,
   oneRange,
@@ -45,6 +46,7 @@ import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { tableKey, useConnectionsStore, useReadOnlySession } from '@/stores/connections'
 import { useEditorDockStore, type EditorSide } from '@/stores/panels'
 import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
+import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore } from '@/stores/tabs'
 import { useTransactionsStore } from '@/stores/transactions'
 
@@ -152,6 +154,9 @@ export function TableDataView({
   const readOnly = useReadOnlySession(sessionId)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [curlOpen, setCurlOpen] = useState(false)
+  // The statements that create this table, read only when the toolbar's DDL is pressed.
+  const [ddlOpen, setDdlOpen] = useState(false)
+  const showsDdl = engineInfo(engine).createsTables && !engineInfo(engine).documents
 
   const setFilterShown = (shown: boolean) => change(tabId, { filterShown: shown })
 
@@ -705,6 +710,7 @@ export function TableDataView({
         namespace={namespace}
         engine={engine}
         onSettled={refresh}
+        onShowDdl={showsDdl ? () => setDdlOpen(true) : undefined}
         keySpace={
           keySpace
             ? {
@@ -841,6 +847,23 @@ export function TableDataView({
         open={curlOpen}
         target={{ namespace, table, fields: columns.map((column) => column.name) }}
         onOpenChange={setCurlOpen}
+      />
+
+      <DdlDialog
+        target={ddlOpen ? { sessionId, namespace, table } : null}
+        onClose={() => setDdlOpen(false)}
+        onOpenInQuery={(sql) => {
+          const tabs = useTabsStore.getState()
+          const count = tabs.tabs.filter((one) => one.kind === 'query').length
+          tabs.open({
+            kind: 'query',
+            title: `Query ${count + 1}`,
+            profileId,
+            namespace,
+            sql,
+            rowLimit: useSettingsStore.getState().settings.queryRows,
+          })
+        }}
       />
 
       <GridFooter

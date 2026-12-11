@@ -1,4 +1,4 @@
-import { Columns3, ListTree } from 'lucide-react'
+import { Columns3, FileCode2, ListTree } from 'lucide-react'
 
 import type { Namespace } from '@/bridge/connections'
 import type { ExportFormat } from '@/bridge/export'
@@ -52,6 +52,11 @@ interface TableToolbarProps {
   engine: string
   /** Run after a Commit or a Rollback, the rows on screen then being about a truth that has moved. */
   onSettled: () => void
+  /**
+   * Opens the statements that create this table (`DdlDialog`). Left out where the engine creates no
+   * tables or keeps documents, which is what keeps the button off a key space and a collection.
+   */
+  onShowDdl?: (() => void) | undefined
   /** Set only where the namespace is a key space, and then it replaces three of the four above. */
   keySpace?: KeySpaceControls | undefined
 }
@@ -73,6 +78,7 @@ export function TableToolbar({
   namespace,
   engine,
   onSettled,
+  onShowDdl,
   keySpace,
 }: TableToolbarProps) {
   return (
@@ -118,6 +124,16 @@ export function TableToolbar({
         engine={engine}
         onSettled={onSettled}
       />
+
+      {onShowDdl ? (
+        <Button
+          variant="toolbar"
+          icon={<FileCode2 size={14} className="text-kind-view" />}
+          onClick={onShowDdl}
+        >
+          DDL
+        </Button>
+      ) : null}
 
       <div className="min-w-2 flex-1" />
 
