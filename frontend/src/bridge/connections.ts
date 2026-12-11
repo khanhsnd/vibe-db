@@ -347,6 +347,9 @@ export interface EngineInfo {
   // Whether a table is qualified with a schema inside its database. MySQL's database *is*
   // its schema, so its tree has one level fewer.
   hasSchemas: boolean
+  // Whether dropping a schema takes everything in it along (PostgreSQL's `CASCADE`) rather than
+  // being refused while it holds anything (SQL Server). It changes only what the confirmation says.
+  dropsSchemaContents: boolean
   // Whether a database of this engine is an object in its own right — with an owner, a
   // template, a locale, a tablespace and a connection limit — rather than a namespace with a
   // character set. It is what decides how much of the New Database dialog there is to fill in,
@@ -553,6 +556,7 @@ export const ENGINES = [
     databaseLabel: 'Default database',
     databaseHint: 'Optional',
     hasSchemas: false,
+    dropsSchemaContents: false,
     databaseHasOwner: false,
     documents: false,
     keys: false,
@@ -600,6 +604,7 @@ export const ENGINES = [
     databaseLabel: 'Database',
     databaseHint: 'Required',
     hasSchemas: true,
+    dropsSchemaContents: true,
     databaseHasOwner: true,
     documents: false,
     keys: false,
@@ -650,6 +655,7 @@ export const ENGINES = [
     databaseLabel: 'Database file',
     databaseHint: 'The file has to be there already — this never makes an empty one.',
     hasSchemas: false,
+    dropsSchemaContents: false,
     databaseHasOwner: false,
     documents: false,
     keys: false,
@@ -701,6 +707,7 @@ export const ENGINES = [
     databaseLabel: 'Default database',
     databaseHint: 'Optional',
     hasSchemas: true,
+    dropsSchemaContents: false,
     databaseHasOwner: false,
     documents: false,
     keys: false,
@@ -753,6 +760,7 @@ export const ENGINES = [
     databaseLabel: 'Service name',
     databaseHint: 'The service the listener is asked for, such as XEPDB1',
     hasSchemas: false,
+    dropsSchemaContents: false,
     databaseHasOwner: false,
     documents: false,
     keys: false,
@@ -804,6 +812,7 @@ export const ENGINES = [
     databaseLabel: 'Default database',
     databaseHint: 'Optional',
     hasSchemas: false,
+    dropsSchemaContents: false,
     databaseHasOwner: false,
     documents: true,
     keys: false,
@@ -859,6 +868,7 @@ export const ENGINES = [
     databaseLabel: 'Default database',
     databaseHint: 'A number, counting from 0',
     hasSchemas: false,
+    dropsSchemaContents: false,
     databaseHasOwner: false,
     documents: false,
     keys: true,

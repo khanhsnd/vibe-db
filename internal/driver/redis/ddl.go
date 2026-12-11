@@ -36,6 +36,11 @@ func (*session) DropDatabase(context.Context, string) error {
 	return domain.Unsupported("dropping a database: a Redis database cannot stop existing, only be emptied")
 }
 
+// DropSchema has nothing to drop: a key space has no level between a database and its keys.
+func (*session) DropSchema(context.Context, driver.Namespace) error {
+	return domain.Unsupported("dropping a schema: a Redis database is one flat key space")
+}
+
 // DatabaseOptions has no lists to fill, there being no dialog for it to fill.
 func (*session) DatabaseOptions(context.Context) (driver.DatabaseOptions, error) {
 	return driver.DatabaseOptions{}, nil

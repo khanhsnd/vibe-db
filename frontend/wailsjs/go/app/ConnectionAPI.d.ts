@@ -68,6 +68,8 @@ export function DropPartition(arg1:string,arg2:app.Namespace,arg3:string,arg4:st
 
 export function DropSource(arg1:string,arg2:app.Namespace,arg3:app.SourceRef):Promise<void>;
 
+export function DropSchema(arg1:string,arg2:app.Namespace):Promise<void>;
+
 export function DropTable(arg1:string,arg2:app.Namespace,arg3:string):Promise<void>;
 
 export function DumpObjects(arg1:string,arg2:app.DumpInput):Promise<string>;

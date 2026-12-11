@@ -93,6 +93,17 @@ func (a *ConnectionAPI) DropDatabase(sessionID, name string) error {
 	})
 }
 
+// DropSchema drops one schema of a database and, on PostgreSQL, everything it holds.
+func (a *ConnectionAPI) DropSchema(sessionID string, ns Namespace) error {
+	if err := domain.RequireNames("database", ns.Database, "schema", ns.Schema); err != nil {
+		return wrapError(err)
+	}
+
+	return a.changeSchema(sessionID, func(ctx context.Context, schema driver.Schema) error {
+		return schema.DropSchema(ctx, ns.toDriver())
+	})
+}
+
 func (a *ConnectionAPI) CreateTable(sessionID string, spec TableSpecInput) error {
 	if err := domain.RequireName("table", spec.Table); err != nil {
 		return wrapError(err)

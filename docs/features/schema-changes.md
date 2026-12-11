@@ -9,6 +9,7 @@ filled in before it runs. `useTreeMenu` is the single place the items are built,
 |---|---|
 | A connection | `Connect` / `Disconnect`, `New Database…` — only once there is a session to make one on — `Edit Connection…`, `Delete Connection` |
 | A database | `New Database…`, `Delete Database`, then what its level owns: `New Table`, `Find in Schema…`, `Dump SQL File ▸` and `Refresh` on MySQL and MongoDB, `Refresh` alone on PostgreSQL, which holds schemas rather than tables |
+| A schema (PostgreSQL, SQL Server) | What it owns — `New Table`, `Find in Schema…`, `Dump SQL File ▸`, `Refresh` — then `Delete Schema` |
 | The node owning tables, or its `Tables` folder | `New Table`, `Find in Schema…`, `Dump SQL File ▸`, `Refresh` |
 | The `Views` or `Functions` folder | `Refresh` — one read fills every folder, so it means the same wherever it is asked for |
 | A table | `Open Table`, `Design Table`, `Compare … ▸`, `New Table`, `Rename Table…`, `Duplicate Table ▸`, `Dump SQL File ▸`, `Import Wizard…`, `Export Wizard…`, `Empty Table`, `Truncate Table`, `Delete Table`, `Refresh` |
@@ -88,6 +89,18 @@ rename than by an error about a field they did not know was required. The previe
 `Add Field` from the tree opens the designer with a blank field already appended, which is the one
 thing a tab cannot say by being opened. It travels as a slot in the schema store rather than a field
 of the tab, because the tab may already be open and a revealed tab has to hear the second ask too.
+
+## Delete Schema
+
+**A schema is dropped from its own row**, after a confirmation, and the statement is run inside the
+database it belongs to — neither engine lets a statement name a schema of another database. What the
+two engines do with what the schema holds differs, and the confirmation says which: PostgreSQL's
+`DROP SCHEMA "s" CASCADE` takes every table, view and routine in it along, while SQL Server has no
+such word and refuses a schema that still holds anything, so it is emptied first. The spelling is a
+flag on the dialect (`sqlkit.Dialect.DropSchemaSQL`), the confirmation's wording is
+`EngineInfo.dropsSchemaContents`, and an engine with no level between a database and its tables —
+MySQL, SQLite, Oracle, whose tree's schemas are its databases, MongoDB, Redis — answers
+`domain.Unsupported` and draws no item. A read-only connection refuses it like every schema change.
 
 ## The designer
 

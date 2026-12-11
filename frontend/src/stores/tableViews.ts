@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { prefs } from '@/bridge/prefs'
 import { DEFAULT_PAGE_SIZE } from '@/bridge/rows'
 import { NO_FILTER, type Group } from '@/features/results/filter'
 import { NO_SORT, type SortKey } from '@/features/results/resultSet'
@@ -51,6 +52,21 @@ export interface TableView {
 }
 
 const NO_PANELS: ReadonlySet<PanelKind> = new Set()
+const RECORD_PANEL: ReadonlySet<PanelKind> = new Set<PanelKind>(['record'])
+
+/**
+ * Whether a new table tab opens with the Record panel showing. It does until the reader shuts one,
+ * and then the last choice is what the next tab starts from — kept in prefs, so it outlives a restart.
+ */
+const RECORD_KEY = 'vibe-db.recordPanel'
+
+function recordOpensByDefault(): boolean {
+  return prefs.getItem(RECORD_KEY) !== 'shut'
+}
+
+export function rememberRecordPanel(open: boolean): void {
+  prefs.setItem(RECORD_KEY, open ? 'open' : 'shut')
+}
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set()
 const NOTHING_SHUT: ReadonlySet<string> = new Set()
 
@@ -90,7 +106,11 @@ export const useTableViewsStore = create<TableViewsState>((set) => ({
         : {
             views: {
               ...s.views,
-              [tabId]: { ...IDLE_VIEW, limit: useSettingsStore.getState().settings.pageSize },
+              [tabId]: {
+                ...IDLE_VIEW,
+                panels: recordOpensByDefault() ? RECORD_PANEL : NO_PANELS,
+                limit: useSettingsStore.getState().settings.pageSize,
+              },
             },
           },
     ),

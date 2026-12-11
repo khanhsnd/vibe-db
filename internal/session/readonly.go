@@ -103,6 +103,10 @@ func (s readOnly) DropDatabase(context.Context, string) error {
 	return refuse("DROP DATABASE")
 }
 
+func (s readOnly) DropSchema(context.Context, driver.Namespace) error {
+	return refuse("DROP SCHEMA")
+}
+
 func (s readOnly) CreateTable(context.Context, driver.TableSpec) error {
 	return refuse("CREATE TABLE")
 }

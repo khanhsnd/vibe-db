@@ -411,6 +411,40 @@ export function useTreeMenu(
                 },
               ]
 
+          // A schema is dropped from its own row: from inside the database it belongs to, and with
+          // what it holds where the engine takes that along — which the confirmation says.
+          if (node.kind === 'schema') {
+            const schema = ns.schema
+            return [
+              ...own,
+              {
+                label: 'Delete Schema',
+                writes: true,
+                icon: ICON.delete,
+                danger: true,
+                separatorBefore: true,
+                onSelect: () =>
+                  ask({
+                    kind: 'confirm',
+                    title: 'Delete Schema',
+                    message: info.dropsSchemaContents
+                      ? `Drop ${schema} from ${ns.database}? Every ${words.table.toLowerCase()}, ` +
+                        `view and routine in it, and every ${words.row} of every one of them, goes with it.`
+                      : `Drop ${schema} from ${ns.database}? The server refuses a schema that still ` +
+                        `holds anything, so empty it first.`,
+                    submitLabel: 'Delete',
+                    danger: true,
+                    onSubmit: async () => {
+                      const session = sessions[node.profileId]
+                      if (!session) return
+                      await databases.dropSchema(session.id, ns)
+                      await refreshSchemas(node.profileId, ns.database)
+                    },
+                  }),
+              },
+            ]
+          }
+
           // Only the database level can make or drop a database; a schema sits inside one. An
           // engine whose databases are fixed has neither, and its database node is its objects.
           if (node.kind !== 'database' || !newDatabase) return own

@@ -1,8 +1,11 @@
 package sqlkit
 
 import (
+	"context"
+	"errors"
 	"testing"
 
+	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/driver"
 )
 
@@ -301,5 +304,43 @@ func TestAlterStatementsSkipsWhatItCannotSpell(t *testing.T) {
 	got := DDL{Dialect: MySQL}.AlterStatements(driver.Namespace{}, "users", changes)
 	if len(got) != 0 {
 		t.Errorf("AlterStatements = %v, want none", got)
+	}
+}
+
+// A schema is dropped from inside its own database, in the engine's own words, and an engine with
+// no level between a database and its tables says so rather than running anything.
+func TestDropSchemaIsTheEnginesOwnStatement(t *testing.T) {
+	ns := driver.Namespace{Database: "shop", Schema: "sales"}
+
+	for _, tc := range []struct {
+		name    string
+		dialect Dialect
+		want    string
+	}{
+		{"postgres", Postgres, `DROP SCHEMA "sales" CASCADE`},
+		{"sqlserver", SQLServer, `DROP SCHEMA [sales]`},
+	} {
+		var gotIn, got string
+		ddl := DDL{Dialect: tc.dialect, Run: func(_ context.Context, database, statement string) error {
+			gotIn, got = database, statement
+			return nil
+		}}
+		if err := ddl.DropSchema(context.Background(), ns); err != nil {
+			t.Fatalf("%s: DropSchema error = %v", tc.name, err)
+		}
+		if got != tc.want || gotIn != "shop" {
+			t.Errorf("%s: ran %q in %q, want %q in %q", tc.name, got, gotIn, tc.want, "shop")
+		}
+	}
+
+	for _, dialect := range []Dialect{MySQL, SQLite, Oracle} {
+		ran := false
+		ddl := DDL{Dialect: dialect, Run: func(context.Context, string, string) error {
+			ran = true
+			return nil
+		}}
+		if err := ddl.DropSchema(context.Background(), ns); !errors.Is(err, domain.ErrUnsupported) || ran {
+			t.Errorf("DropSchema on a schemaless engine = %v (ran %v), want unsupported", err, ran)
+		}
 	}
 }

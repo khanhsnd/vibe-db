@@ -63,3 +63,8 @@ func (s *session) DropDatabase(ctx context.Context, name string) error {
 func (*session) DatabaseOptions(context.Context) (driver.DatabaseOptions, error) {
 	return driver.DatabaseOptions{}, nil
 }
+
+// DropSchema has nothing to drop: a database here holds its collections directly.
+func (*session) DropSchema(context.Context, driver.Namespace) error {
+	return domain.Unsupported("dropping a schema: a MongoDB database holds its collections directly")
+}

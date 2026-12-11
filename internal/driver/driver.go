@@ -799,6 +799,10 @@ type Schema interface {
 	CreateDatabaseSQL(spec DatabaseSpec) []DatabaseStatement
 	CreateDatabase(ctx context.Context, spec DatabaseSpec) error
 	DropDatabase(ctx context.Context, name string) error
+	// DropSchema drops one schema of a database — the level between a database and its tables
+	// that PostgreSQL and SQL Server have. An engine without that level answers
+	// domain.Unsupported, as one whose databases are fixed does for DropDatabase.
+	DropSchema(ctx context.Context, ns Namespace) error
 	// DatabaseOptions reads the lists a new database is declared from — roles, templates,
 	// encodings. It sits with the DDL rather than with the catalogue reads because it exists
 	// for CreateDatabase alone.

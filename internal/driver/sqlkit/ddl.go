@@ -85,6 +85,18 @@ func (x DDL) DropDatabase(ctx context.Context, name string) error {
 	return x.exec(ctx, "", "DROP DATABASE "+x.Dialect.QuoteIdent(name))
 }
 
+// DropSchema is run inside the database the schema belongs to, since neither engine with schemas
+// lets a statement name a schema of another database.
+func (x DDL) DropSchema(ctx context.Context, ns driver.Namespace) error {
+	if x.Dialect.DropSchemaSQL == "" {
+		return domain.Unsupported("dropping a schema")
+	}
+	if err := domain.RequireName("schema", ns.Schema); err != nil {
+		return err
+	}
+	return x.exec(ctx, ns.Database, strings.Replace(x.Dialect.DropSchemaSQL, "%s", x.Dialect.QuoteIdent(ns.Schema), 1))
+}
+
 // DuplicateTable declares the copy and then fills it, which is two statements because neither
 // engine has one that does both: a table declared LIKE another takes its shape and none of its
 // rows. Structure only stops after the first, so the two the menu offers are one method.

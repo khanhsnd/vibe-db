@@ -9,12 +9,15 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 ## [Unreleased]
 
 ### Added
+- `Delete Schema` on a PostgreSQL or SQL Server schema in the tree.
 - The tree — with the rail or the hub's tiles beside it — moves to either edge of the window in all
   three layouts, by a button or by dragging it; the hub's console drawer moves under or beside the
   work area the same way.
 
 ### Changed
 - A connection's tooltip, on a hub tile or a tree row, leads with its name.
+- A table tab opens with the Record panel showing, and remembers when it was shut; the filter chip
+  bar is drawn with nothing in force too.
 
 ### Removed
 - The Connection Hub's environment-coloured frame around the window.

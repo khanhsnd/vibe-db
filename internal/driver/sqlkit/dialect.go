@@ -178,6 +178,11 @@ type Dialect struct {
 	TriggerOnTable bool
 	// Starters is what a reader begins a *new* view, routine or trigger from — see SourceStarter.
 	Starters SourceStarter
+	// DropSchemaSQL drops a schema of the database, `%s` being its quoted name. PostgreSQL's takes
+	// what the schema holds with it (`CASCADE`); SQL Server has no such word and refuses a schema
+	// that still holds anything. Empty is an engine with no level between a database and its
+	// tables, which answers domain.Unsupported.
+	DropSchemaSQL string
 	// RefreshViewSQL recomputes the rows a materialized view stores, `%s` being the view. Empty is
 	// an engine with no such view, which answers `domain.Unsupported` rather than running nothing.
 	RefreshViewSQL string
@@ -500,6 +505,7 @@ var (
 	}
 	Postgres = Dialect{
 		IdentQuote:             '"',
+		DropSchemaSQL:          "DROP SCHEMA %s CASCADE",
 		NamespaceIsSchema:      true,
 		ParamPrefix:            "$",
 		DollarQuotes:           true,
@@ -636,6 +642,7 @@ var (
 	// altered column is two statements — see AlterColumn.
 	SQLServer = Dialect{
 		NationalStrings:        true,
+		DropSchemaSQL:          "DROP SCHEMA %s",
 		IdentQuote:             '[',
 		IdentClose:             ']',
 		NamespaceIsSchema:      true,

@@ -24,6 +24,7 @@ var writes = map[string]bool{
 	"Query":                   true,
 	"CreateDatabase":          true,
 	"DropDatabase":            true,
+	"DropSchema":              true,
 	"CreateTable":             true,
 	"RenameTable":             true,
 	"DuplicateTable":          true,

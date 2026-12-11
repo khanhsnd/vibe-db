@@ -8,6 +8,10 @@ the column's type glyph, its name, its type and a `PK` mark on a primary-key col
 of the tab's panels beside [`Cell Editor`](table-tab.md) and `Column`, dragged and remembered the
 same way, and a key space has none — a key is edited in its own [key panel](key-space.md).
 
+**A new table tab opens with the panel showing.** Shutting it is remembered: the next tab opens the
+way the last one was left (`vibe-db.recordPanel`), so a reader who does not want it presses `Record`
+once and not once per tab.
+
 ## It is a form, not a second grid
 
 Rule 7 holds: rows and columns are `ResultGrid`'s alone. The panel shows **one** row, laid out down

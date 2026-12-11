@@ -134,6 +134,10 @@ export function DropSource(arg1, arg2, arg3) {
   return window['go']['app']['ConnectionAPI']['DropSource'](arg1, arg2, arg3);
 }
 
+export function DropSchema(arg1, arg2) {
+  return window['go']['app']['ConnectionAPI']['DropSchema'](arg1, arg2);
+}
+
 export function DropTable(arg1, arg2, arg3) {
   return window['go']['app']['ConnectionAPI']['DropTable'](arg1, arg2, arg3);
 }

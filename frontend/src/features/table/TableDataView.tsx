@@ -43,7 +43,7 @@ import { Loading } from '@/shared/ui/Loading'
 import { ICON } from '@/shared/ui/menuIcons'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { tableKey, useConnectionsStore, useReadOnlySession } from '@/stores/connections'
-import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
+import { IDLE_VIEW, rememberRecordPanel, useTableViewsStore } from '@/stores/tableViews'
 import { useTabsStore } from '@/stores/tabs'
 import { useTransactionsStore } from '@/stores/transactions'
 
@@ -380,7 +380,12 @@ export function TableDataView({
   }, [recordSource, edits.rows, visible])
   const recordShown = !keySpace && panels.has('record')
 
-  const togglePanel = (kind: PanelKind) => change(tabId, { panels: toggled(panels, kind) })
+  const togglePanel = (kind: PanelKind) => {
+    const next = toggled(panels, kind)
+    // The Record panel's last state is what the next tab opens with — see `rememberRecordPanel`.
+    if (kind === 'record') rememberRecordPanel(next.has('record'))
+    change(tabId, { panels: next })
+  }
 
   const toggleColumn = (name: string) => {
     setSelection(null)

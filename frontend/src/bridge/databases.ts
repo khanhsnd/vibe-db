@@ -55,4 +55,8 @@ export const databases = {
 
   drop: (sessionId: string, name: string): Promise<void> =>
     call(() => api.DropDatabase(sessionId, name)),
+
+  /** Drops one schema of a database — the level PostgreSQL and SQL Server have under it. */
+  dropSchema: (sessionId: string, namespace: app.Namespace): Promise<void> =>
+    call(() => api.DropSchema(sessionId, namespace)),
 }

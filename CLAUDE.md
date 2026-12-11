@@ -423,7 +423,7 @@ A new engine capability the UI has to know about is a field on `EngineInfo` in
 `hasAccounts`, `accountLabel`, `hasRoles`, `hasMonitor`, `cancelsStatement`, `closesConnection`,
 `processLabel`, `hasProfiler`, `profilerConfigurable`, `profilerPerDatabase`,
 `hasMaterializedViews`, `hasSequences`, `hasEvents`, `hasPartitions`,
-`hasColumnComments`,
+`hasColumnComments`, `dropsSchemaContents`,
 `dumpTool`, `restoreTool`, `needsUser`, `needsDatabase`, `databaseLabel` — and never a comparison
 against an engine's name in a component. What a *connection* is rather than what its engine is goes
 on the **session** instead (`readOnly`), for the reason `confirm` travels on a statement.
