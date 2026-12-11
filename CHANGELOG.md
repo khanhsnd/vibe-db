@@ -8,13 +8,24 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-11
+
 ### Added
+- The Server Monitor's process list says what each connection connected with: `Program` and
+  `Client` on MySQL, `Application`, `Client Host` and `Connected` on PostgreSQL, `Driver` on MongoDB,
+  and `Library` on Redis 7.2 and later.
+- A `DDL` button beside `Transaction` in every layout's table toolbar.
+- In the Classic layout each tab wears its environment's chip and its connection's colour, names its
+  connection where another one holds a tab of the same title, and a line under the strip names the
+  tab in front in full.
 - A translucent window, with an opacity slider, in Options → General (Acrylic on Windows 11,
   vibrancy on macOS); turning it on or off takes a restart.
 - The Cell Editor moves above, below, left or right of a table's grid — by four buttons in its
   header, or by dragging its grip to an edge.
 
 ### Changed
+- MongoDB's process list holds idle connections as well, as rows whose `State` is `idle`.
+- The Connection Hub strip no longer has its own `DDL` button; the table toolbar's is the one.
 - A toolbar toggle that is on is drawn with an accent border and tint, and the table toolbar's
   labels and glyphs are drawn at full strength.
 
@@ -165,7 +176,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/khanhsnd/vibe-db/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/khanhsnd/vibe-db/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/khanhsnd/vibe-db/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/khanhsnd/vibe-db/compare/v1.5.0...v1.5.1
