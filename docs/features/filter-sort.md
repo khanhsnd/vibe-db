@@ -14,9 +14,8 @@ spelling with an exponent is read as a float; a cell that is not a number at all
 text it is.
 
 **On a table tab the conditions in force are also drawn as chips** under the toolbar while the panel
-is shut (`features/table/FilterChips.tsx`). The bar is there with nothing in force too — the filter
-mark and `+ Condition` alone — so narrowing a table is one press from the grid and the bar does not
-jump in the moment it is used. It holds one per condition or group at the root, the root's `AND`
+is shut (`features/table/FilterChips.tsx`). With nothing in force — no condition and no sort key —
+the bar is not drawn at all, and the toolbar's Filter button is where narrowing starts. It holds one per condition or group at the root, the root's `AND`
 or `OR` between them, a disabled condition struck through, and each sort key with its arrow. A
 chip's `×` removes that condition — the same change the panel's own remove makes, applied at once —
 and `+ Condition`, or a click on a chip, opens the panel. The chips are a view of the conditions and

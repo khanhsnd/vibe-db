@@ -31,8 +31,10 @@ export function FilterChips({
   onSortChange: (next: SortKey[]) => void
   onOpenPanel: () => void
 }) {
-  // The bar is drawn with nothing in force as well — the filter icon and `+ Condition` alone — so
-  // narrowing a table is one press from the grid and the bar does not jump in when it is used.
+  // Nothing in force draws no bar at all: an empty line of chips is a row of chrome saying nothing,
+  // and the toolbar's Filter button is still one press away.
+  if (criteria.children.length === 0 && sort.length === 0) return null
+
   const joined = criteria.conjunction === 'or' ? 'OR' : 'AND'
 
   return (
