@@ -3,6 +3,8 @@ import { LANGUAGES } from './notation'
 /** The one node type this needs, taken off the parser so nothing imports the tree package. */
 type Node = ReturnType<(typeof LANGUAGES)['json']['parser']['parse']>['topNode']
 
+export type JSONNode = Node
+
 const INDENT = '  '
 
 /**
@@ -20,6 +22,36 @@ const INDENT = '  '
  * layout being a convenience and never the value.
  */
 export function layJSON(text: string): string {
+  const value = readJSON(text)
+  return value === null ? text : laid(value, text, '')
+}
+
+/**
+ * The same value with **no whitespace between its tokens** — what a JSON value typed across many
+ * lines is written back as. Every token is kept verbatim for `layJSON`'s reason. A value that does
+ * not parse comes back untouched.
+ */
+export function compactJSON(text: string): string {
+  const value = readJSON(text)
+  return value === null ? text : compact(value, text)
+}
+
+/**
+ * Why the text is not JSON, or `null` where it is — the sentence a **Format** that refused says.
+ * The platform's parser is asked only whether, and where, it is broken: nothing it reads is kept,
+ * so nothing it would round reaches a value.
+ */
+export function jsonProblem(text: string): string | null {
+  try {
+    JSON.parse(text)
+    return null
+  } catch (error) {
+    return error instanceof Error ? error.message : 'Not valid JSON.'
+  }
+}
+
+/** The top value of the text as the grammar reads it, or `null` where any of it fails to parse. */
+export function readJSON(text: string): Node | null {
   const tree = LANGUAGES.json.parser.parse(text)
 
   let broken = false
@@ -30,10 +62,35 @@ export function layJSON(text: string): string {
     },
   })
 
-  const value = tree.topNode.firstChild
-  if (broken || value === null) return text
+  return broken ? null : tree.topNode.firstChild
+}
 
-  return laid(value, text, '')
+/** An object's fields as `[name node, value node]`, punctuation left out. */
+export function fieldsOf(node: Node): Array<[Node, Node]> {
+  const out: Array<[Node, Node]> = []
+  for (const property of named(node)) {
+    const [name, value] = named(property)
+    if (name !== undefined && value !== undefined) out.push([name, value])
+  }
+  return out
+}
+
+function compact(node: Node, text: string): string {
+  if (node.name === 'Object') {
+    const fields = named(node).map((property) => {
+      const [name, value] = named(property)
+      if (name === undefined || value === undefined) return text.slice(property.from, property.to)
+      return `${text.slice(name.from, name.to)}:${compact(value, text)}`
+    })
+    return `{${fields.join(',')}}`
+  }
+
+  if (node.name === 'Array')
+    return `[${named(node)
+      .map((item) => compact(item, text))
+      .join(',')}]`
+
+  return text.slice(node.from, node.to)
 }
 
 function laid(node: Node, text: string, indent: string): string {

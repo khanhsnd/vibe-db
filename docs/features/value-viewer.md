@@ -24,6 +24,12 @@ cell is read, and it reads nothing else.
 | **Bytes** — a `\x…` value | **Image**, then **Hex**, then **Raw**. A reader who opened a blob wants to know whether it is a picture before they want its bytes |
 | Anything else | **Raw** alone |
 
+- **Format**, at the right of the strip on the laid-out `JSON` and `Document` views wherever the
+  surface can write, lays the value out again as it now stands — the layout a reader's own typing
+  pulled apart. JSON that does not parse is **not** laid out: the text stays exactly as typed and a
+  line under the view says why and where (`Not valid JSON: …`). That line also appears as soon as
+  typing breaks the document, so a broken value is found while typing and not at Apply. Formatting
+  stages nothing — like opening a cell, it changes whitespace only.
 - **`Raw` is always there and is always exactly what the cell holds**, so however clever the
   detection is there is one view that cannot be wrong.
 - **A value is written back in whichever view it is read in**, wherever the surface can write at

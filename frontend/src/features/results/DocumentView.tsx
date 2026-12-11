@@ -16,8 +16,9 @@ import { LANGUAGES, type Notation } from './notation'
  */
 const keyStyle = HighlightStyle.define([{ tag: tags.propertyName, color: 'var(--syn-func)' }])
 
-const extensions = (notation: Notation, editable: boolean): Extension => [
+const extensions = (notation: Notation, editable: boolean, wrap: boolean): Extension => [
   lineNumbers(),
+  wrap ? EditorView.lineWrapping : [],
   foldGutter(),
   LANGUAGES[notation].extension,
   editorTheme,
@@ -41,10 +42,13 @@ const extensions = (notation: Notation, editable: boolean): Extension => [
 export function DocumentView({
   text,
   notation,
+  wrap = false,
   onChange,
 }: {
   text: string
   notation: Notation
+  /** Breaks a long line at the edge of the view rather than scrolling sideways to it. */
+  wrap?: boolean | undefined
   /** Absent for a read-only surface, exactly as `ValueViewer.onChange` is. */
   onChange?: ((next: string) => void) | undefined
 }) {
@@ -70,7 +74,7 @@ export function DocumentView({
       state: EditorState.create({
         doc: seed.current,
         extensions: [
-          extensions(notation, editable),
+          extensions(notation, editable, wrap),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !syncing.current) emit.current?.(update.state.doc.toString())
           }),
@@ -83,7 +87,7 @@ export function DocumentView({
       instance.destroy()
       view.current = null
     }
-  }, [notation, editable])
+  }, [notation, editable, wrap])
 
   // The viewer owns the value, but echoing our own keystroke back into the document would reset
   // the caret on every character typed, so only a genuine divergence is written in.

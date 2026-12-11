@@ -76,7 +76,10 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
   Unchecking the last visible column is blocked, so the grid can never go blank. An **`All`** box
   heads the list with a `shown/total` count: checked with every column showing, half-checked with
   some hidden, and pressing it shows every column — or, with all of them showing, hides every one
-  but the first, for the same reason. Selection is
+  but the first, for the same reason. A **search box** above it narrows the *list* to the names
+  holding what was typed (any case; `Esc` or `×` clears it) — it hides nothing from the grid, and
+  while it is narrowed the box reads `All listed` and shows or hides only the columns listed,
+  still keeping one column showing. Selection is
   cleared on a change, because the cell coordinates the grid reports are positions among the
   *visible* columns and the view maps them back to real column indexes. **Right-clicking a column
   header hides or restores columns too**, alongside the copy and paste items every grid's header menu

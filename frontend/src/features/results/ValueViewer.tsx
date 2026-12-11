@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { WandSparkles } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
@@ -6,7 +7,7 @@ import { DocumentView } from './DocumentView'
 import { documentMarkup } from './documentPage'
 import { GeoShape } from './GeoShape'
 import { HtmlView } from './HtmlView'
-import { layJSON } from './jsonLayout'
+import { jsonProblem, layJSON } from './jsonLayout'
 import { type Notation } from './notation'
 import {
   dataURI,
@@ -91,7 +92,31 @@ export function ValueViewer({
   const show = (one: ViewKind) => {
     setView(one)
     reread()
+    setRefused(null)
   }
+
+  /**
+   * **Format** lays the value out again as it now stands — the layout a reader's own typing has
+   * pulled apart. JSON that does not parse is not laid out at all: it is said why, under the view,
+   * and the text is left exactly as typed. Formatting stages nothing, for the reason opening a cell
+   * stages nothing: the layout differs from the value by its whitespace alone.
+   */
+  const [laps, setLaps] = useState(0)
+  const [refused, setRefused] = useState<string | null>(null)
+  const formats = editable && (view === 'json' || view === 'document') && value !== null
+  const format = () => {
+    if (value === null) return
+    const problem = view === 'json' ? jsonProblem(value) : null
+    setRefused(problem)
+    if (problem !== null) return
+    reread()
+    setLaps((lap) => lap + 1)
+  }
+
+  // Said as it is typed, so a document broken three edits ago is not found out at Apply.
+  const typedProblem =
+    view === 'json' && editable && value !== null && value !== arrived ? jsonProblem(value) : null
+  const problem = refused ?? typedProblem
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
@@ -112,6 +137,17 @@ export function ValueViewer({
         ))}
 
         <div className="min-w-2 flex-1" />
+        {formats ? (
+          <button
+            type="button"
+            title="Lay the value out again"
+            onClick={format}
+            className="flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-2xs font-medium text-muted hover:bg-hover hover:text-fg"
+          >
+            <WandSparkles size={11} />
+            Format
+          </button>
+        ) : null}
         <span className="shrink-0 font-mono text-2xs text-faint">{found.label}</span>
       </div>
 
@@ -120,9 +156,22 @@ export function ValueViewer({
         kind={found.kind}
         value={value}
         opened={arrived}
-        onChange={write}
+        laps={laps}
+        onChange={
+          write &&
+          ((next: string) => {
+            setRefused(null)
+            write(next)
+          })
+        }
         formatValue={formatValue}
       />
+
+      {problem !== null ? (
+        <p className="shrink-0 border-t border-line px-3 py-1 text-xs text-danger">
+          Not valid JSON: {problem}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -214,9 +263,12 @@ function View({
   kind,
   value,
   opened,
+  laps,
   onChange,
   formatValue,
 }: {
+  /** How many times Format was pressed — each press lays the value out again. */
+  laps: number
   /** What the cell holds now, which is what `Raw` shows and what typing into it changes. */
   value: string | null
   /** That same value as this view opened on it — every laid-out view reads this one. */
@@ -233,10 +285,14 @@ function View({
 
   switch (view) {
     case 'json':
-      return <Laid text={opened} notation="json" lay={layJSONAsync} onChange={onChange} />
+      return (
+        <Laid text={opened} laps={laps} notation="json" lay={layJSONAsync} onChange={onChange} />
+      )
 
     case 'document':
-      return <Laid text={opened} notation="shell" lay={formatValue} onChange={onChange} />
+      return (
+        <Laid text={opened} laps={laps} notation="shell" lay={formatValue} onChange={onChange} />
+      )
 
     case 'map':
       return <GeoShape shape={JSON.parse(opened) as GeoJSON} />
@@ -270,7 +326,10 @@ function View({
  * Which notation a document is written in, where the value is one at all. A cell that is markup and
  * nothing else has none: its text *is* the page, and there is no structure to draw around it.
  */
-const NOTATIONS: Partial<Record<ValueKind, Notation>> = { json: 'json', document: 'shell' }
+const NOTATIONS: Partial<Record<ValueKind, Notation>> = {
+  json: 'json',
+  document: 'shell',
+}
 
 /**
  * The value drawn as a page. Markup is drawn as the page it is; a **document** is drawn as the page
@@ -299,11 +358,14 @@ function Page({ text, notation }: { text: string; notation?: Notation | undefine
  */
 function Laid({
   text,
+  laps,
   notation,
   lay,
   onChange,
 }: {
   text: string
+  /** Bumped by Format, so a press lays the text out again even where it has not changed. */
+  laps: number
   notation: Notation
   lay?: ((value: string) => Promise<string>) | undefined
   onChange?: ((next: string) => void) | undefined
@@ -325,7 +387,7 @@ function Laid({
     return () => {
       live = false
     }
-  }, [text, lay])
+  }, [text, lay, laps])
 
   return <DocumentView text={laid} notation={notation} onChange={onChange} />
 }
