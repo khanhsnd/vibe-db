@@ -8,6 +8,23 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-11
+
+### Added
+- A search box at the top of a table's `Column` panel narrows the list to the matching column names;
+  `All` then shows or hides only the columns listed.
+- A `Format` button on the Cell Editor's JSON and Document views and on the Record panel's JSON view
+  lays the value out again. JSON that does not parse is left as typed, and a line under the view
+  says what is wrong and where — also as soon as typing breaks it.
+
+### Changed
+- The Record panel's JSON view is the Cell Editor's: keys coloured apart from values, a fold arrow
+  beside every object and array, and long lines wrapped. A JSON column is shown as the object it
+  holds rather than as one escaped string, and a large number inside it is never rounded.
+- The Record panel's Form view is laid out like a row of the grid: a column of field names beside a
+  column of value cells. A boolean is a tick, and a date, time or timestamp has a calendar and a
+  `Now` button beside it.
+
 ## [1.9.0] - 2026-12-11
 
 ### Added
@@ -213,7 +230,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/khanhsnd/vibe-db/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/khanhsnd/vibe-db/compare/v1.8.2...v1.9.0
 [1.8.2]: https://github.com/khanhsnd/vibe-db/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/khanhsnd/vibe-db/compare/v1.8.0...v1.8.1
