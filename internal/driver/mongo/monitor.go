@@ -17,10 +17,12 @@ import (
 // are values in a document rather than text in a clause — which is why nothing in this file quotes
 // anything on its way to the server.
 //
-// **What is in flight is an operation, not a connection.** `currentOp` answers with one document per
-// operation the server is *running*; an idle connection is doing nothing and so is not one of them.
-// That is the honest reading of "what is this server doing", and it is why this engine cancels an
-// operation (`killOp`) and cannot end a connection at all: a MongoDB client disconnects itself.
+// **What is in flight is an operation, not a connection** — but a reader asking who is connected
+// wants the idle ones too, so `currentOp` is asked with `$all`: one document per operation the server
+// is running, and one per connection that is running nothing, told apart by `active`. An idle
+// connection has no `opid`, so its row carries no id and there is nothing on it to cancel; this
+// engine cancels an operation (`killOp`) and cannot end a connection at all, a MongoDB client
+// disconnecting itself. `$all` also lists the server's own background threads, which have no client.
 //
 // **A status is a document, and a document is not a grid.** `serverStatus` and `getParameter` both
 // answer with nested documents, so both are flattened onto **dotted paths** — `wiredTiger.cache.bytes
@@ -32,7 +34,7 @@ import (
 // will answer `currentOp` from — a reader whose credentials reach one database alone therefore meets
 // the server's own refusal, which names the privilege.
 func (s *session) Processes(ctx context.Context) (driver.ProcessList, error) {
-	raw, err := s.adminCommand(ctx, bson.D{{Key: "currentOp", Value: 1}})
+	raw, err := s.adminCommand(ctx, bson.D{{Key: "currentOp", Value: 1}, {Key: "$all", Value: true}})
 	if err != nil {
 		return driver.ProcessList{}, err
 	}
@@ -40,11 +42,13 @@ func (s *session) Processes(ctx context.Context) (driver.ProcessList, error) {
 	list := driver.ProcessList{
 		Columns: []driver.Column{
 			{Name: "ID", Type: "string", FullType: "string"},
+			{Name: "State", Type: "string", FullType: "string"},
 			{Name: "Operation", Type: "string", FullType: "string"},
 			{Name: "Namespace", Type: "string", FullType: "string"},
 			{Name: "Running", Type: "integer", FullType: "integer"},
 			{Name: "Client", Type: "string", FullType: "string"},
 			{Name: "Application", Type: "string", FullType: "string"},
+			{Name: "Driver", Type: "string", FullType: "string"},
 			{Name: "Description", Type: "string", FullType: "string"},
 			{Name: "Command", Type: "document", FullType: "document"},
 		},
@@ -72,11 +76,13 @@ func (s *session) Processes(ctx context.Context) (driver.ProcessList, error) {
 		client := textField(operation, "client")
 		list.Rows = append(list.Rows, []*string{
 			cellOf(id),
+			cellOf(opState(operation)),
 			cell(operation.Lookup("op")),
 			cell(operation.Lookup("ns")),
 			cell(operation.Lookup("secs_running")),
 			cellOf(client),
 			cell(operation.Lookup("appName")),
+			driverOf(operation),
 			cell(operation.Lookup("desc")),
 			cell(operation.Lookup("command")),
 		})
@@ -268,6 +274,32 @@ func textField(raw bson.Raw, name string) string {
 	}
 	text, _ := value.StringValueOK()
 	return strings.TrimSpace(text)
+}
+
+// opState is `active` read as a word: a connection running nothing is reported with `active: false`
+// and is what `$all` adds to the list.
+func opState(operation bson.Raw) string {
+	if active, ok := operation.Lookup("active").BooleanOK(); ok && !active {
+		return "idle"
+	}
+	return "active"
+}
+
+// driverOf is the library a client connected with, which every official driver sends in its
+// handshake as `clientMetadata.driver` — the nearest this engine has to MySQL's `_client_name`. A
+// background thread of the server's own sent no handshake and has an empty cell.
+func driverOf(operation bson.Raw) *string {
+	name := strings.TrimSpace(textOf(operation.Lookup("clientMetadata", "driver", "name")))
+	version := strings.TrimSpace(textOf(operation.Lookup("clientMetadata", "driver", "version")))
+	if name == "" {
+		return nil
+	}
+	return cellOf(strings.TrimSpace(name + " " + version))
+}
+
+func textOf(value bson.RawValue) string {
+	text, _ := value.StringValueOK()
+	return text
 }
 
 // cellOf is text this side built on its way into a cell, where `cell` is a value the server sent.

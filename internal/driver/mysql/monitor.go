@@ -2,6 +2,7 @@ package mysql
 
 import (
 	"context"
+	"strings"
 
 	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/driver"
@@ -35,11 +36,106 @@ func (s *session) Processes(ctx context.Context) (driver.ProcessList, error) {
 	if err != nil {
 		return driver.ProcessList{}, translateError(err)
 	}
+	columns, rows := withConnectAttrs(result.Columns, result.Rows, s.connectAttrs(ctx))
 	return driver.ProcessList{
-		Columns: result.Columns,
-		Rows:    result.Rows,
-		Refs:    sqlkit.ProcessRefs(result.Columns, result.Rows, "ID", "", s.ownProcess(ctx)),
+		Columns: columns,
+		Rows:    rows,
+		Refs:    sqlkit.ProcessRefs(columns, rows, "ID", "", s.ownProcess(ctx)),
 	}, nil
+}
+
+// connectAttr is what a client said about itself when it connected: the program it is, and the
+// library it connected with. MySQL keeps neither in the process list — `host` is an address and
+// nothing more — so they are read from `performance_schema.session_connect_attrs`, which is one row
+// per attribute per thread.
+type connectAttr struct {
+	program, client, version string
+}
+
+// connectAttrs is a read of its own rather than a join, because the process list must not depend on
+// it: `performance_schema` can be switched off, an account can lack the privilege to read it, and
+// MariaDB leaves it off by default. Any of those is answered with no attributes and the list as it
+// was, a column of who-is-what being worth less than the list it is in.
+func (s *session) connectAttrs(ctx context.Context) map[string]connectAttr {
+	const query = "SELECT PROCESSLIST_ID," +
+		" MAX(CASE WHEN ATTR_NAME = 'program_name' THEN ATTR_VALUE END)," +
+		" MAX(CASE WHEN ATTR_NAME = '_client_name' THEN ATTR_VALUE END)," +
+		" MAX(CASE WHEN ATTR_NAME = '_client_version' THEN ATTR_VALUE END)" +
+		" FROM performance_schema.session_connect_attrs" +
+		" GROUP BY PROCESSLIST_ID"
+
+	result, err := sqlkit.Read(ctx, s.db, query, 0, nil)
+	if err != nil {
+		return nil
+	}
+	attrs := make(map[string]connectAttr, len(result.Rows))
+	for _, row := range result.Rows {
+		if len(row) < 4 || row[0] == nil {
+			continue
+		}
+		attrs[*row[0]] = connectAttr{program: attrText(row[1]), client: attrText(row[2]), version: attrText(row[3])}
+	}
+	return attrs
+}
+
+// withConnectAttrs puts `Program` and `Client` beside `Host`, which is where a reader looks for who a
+// thread is. The two columns are there whether or not anything filled them, so the list has the same
+// shape on a server that keeps no attributes; a thread the server named nothing for has empty cells.
+func withConnectAttrs(
+	columns []driver.Column,
+	rows [][]*string,
+	attrs map[string]connectAttr,
+) ([]driver.Column, [][]*string) {
+	idAt, hostAt := -1, -1
+	for i, column := range columns {
+		switch column.Name {
+		case "ID":
+			idAt = i
+		case "Host":
+			hostAt = i
+		}
+	}
+	if idAt < 0 || hostAt < 0 {
+		return columns, rows
+	}
+	at := hostAt + 1
+
+	added := []driver.Column{
+		{Name: "Program", Type: "varchar", FullType: "varchar", Nullable: true},
+		{Name: "Client", Type: "varchar", FullType: "varchar", Nullable: true},
+	}
+	out := make([]driver.Column, 0, len(columns)+len(added))
+	out = append(append(append(out, columns[:at]...), added...), columns[at:]...)
+
+	joined := make([][]*string, 0, len(rows))
+	for _, row := range rows {
+		var program, client *string
+		if idAt < len(row) && row[idAt] != nil {
+			if attr, ok := attrs[*row[idAt]]; ok {
+				program = orNil(attr.program)
+				client = orNil(strings.TrimSpace(attr.client + " " + attr.version))
+			}
+		}
+		cut := min(at, len(row))
+		next := make([]*string, 0, len(row)+2)
+		next = append(append(append(next, row[:cut]...), program, client), row[cut:]...)
+		joined = append(joined, next)
+	}
+	return out, joined
+}
+
+func attrText(cell *string) string {
+	if cell == nil {
+		return ""
+	}
+	return *cell
+}
+
+func orNil(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
 }
 
 // ownProcess is the thread this read came back on, which is what marks a row as one of ours. It is a

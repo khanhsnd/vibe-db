@@ -37,6 +37,19 @@ say nothing.
 SQL Server and Oracle **sessions**, MongoDB **operations**, Redis **clients**. That is
 `EngineInfo.processLabel`, and no component compares against an engine's name to decide it.
 
+**Who a connection is — from where, and with what — is in the list on every engine**, in that
+engine's own words, and every one of them is what the *client* said about itself, which nothing
+checks:
+
+| Engine | From where | With what |
+|---|---|---|
+| MySQL | `Host` | `Program` and `Client` (library and version), read from `performance_schema.session_connect_attrs` apart from the list — with `performance_schema` off or unreadable, the two are empty and the list is unchanged |
+| PostgreSQL | `Client`, `Client Host` (only with `log_hostname` on), `Connected` | `Application` (`application_name`) |
+| SQL Server | `Host` | `Program` |
+| Oracle | `Machine`, `OS User`, `Connected` | `Program` |
+| MongoDB | `Client` | `Application` (`appName`) and `Driver` (`clientMetadata.driver`); `currentOp` is asked with `$all`, so an idle connection is a row whose `State` is `idle` and has no id — nothing on it to cancel — and the server's own threads are rows with no client |
+| Redis | `Address`, `Name` | `Library` and `Library Version` (`CLIENT SETINFO`, Redis 7.2 on) |
+
 **Reading any of it is privileged on every one of these engines**, and each answers a reader without
 the privilege in its own way: MySQL shows them their own threads and no error, PostgreSQL blanks
 somebody else's statement text, and the rest refuse in the server's own words. None of it is a broken
@@ -234,10 +247,6 @@ Oracle's wants a scope, and `CONFIG SET` outlives the connection that made it an
 grammars, two of which do not take effect until a restart, would be a grid that lies about what
 pressing Enter did. A variable is changed in a [query tab](query-tab.md) or a
 [console](console.md), where the reader can see which server they are on and what the server said back.
-
-**An idle MongoDB connection is not listed.** `currentOp` answers with operations, and an idle
-connection is not one — which is the honest reading of "what is this server doing" on that engine
-rather than a gap in this pane.
 
 **Nothing in these three is kept.** None of them is cached in a store, and the pane holds one read at
 a time — a count in the sidebar or a row remembered from a minute ago would be a number about a server

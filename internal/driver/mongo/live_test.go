@@ -860,12 +860,28 @@ func TestLiveMonitor(t *testing.T) {
 		if len(list.Refs) != len(list.Rows) {
 			t.Fatalf("%d references for %d rows", len(list.Refs), len(list.Rows))
 		}
-		// An idle connection is not an operation, so an unused server may report none at all — what is
-		// being checked is the shape rather than the count.
-		for at, ref := range list.Refs {
-			if ref.ID == "" {
-				t.Errorf("operation %d has no id", at)
+		// `$all` lists idle connections as well, and an idle connection has no operation and so no id.
+		// What is checked is that every *active* row names one, and that this read is among them.
+		state := -1
+		for i, column := range list.Columns {
+			if column.Name == "State" {
+				state = i
 			}
+		}
+		if state < 0 {
+			t.Fatal("no State column")
+		}
+		ours := 0
+		for at, ref := range list.Refs {
+			if *list.Rows[at][state] == "active" && ref.ID == "" {
+				t.Errorf("active operation %d has no id", at)
+			}
+			if ref.Own {
+				ours++
+			}
+		}
+		if ours == 0 {
+			t.Error("the currentOp this read ran is not marked as ours")
 		}
 	})
 

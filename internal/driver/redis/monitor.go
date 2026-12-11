@@ -43,6 +43,11 @@ var clientColumns = []struct {
 	// How many commands are queued in a MULTI on this client, `-1` being none — which is the nearest
 	// thing a Redis client has to "in a transaction".
 	{"Queued", "multi"},
+	// The library the client connected with and its version, which a client sends with
+	// `CLIENT SETINFO` from Redis 7.2 on. An older server, or a client that never said, leaves both
+	// empty — the line simply has no such field.
+	{"Library", "lib-name"},
+	{"Library Version", "lib-ver"},
 }
 
 func (s *session) Processes(ctx context.Context) (driver.ProcessList, error) {

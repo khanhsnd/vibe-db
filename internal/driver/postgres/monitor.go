@@ -22,16 +22,24 @@ import (
 // Processes reads the backend list. `Running` is how long the current statement has been going, and
 // is spelled here rather than in the reader for the reason MySQL's KB arithmetic is: the interval
 // belongs beside the number the server keeps.
+//
+// **Who a backend is** is three columns: the address it came from, the name that address resolves to
+// — which the server fills only with `log_hostname` on, and is otherwise empty rather than guessed —
+// and `application_name`, which is what the client said it was when it connected (psql, a JDBC
+// pool, a migration tool). That last one is the client's own word and nothing checks it.
 func (s *session) Processes(ctx context.Context) (driver.ProcessList, error) {
 	const query = `
 		SELECT pid AS "ID",
 		       usename AS "User",
 		       client_addr AS "Client",
+		       client_hostname AS "Client Host",
+		       application_name AS "Application",
 		       datname AS "Database",
 		       state AS "State",
 		       wait_event_type AS "Wait",
 		       backend_type AS "Type",
 		       to_char(now() - query_start, 'HH24:MI:SS') AS "Running",
+		       to_char(backend_start, 'YYYY-MM-DD HH24:MI:SS') AS "Connected",
 		       query AS "Statement"
 		FROM pg_catalog.pg_stat_activity
 		ORDER BY pid`
