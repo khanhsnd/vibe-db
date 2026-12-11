@@ -39,7 +39,8 @@ bar against the window's edge — so the state is not carried by colour alone.
 
 ## Connection Hub
 
-Every saved connection and store as a **tile** down the left edge: its engine's (or provider's) chip,
+Every saved connection and store as a **tile** down the left edge (or the right — see
+[Moving the panels](#moving-the-panels)): its engine's (or provider's) chip,
 its [status dot](connections.md) in the corner, and its border in its
 [environment's colour](connections.md#which-environment-a-connection-is-for) — production drawn
 heavier. The first tile is *All connections*.
@@ -65,9 +66,33 @@ heavier. The first tile is *All connections*.
   a console tab draws, so what runs there is logged, guarded and confirmed exactly as it is in one;
   the drawer remembers which namespace it was pointed at per connection, and its height is dragged
   and kept like every other divider.
-- **The window is outlined in the environment colour of the connection in front** — the one mark on
-  screen too large to overlook. A connection that names no environment draws no frame. The frame is
-  drawn over everything and catches no pointer, so no pane can paint over it.
+- **The window draws no frame.** It used to be outlined in the environment colour of the connection
+  in front; that ran a coloured line round the whole window, title bar included, on every
+  connection that named an environment. The environment is still on each tile's border, in the
+  heading over the tree and on the [tree row's stripe](connections.md#which-environment-a-connection-is-for).
+- **A tile's tooltip leads with the connection's name** — `name · engine · environment · status`,
+  the same line the tree's own connection rows give on hover (`connectionSummary`). The chip and the
+  dot inside a tile catch no pointer, so a hover anywhere on it is the tile's and never the engine's
+  name alone.
+
+## Moving the panels
+
+**The navigation goes to either edge, in all three layouts.** The grip at the end of the tree's
+filter bar (a panel icon) does it two ways: **pressed**, it sends the tree to the other edge;
+**dragged**, it draws the two halves of the window as drop targets and the tree goes to the one it
+is let go over (`Escape` puts a drag back). What the tree sits beside goes with it — the rail in
+Activity Rail, the tiles in Connection Hub — so a pressed button's or a chosen tile's accent bar is
+drawn against whichever edge that now is, and the New Connection menu opens away from it.
+
+**The Connection Hub's console drawer goes under the work area or beside it**, by the same grip in
+the drawer's own header, dragged to the bottom or the right of the window.
+
+Where each panel sits is **per layout** (`stores/panels.ts`, kept as `vibe-db.panels`), as each
+layout's sidebar width is. Each side keeps a width of its own (`vibe-db.shell.right`,
+`vibe-db.shell.hub.drawer.right`, …), and moving a panel remounts its split, since the order of a
+split's panels is fixed when it is drawn. It is pointer events and not HTML drag-and-drop, because
+the window's drag-and-drop belongs to the [host's file drop](object-download.md#files-dropped-on-a-bucket). The status bar,
+the menu bar and the transfer panel do not move.
 
 ## Colour and contrast
 

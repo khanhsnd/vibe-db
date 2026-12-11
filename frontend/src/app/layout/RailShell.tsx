@@ -12,7 +12,7 @@ import { TransferPanel } from '@/features/storage/TransferPanel'
 import { cn } from '@/lib/cn'
 import { MenuButton } from '@/shared/ui/MenuButton'
 import { ICON } from '@/shared/ui/menuIcons'
-import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
+import type { SidebarSide } from '@/stores/panels'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
@@ -20,13 +20,9 @@ import { AppMark } from './AppMark'
 import { SearchDataBox } from './SearchDataBox'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
-import {
-  SIDEBAR_DEFAULT_WIDTH,
-  SIDEBAR_MAX_WIDTH,
-  SIDEBAR_MIN_WIDTH,
-  type ShellProps,
-} from './shell'
+import type { ShellProps } from './shell'
 import { Sidebar } from './Sidebar'
+import { SidebarGrip, SidebarSplit, useSidebarSide } from './SidebarSplit'
 import { StatusBar } from './StatusBar'
 import { WindowControls } from './WindowControls'
 import { WorkArea } from './WorkArea'
@@ -41,6 +37,8 @@ const RAIL_BUTTON = 'h-9 w-9'
  * on a laptop. Every button here is the command bar's own callback — see `ShellActions`.
  */
 export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
+  const side = useSidebarSide('rail')
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Two columns: the menus at their natural width, and the data search centred in what is
@@ -59,34 +57,19 @@ export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResiz
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <ActivityRail {...actions} />
+      {/* The rail goes with the tree: on the right, the row is read from the right edge in. */}
+      <div className={cn('flex min-h-0 flex-1', side === 'right' && 'flex-row-reverse')}>
+        <ActivityRail {...actions} side={side} />
 
-        <Split
+        <SidebarSplit
+          layout="rail"
           id="vibe-db.shell.rail"
-          orientation="horizontal"
-          panelIds={['sidebar', 'work']}
+          sidebarRef={sidebarRef}
+          onSidebarResize={onSidebarResize}
           className="min-h-0 min-w-0 flex-1"
-        >
-          <SplitPanel
-            id="sidebar"
-            panelRef={sidebarRef}
-            collapsible
-            collapsedSize={0}
-            defaultSize={SIDEBAR_DEFAULT_WIDTH}
-            minSize={SIDEBAR_MIN_WIDTH}
-            maxSize={SIDEBAR_MAX_WIDTH}
-            onResize={(size) => onSidebarResize(size.inPixels === 0)}
-          >
-            <Sidebar {...sidebar} />
-          </SplitPanel>
-
-          <SplitHandle orientation="horizontal" />
-
-          <SplitPanel id="work" minSize="30%">
-            <WorkArea actions={actions} />
-          </SplitPanel>
-        </Split>
+          sidebar={<Sidebar {...sidebar} dock={<SidebarGrip layout="rail" />} />}
+          work={<WorkArea actions={actions} />}
+        />
       </div>
 
       <TransferPanel />
@@ -102,7 +85,8 @@ function ActivityRail({
   onNewQuery,
   onNewBucket,
   onBackup,
-}: ShellProps['actions']) {
+  side,
+}: ShellProps['actions'] & { side: SidebarSide }) {
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
   const openAutomation = useTabsStore((s) => s.openAutomation)
@@ -111,17 +95,24 @@ function ActivityRail({
   return (
     <nav
       aria-label="Activity"
-      className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2"
+      className={cn(
+        'flex w-12 shrink-0 flex-col items-center gap-1 border-line bg-panel py-2',
+        side === 'left' ? 'border-r' : 'border-l',
+      )}
     >
       <RailButton
         label={sidebarCollapsed ? 'Show object tree' : 'Hide object tree'}
         pressed={!sidebarCollapsed}
+        edge={side}
         onClick={toggleSidebar}
       >
         <FolderTree size={18} className="text-kind-table" />
       </RailButton>
 
-      <MenuButton side="right" items={newConnectionItems(onNewConnection, onNewStore)}>
+      <MenuButton
+        side={side === 'left' ? 'right' : 'left'}
+        items={newConnectionItems(onNewConnection, onNewStore)}
+      >
         <RailButton label="New connection or object store">
           <Plus size={18} className="text-kind-database" />
         </RailButton>
@@ -167,6 +158,7 @@ function ActivityRail({
 function RailButton({
   label,
   pressed,
+  edge = 'left',
   disabled = false,
   onClick,
   children,
@@ -174,6 +166,8 @@ function RailButton({
 }: {
   label: string
   pressed?: boolean
+  /** The window's edge the rail is against, which is where a pressed button's bar goes. */
+  edge?: SidebarSide
   disabled?: boolean
   onClick?: () => void
   children: ReactNode
@@ -198,7 +192,13 @@ function RailButton({
       )}
     >
       {pressed ? (
-        <span aria-hidden className="absolute top-1.5 bottom-1.5 -left-1.5 w-0.5 rounded-full bg-accent" />
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-1.5 bottom-1.5 w-0.5 rounded-full bg-accent',
+            edge === 'left' ? '-left-1.5' : '-right-1.5',
+          )}
+        />
       ) : null}
       {children}
     </button>

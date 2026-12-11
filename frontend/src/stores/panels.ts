@@ -1,0 +1,73 @@
+import { create } from 'zustand'
+
+import { prefs } from '@/bridge/prefs'
+import type { ShellLayout } from '@/shared/theme/appearance'
+
+/** Which edge of the window the navigation — the tree, and the rail or the hub beside it — sits on. */
+export type SidebarSide = 'left' | 'right'
+/** Where the Connection Hub's console drawer opens: under the work area, or beside it. */
+export type DrawerSide = 'bottom' | 'right'
+
+export interface PanelPlacement {
+  sidebar: SidebarSide
+  drawer: DrawerSide
+}
+
+const DEFAULT_PLACEMENT: PanelPlacement = { sidebar: 'left', drawer: 'bottom' }
+
+const DEFAULTS: Record<ShellLayout, PanelPlacement> = {
+  classic: DEFAULT_PLACEMENT,
+  rail: DEFAULT_PLACEMENT,
+  hub: DEFAULT_PLACEMENT,
+}
+
+const PANELS_KEY = 'vibe-db.panels'
+
+function stored(): Record<ShellLayout, PanelPlacement> {
+  const raw = prefs.getItem(PANELS_KEY)
+  if (raw === null) return DEFAULTS
+  try {
+    const parsed = JSON.parse(raw) as Partial<Record<ShellLayout, Partial<PanelPlacement>>>
+    const read = (layout: ShellLayout): PanelPlacement => {
+      const one = parsed[layout] ?? {}
+      return {
+        sidebar: one.sidebar === 'right' ? 'right' : 'left',
+        drawer: one.drawer === 'right' ? 'right' : 'bottom',
+      }
+    }
+    return { classic: read('classic'), rail: read('rail'), hub: read('hub') }
+  } catch {
+    return DEFAULTS
+  }
+}
+
+interface PanelsState {
+  /**
+   * Where each layout puts its panels. It is **per layout**, as each layout's sidebar width is: a
+   * reader who wants the tree on the right in Classic has not said where the hub's tiles go.
+   */
+  placement: Record<ShellLayout, PanelPlacement>
+  setSidebar: (layout: ShellLayout, side: SidebarSide) => void
+  setDrawer: (layout: ShellLayout, side: DrawerSide) => void
+}
+
+function save(placement: Record<ShellLayout, PanelPlacement>) {
+  prefs.setItem(PANELS_KEY, JSON.stringify(placement))
+  return { placement }
+}
+
+export const usePanelsStore = create<PanelsState>((set, get) => ({
+  placement: stored(),
+
+  setSidebar: (layout, sidebar) => {
+    const now = get().placement
+    if (now[layout].sidebar === sidebar) return
+    set(save({ ...now, [layout]: { ...now[layout], sidebar } }))
+  },
+
+  setDrawer: (layout, drawer) => {
+    const now = get().placement
+    if (now[layout].drawer === drawer) return
+    set(save({ ...now, [layout]: { ...now[layout], drawer } }))
+  },
+}))

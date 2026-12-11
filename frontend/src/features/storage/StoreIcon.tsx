@@ -20,14 +20,23 @@ const CHIPS: Record<string, string> = {
   other: 'bg-store-other',
 }
 
-export function StoreIcon({ provider, className }: { provider: string; className?: string }) {
+export function StoreIcon({
+  provider,
+  className,
+  title,
+}: {
+  provider: string
+  className?: string
+  /** The hover text, where the chip stands for a connection — its name, not only its service. */
+  title?: string
+}) {
   const info = providerInfo(provider)
 
   return (
     <span
       role="img"
       aria-label={info.label}
-      title={info.label}
+      title={title ?? info.label}
       className={cn(
         'grid h-4 w-4 shrink-0 place-items-center rounded-sm p-px text-on-accent',
         CHIPS[info.value] ?? CHIPS.other,

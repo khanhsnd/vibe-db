@@ -7,8 +7,8 @@ interface MenuButtonProps {
   items: MenuItem[]
   /** Which edge of the trigger the menu hangs from; `end` for a trigger against the right. */
   align?: 'start' | 'end'
-  /** Which side of the trigger it opens on; `right` for a trigger in a vertical rail. */
-  side?: 'bottom' | 'right'
+  /** Which side of the trigger it opens on; `right` for a trigger in a vertical rail, `left` for one on the right edge. */
+  side?: 'bottom' | 'right' | 'left'
   /** The control that opens it — an `IconButton` or a `Button`, given the trigger's behaviour. */
   children: ReactNode
 }

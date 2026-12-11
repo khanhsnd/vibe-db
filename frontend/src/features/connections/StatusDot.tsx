@@ -16,12 +16,21 @@ const LABELS: Record<ConnectionStatus, string> = {
   idle: 'Not connected',
 }
 
-export function StatusDot({ status, className }: { status: ConnectionStatus; className?: string }) {
+export function StatusDot({
+  status,
+  className,
+  title,
+}: {
+  status: ConnectionStatus
+  className?: string
+  /** The hover text, where the dot sits on a connection — whose status it is, not only what. */
+  title?: string
+}) {
   return (
     <span
       role="img"
       aria-label={LABELS[status]}
-      title={LABELS[status]}
+      title={title ?? LABELS[status]}
       className={cn('h-2 w-2 shrink-0 rounded-full border', STYLES[status], className)}
     />
   )

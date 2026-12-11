@@ -35,6 +35,7 @@ import { ContextMenu, type MenuItem } from '@/shared/ui/ContextMenu'
 import { StoreIcon } from '@/features/storage/StoreIcon'
 
 import { colourTint } from './ConnectionColour'
+import { connectionSummary } from './connectionSummary'
 import { DatabaseFilterButton } from './DatabaseFilterPanel'
 import { EngineIcon } from './EngineIcon'
 import { EnvironmentStripe } from './EnvironmentDot'
@@ -230,6 +231,7 @@ export function ObjectTree({
           const { node, depth, expanded: isOpen, expandable, colour } = row
           const folder = isFolder(node)
           const tint = colourTint(colour)
+          const root = node.kind === 'connection' || node.kind === 'store'
           // A field of the primary key is drawn with a key rather than a column, which is the
           // one place the icon says something the label does not. A folder is drawn open once it
           // is, which is the one place the icon says what the caret beside it already said —
@@ -260,7 +262,15 @@ export function ObjectTree({
                 onDoubleClick={() => onActivate(node)}
                 // Indenting six levels leaves a field's name little room, so what a row could
                 // not draw is still readable by hovering it.
-                title={node.badge ? `${node.label} — ${node.badge}` : node.label}
+                // A connection says whose it is in full — name, engine, environment, status — so a
+                // hover on its chip or its dot is never the engine's name alone.
+                title={
+                  root
+                    ? connectionSummary(node)
+                    : node.badge
+                      ? `${node.label} — ${node.badge}`
+                      : node.label
+                }
                 className={cn(
                   'group absolute top-0 left-0 flex w-full items-center gap-1 pr-1.5',
                   'cursor-default text-xs whitespace-nowrap',
@@ -314,7 +324,7 @@ export function ObjectTree({
                       <Loader2 size={13} className="animate-spin text-accent" />
                     </span>
                   ) : (
-                    <StoreIcon provider={node.provider} />
+                    <StoreIcon provider={node.provider} title={connectionSummary(node)} />
                   )
                 ) : node.engine ? (
                   // A connection being dialled wears a spinner where its chip goes — the one place
@@ -326,7 +336,7 @@ export function ObjectTree({
                       <Loader2 size={13} className="animate-spin text-accent" />
                     </span>
                   ) : (
-                    <EngineIcon engine={node.engine} />
+                    <EngineIcon engine={node.engine} title={connectionSummary(node)} />
                   )
                 ) : (
                   <Icon
@@ -379,7 +389,7 @@ export function ObjectTree({
                   />
                 ) : null}
 
-                {node.status ? <StatusDot status={node.status} /> : null}
+                {node.status ? <StatusDot status={node.status} title={connectionSummary(node)} /> : null}
               </div>
             </ContextMenu>
           )

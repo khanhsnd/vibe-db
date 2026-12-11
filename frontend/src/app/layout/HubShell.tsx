@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Archive, CalendarClock, Layers, Plus, SquareTerminal, Terminal } from 'lucide-react'
+import {
+  Archive,
+  CalendarClock,
+  Layers,
+  PanelBottom,
+  PanelRight,
+  Plus,
+  SquareTerminal,
+  Terminal,
+} from 'lucide-react'
 
-import { engineInfo, environmentInfo } from '@/bridge/connections'
-import { providerInfo } from '@/bridge/objects'
+import { environmentInfo } from '@/bridge/connections'
+import { connectionSummary } from '@/features/connections/connectionSummary'
 import { EngineIcon } from '@/features/connections/EngineIcon'
 import { StatusDot } from '@/features/connections/StatusDot'
 import type { TreeNode } from '@/features/connections/tree'
@@ -13,6 +22,7 @@ import { Button } from '@/shared/ui/Button'
 import { MenuButton } from '@/shared/ui/MenuButton'
 import { ICON } from '@/shared/ui/menuIcons'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
+import { usePanelsStore, type DrawerSide, type SidebarSide } from '@/stores/panels'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
@@ -21,26 +31,24 @@ import { ConsoleDrawer } from './ConsoleDrawer'
 import { HubObjectStrip } from './HubObjectStrip'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
-import {
-  SIDEBAR_DEFAULT_WIDTH,
-  SIDEBAR_MAX_WIDTH,
-  SIDEBAR_MIN_WIDTH,
-  type ShellProps,
-} from './shell'
+import { DockGrip, type DockZone } from './PanelDock'
+import type { ShellProps } from './shell'
 import { Sidebar } from './Sidebar'
+import { SidebarGrip, SidebarSplit, useSidebarSide } from './SidebarSplit'
 import { StatusBar } from './StatusBar'
 import { WindowControls } from './WindowControls'
 import { WorkArea } from './WorkArea'
 
 /** The console drawer opens a third of a laptop screen tall. */
 const DRAWER_HEIGHT = 260
+/** …or, beside the work area, wide enough for a statement and its answer. */
+const DRAWER_WIDTH = 420
 
-const STATUS_WORDS = {
-  idle: 'Not connected',
-  connecting: 'Connecting…',
-  connected: 'Connected',
-  error: 'Failed to connect',
-} as const
+/** Where the console drawer may be let go: beside the work area, or under it. */
+const DRAWER_ZONES: ReadonlyArray<DockZone<DrawerSide>> = [
+  { id: 'right', label: 'Console on the right', rect: [0.6, 0, 1, 1] },
+  { id: 'bottom', label: 'Console at the bottom', rect: [0, 0.5, 0.6, 1] },
+]
 
 /**
  * **Connection Hub** — every saved connection as a tile down the left edge, and the tree beside it
@@ -48,8 +56,8 @@ const STATUS_WORDS = {
  * sidebar draws and, for a shut connection, presses the caret the tree's own row would have — so
  * dialling, expanding and every menu are the tree's, unchanged.
  *
- * The window is **outlined in the environment colour** of the connection in front, the one place
- * on screen too large to overlook — production in particular.
+ * The tiles and the tree go to whichever edge the reader put them (`SidebarGrip`), and the console
+ * drawer under the work area or beside it (`DrawerGrip`).
  */
 export function HubShell({
   actions,
@@ -76,11 +84,11 @@ export function HubShell({
     sidebar.onSelect(root, 'replace')
   }
 
-  const env = environmentInfo(status.environment)
-
   // The console follows the connection in front: the tab's, else the tile picked, else none.
   const drawer = useUIStore((s) => s.consoleDrawer)
   const toggleDrawer = useUIStore((s) => s.toggleConsoleDrawer)
+  const side = useSidebarSide('hub')
+  const drawerSide = usePanelsStore((s) => s.placement.hub.drawer)
   const frontTab = useTabsStore((s) => s.tabs.find((one) => one.id === s.activeId) ?? null)
   const consoleProfile =
     frontTab !== null && frontTab.kind !== 'bucket' && frontTab.profileId !== ''
@@ -105,49 +113,42 @@ export function HubShell({
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <MenuBar />
 
-      <div className="flex min-h-0 flex-1">
+      {/* The tiles go with the tree: on the right, the row is read from the right edge in. */}
+      <div className={cn('flex min-h-0 flex-1', side === 'right' && 'flex-row-reverse')}>
         <ConnectionHub
           roots={allRoots}
           focusId={focus?.id ?? null}
+          side={side}
           onAll={() => setFocusId(null)}
           onPick={pick}
           onNewConnection={actions.onNewConnection}
           onNewStore={actions.onNewStore}
         />
 
-        <Split
+        <SidebarSplit
+          layout="hub"
           id="vibe-db.shell.hub"
-          orientation="horizontal"
-          panelIds={['sidebar', 'work']}
+          sidebarRef={sidebarRef}
+          onSidebarResize={onSidebarResize}
           className="min-h-0 min-w-0 flex-1"
-        >
-          <SplitPanel
-            id="sidebar"
-            panelRef={sidebarRef}
-            collapsible
-            collapsedSize={0}
-            defaultSize={SIDEBAR_DEFAULT_WIDTH}
-            minSize={SIDEBAR_MIN_WIDTH}
-            maxSize={SIDEBAR_MAX_WIDTH}
-            onResize={(size) => onSidebarResize(size.inPixels === 0)}
-          >
+          sidebar={
             <div className="flex h-full min-h-0 flex-col bg-panel">
               <BrowserHeading focus={focus} />
               <div className="min-h-0 flex-1">
-                <Sidebar {...sidebar} roots={roots} />
+                <Sidebar {...sidebar} roots={roots} dock={<SidebarGrip layout="hub" />} />
               </div>
             </div>
-          </SplitPanel>
-
-          <SplitHandle orientation="horizontal" />
-
-          <SplitPanel id="work" minSize="30%">
+          }
+          work={
             <div className="flex h-full min-h-0 flex-col">
               <WorkspaceBar {...actions} status={status} />
               <HubObjectStrip />
               <Split
-                id="vibe-db.shell.hub.drawer"
-                orientation="vertical"
+                // Each place keeps a size of its own, and a move remounts the group: the order and
+                // the direction of a group's panels are fixed when it is first drawn.
+                key={drawerSide}
+                id={drawerSide === 'bottom' ? 'vibe-db.shell.hub.drawer' : 'vibe-db.shell.hub.drawer.right'}
+                orientation={drawerSide === 'bottom' ? 'vertical' : 'horizontal'}
                 panelIds={drawer ? ['main', 'drawer'] : ['main']}
                 className="min-h-0 flex-1"
               >
@@ -157,41 +158,52 @@ export function HubShell({
 
                 {drawer ? (
                   <>
-                    <SplitHandle orientation="vertical" />
-                    <SplitPanel id="drawer" defaultSize={DRAWER_HEIGHT} minSize={120} maxSize="70%">
-                      <ConsoleDrawer profileId={consoleProfile} />
+                    <SplitHandle orientation={drawerSide === 'bottom' ? 'vertical' : 'horizontal'} />
+                    <SplitPanel
+                      id="drawer"
+                      defaultSize={drawerSide === 'bottom' ? DRAWER_HEIGHT : DRAWER_WIDTH}
+                      minSize={drawerSide === 'bottom' ? 120 : 260}
+                      maxSize="70%"
+                    >
+                      <ConsoleDrawer profileId={consoleProfile} dock={<DrawerGrip side={drawerSide} />} />
                     </SplitPanel>
                   </>
                 ) : null}
               </Split>
             </div>
-          </SplitPanel>
-        </Split>
+          }
+        />
       </div>
 
       <TransferPanel />
 
       <StatusBar {...status} />
 
-      {/* Drawn over everything and catching nothing, so the frame cannot be scrolled out of view or
-          hidden by a pane that paints its own background. */}
-      {env.value !== '' ? (
-        <span
-          aria-hidden
-          style={{ borderColor: env.colour }}
-          className={cn(
-            'pointer-events-none absolute inset-0 z-20',
-            env.guarded ? 'border-[3px]' : 'border-2',
-          )}
-        />
-      ) : null}
     </div>
+  )
+}
+
+/** The console drawer's grip: pressed, it moves the drawer between under and beside the work area. */
+function DrawerGrip({ side }: { side: DrawerSide }) {
+  const setDrawer = usePanelsStore((s) => s.setDrawer)
+  const other: DrawerSide = side === 'bottom' ? 'right' : 'bottom'
+
+  return (
+    <DockGrip
+      label={`Move the console to the ${other} — or drag it there`}
+      current={side}
+      next={other}
+      zones={DRAWER_ZONES}
+      onMove={(to) => setDrawer('hub', to)}
+      icon={side === 'bottom' ? <PanelRight size={14} /> : <PanelBottom size={14} />}
+    />
   )
 }
 
 function ConnectionHub({
   roots,
   focusId,
+  side,
   onAll,
   onPick,
   onNewConnection,
@@ -199,6 +211,7 @@ function ConnectionHub({
 }: {
   roots: TreeNode[]
   focusId: string | null
+  side: SidebarSide
   onAll: () => void
   onPick: (root: TreeNode) => void
   onNewConnection: () => void
@@ -209,9 +222,12 @@ function ConnectionHub({
   return (
     <nav
       aria-label="Connections"
-      className="flex w-16 shrink-0 flex-col items-center border-r border-line bg-bar py-2"
+      className={cn(
+        'flex w-16 shrink-0 flex-col items-center border-line bg-bar py-2',
+        side === 'left' ? 'border-r' : 'border-l',
+      )}
     >
-      <Tile label="All connections" chosen={focusId === null} onClick={onAll}>
+      <Tile label="All connections" chosen={focusId === null} edge={side} onClick={onAll}>
         <Layers size={18} />
       </Tile>
 
@@ -223,11 +239,15 @@ function ConnectionHub({
             key={root.id}
             root={root}
             chosen={root.id === focusId}
+            edge={side}
             onClick={() => onPick(root)}
           />
         ))}
 
-        <MenuButton side="right" items={newConnectionItems(onNewConnection, onNewStore)}>
+        <MenuButton
+          side={side === 'left' ? 'right' : 'left'}
+          items={newConnectionItems(onNewConnection, onNewStore)}
+        >
           <button
             type="button"
             aria-label="New connection or object store"
@@ -259,6 +279,7 @@ function ConnectionHub({
 function Tile({
   label,
   chosen,
+  edge,
   onClick,
   borderColour,
   guarded = false,
@@ -266,6 +287,8 @@ function Tile({
 }: {
   label: string
   chosen: boolean
+  /** The window's edge the hub is against, which is where a chosen tile's bar goes. */
+  edge: SidebarSide
   onClick: () => void
   /** The environment's colour, drawn as the tile's border so a production server is red at rest. */
   borderColour?: string | undefined
@@ -288,9 +311,17 @@ function Tile({
       )}
     >
       {chosen ? (
-        <span aria-hidden className="absolute top-2 bottom-2 -left-[13px] w-1 rounded-r-full bg-accent" />
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-2 bottom-2 w-1 bg-accent',
+            edge === 'left' ? '-left-[13px] rounded-r-full' : '-right-[13px] rounded-l-full',
+          )}
+        />
       ) : null}
-      {children}
+      {/* What is inside catches no pointer, so a hover anywhere on the tile is the tile's — its
+          name first — and never the chip's engine or the dot's status alone. */}
+      <span className="pointer-events-none contents">{children}</span>
     </button>
   )
 }
@@ -298,24 +329,22 @@ function Tile({
 function ConnectionTile({
   root,
   chosen,
+  edge,
   onClick,
 }: {
   root: TreeNode
   chosen: boolean
+  edge: SidebarSide
   onClick: () => void
 }) {
   const env = environmentInfo(root.environment ?? '')
   const status = root.status ?? 'idle'
-  const kind =
-    root.kind === 'store' ? providerInfo(root.provider ?? '').label : engineInfo(root.engine ?? '').label
-  const label = [root.label, kind, env.value !== '' ? env.label : '', STATUS_WORDS[status]]
-    .filter((part) => part !== '')
-    .join(' · ')
 
   return (
     <Tile
-      label={label}
+      label={connectionSummary(root)}
       chosen={chosen}
+      edge={edge}
       onClick={onClick}
       borderColour={env.value !== '' ? env.colour : undefined}
       guarded={env.guarded}
@@ -334,25 +363,19 @@ function ConnectionTile({
 
 /** What the tree beside the hub is showing: one connection by name, or all of them. */
 function BrowserHeading({ focus }: { focus: TreeNode | null }) {
-  const env = environmentInfo(focus?.environment ?? '')
+  // The summary leads with the name, which the line above already says in bold.
+  const details = focus ? connectionSummary(focus).split(' · ').slice(1).join(' · ') : ''
 
   return (
-    <div className="flex h-11 shrink-0 flex-col justify-center border-b border-line px-3">
+    <div
+      title={focus ? connectionSummary(focus) : undefined}
+      className="flex h-11 shrink-0 flex-col justify-center border-b border-line px-3"
+    >
       <span className="truncate text-sm font-semibold text-fg">
         {focus ? focus.label : 'All connections'}
       </span>
       <span className="truncate text-2xs text-muted">
-        {focus
-          ? [
-              focus.kind === 'store'
-                ? providerInfo(focus.provider ?? '').label
-                : engineInfo(focus.engine ?? '').label,
-              env.value !== '' ? env.label : '',
-              STATUS_WORDS[focus.status ?? 'idle'],
-            ]
-              .filter((part) => part !== '')
-              .join(' · ')
-          : 'Pick a tile to show one connection'}
+        {focus ? details : 'Pick a tile to show one connection'}
       </span>
     </div>
   )

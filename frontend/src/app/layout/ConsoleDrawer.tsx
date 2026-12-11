@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { SquareTerminal, X } from 'lucide-react'
 
 import { namespaceOf, type Namespace } from '@/bridge/connections'
@@ -13,13 +13,20 @@ import { useUIStore } from '@/stores/ui'
 const NONE: string[] = []
 
 /**
- * The Connection Hub's **SQL console**, in a drawer under the work area rather than in a tab of its
+ * The Connection Hub's **SQL console**, in a drawer under (or beside) the work area rather than in a tab of its
  * own, so a statement can be typed against the table that is on screen above it. It *is* the
  * console — `ConsoleView`, the same transcript, the same run through the query store, the same
  * History Log — given a tab of its own that the strip never draws: one per connection, so each
  * connection's transcript survives moving between them. Its namespace is the drawer's to keep.
  */
-export function ConsoleDrawer({ profileId }: { profileId: string }) {
+export function ConsoleDrawer({
+  profileId,
+  dock,
+}: {
+  profileId: string
+  /** The grip that moves the drawer between under the work area and beside it. */
+  dock?: ReactNode
+}) {
   const close = useUIStore((s) => s.toggleConsoleDrawer)
   const profile = useConnectionsStore((s) => s.profiles.find((one) => one.id === profileId))
   const sessionId = useConnectionsStore((s) => s.sessions[profileId]?.id ?? null)
@@ -54,7 +61,8 @@ export function ConsoleDrawer({ profileId }: { profileId: string }) {
             <span className="truncate">{profile.name}</span>
           </span>
         ) : null}
-        <span className="ml-auto text-2xs text-muted">Ctrl ` to close</span>
+        <span className="ml-auto shrink-0 text-2xs text-muted">Ctrl ` to close</span>
+        {dock}
         <IconButton label="Close console" icon={<X size={14} />} onClick={close} />
       </header>
 

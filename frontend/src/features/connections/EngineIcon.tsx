@@ -19,7 +19,16 @@ const CHIPS: Record<Engine, string> = {
   redis: 'bg-engine-redis',
 }
 
-export function EngineIcon({ engine, className }: { engine: string; className?: string }) {
+export function EngineIcon({
+  engine,
+  className,
+  title,
+}: {
+  engine: string
+  className?: string
+  /** The hover text, where the chip stands for a connection — its name, not only its engine. */
+  title?: string
+}) {
   const { value, label } = engineInfo(engine)
   const glyph = ENGINE_GLYPHS[value]
 
@@ -27,7 +36,7 @@ export function EngineIcon({ engine, className }: { engine: string; className?: 
     <span
       role="img"
       aria-label={label}
-      title={label}
+      title={title ?? label}
       className={cn(
         'grid h-4 w-4 shrink-0 place-items-center rounded-sm p-px text-on-accent',
         CHIPS[value],

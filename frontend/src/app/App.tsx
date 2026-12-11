@@ -47,6 +47,7 @@ import { usePanelRef } from '@/shared/ui/Split'
 import { useBackupsStore } from '@/stores/backups'
 import { buildTree, useConnectionsStore } from '@/stores/connections'
 import { useObjectStoresStore } from '@/stores/objectStores'
+import { usePanelsStore } from '@/stores/panels'
 import { useSchemaStore } from '@/stores/schema'
 import { useSearchesStore } from '@/stores/searches'
 import { useSettingsStore } from '@/stores/settings'
@@ -65,6 +66,7 @@ export function App() {
   const sidebarResized = useUIStore((s) => s.sidebarResized)
   const sidebarRef = usePanelRef()
   const layout = useSettingsStore((s) => s.settings.layout)
+  const sidebarSide = usePanelsStore((s) => s.placement[layout].sidebar)
   const optionsOpen = useUIStore((s) => s.optionsOpen)
   const setOptionsOpen = useUIStore((s) => s.setOptionsOpen)
   const openTab = useTabsStore((s) => s.open)
@@ -249,8 +251,9 @@ export function App() {
     if (!panel) return
     if (sidebarCollapsed) panel.collapse()
     else panel.expand()
-    // A new layout mounts a new panel, which opens at its own default and has to be told again.
-  }, [sidebarCollapsed, sidebarRef, layout])
+    // A new layout mounts a new panel, which opens at its own default and has to be told again —
+    // and so does moving the tree to the other edge, which remounts the group it is in.
+  }, [sidebarCollapsed, sidebarRef, layout, sidebarSide])
 
   const openNewConnection = useCallback(() => {
     setDialogProfile(null)

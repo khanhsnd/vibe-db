@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Plus, Search, SearchX, Server, X } from 'lucide-react'
 
 import { ObjectTree } from '@/features/connections/ObjectTree'
@@ -34,6 +35,8 @@ export interface SidebarProps {
    */
   onNewStore: () => void
   menuItemsFor: (node: TreeNode) => MenuItem[]
+  /** The grip that moves the tree to the other edge of the window — the shell's, see `SidebarGrip`. */
+  dock?: ReactNode
 }
 
 export function Sidebar({
@@ -51,6 +54,7 @@ export function Sidebar({
   onNewConnection,
   onNewStore,
   menuItemsFor,
+  dock,
 }: SidebarProps) {
   return (
     <aside className="flex h-full min-h-0 flex-col bg-panel">
@@ -84,6 +88,8 @@ export function Sidebar({
         <MenuButton align="end" items={newConnectionItems(onNewConnection, onNewStore)}>
           <IconButton label="New connection or object store" icon={<Plus size={14} />} />
         </MenuButton>
+
+        {dock}
       </div>
 
       <div className="min-h-0 flex-1">

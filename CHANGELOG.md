@@ -8,6 +8,17 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- The tree — with the rail or the hub's tiles beside it — moves to either edge of the window in all
+  three layouts, by a button or by dragging it; the hub's console drawer moves under or beside the
+  work area the same way.
+
+### Changed
+- A connection's tooltip, on a hub tile or a tree row, leads with its name.
+
+### Removed
+- The Connection Hub's environment-coloured frame around the window.
+
 ## [1.6.0] - 2026-12-11
 
 ### Added
