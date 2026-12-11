@@ -21,7 +21,6 @@ import { ConsoleDrawer } from './ConsoleDrawer'
 import { HubObjectStrip } from './HubObjectStrip'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
-import { PaletteButton } from './PaletteButton'
 import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MAX_WIDTH,
@@ -375,8 +374,6 @@ function WorkspaceBar({
       <div className="flex min-w-0 flex-1">
         <SearchDataBox onSearch={onSearchData} status={status} />
       </div>
-
-      <PaletteButton compact />
 
       <Button
         variant="toolbar"

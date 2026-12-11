@@ -22,9 +22,8 @@ interface SearchDataBoxProps {
  * search: the status dot, the connection and namespace, read-only, and the environment badge — a
  * production server is not something a reader should learn about from a result.
  *
- * Its glyph is the database colour's text-search rather than the accent's magnifier, so beside the
- * Ctrl K box on the Activity Rail the two read as two different searches. A dead box is not faded —
- * fading would take its placeholder under 4.5:1 — it says why it is dead instead.
+ * Its glyph is a text-search in the database colour, since what it searches is a database. A dead
+ * box is not faded — fading would take its placeholder under 4.5:1 — it says why it is dead instead.
  */
 export function SearchDataBox({ onSearch, status, className }: SearchDataBoxProps) {
   const [text, setText] = useState('')

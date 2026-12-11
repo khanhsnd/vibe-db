@@ -27,14 +27,11 @@ The [shell](shell.md) as it has always been: menu bar, command bar of labelled b
 
 ## Activity Rail
 
-The menu bar and the command bar folded into **one title bar** — mark, menus and the two search boxes — and the command bar's actions moved to a 48 px **column of icons** down
+The menu bar and the command bar folded into **one title bar** — mark, menus and the data search box — and the command bar's actions moved to a 48 px **column of icons** down
 the left edge: show/hide the tree, New Connection (the same two-kind menu, opening sideways), New
 Query or New Bucket, Backup, then Automation and the History Log, with the theme and Options at the
 foot. One strip above the work area instead of two is a screenful of rows more on a laptop. The middle
-of the title bar is a search box for the [command palette](command-palette.md), with the
-[data search box](shell.md#which-connection-you-are-on) to its right; the data box wears the
-database colour's text-search glyph rather than the accent's magnifier, so the two read as two
-different searches.
+of the title bar is the [data search box](shell.md#which-connection-you-are-on).
 
 A rail has no room for words, so every icon's name is its tooltip and its accessible label. The tree
 button reads as **on** while the tree is shown — the selected surface, full foreground, and an accent
@@ -53,8 +50,8 @@ heavier. The first tile is *All connections*.
   same way. A search still searches; it searches what the tile left showing.
 - **The heading over the tree** says what it is showing: the connection's name, engine, environment
   and status, or *All connections*.
-- **The bar over the work area** carries the [data search box](shell.md#which-connection-you-are-on), then the
-  [palette](command-palette.md)'s search box, **Console**, New Query (or New Bucket) and Backup.
+- **The bar over the work area** carries the [data search box](shell.md#which-connection-you-are-on),
+  then **Console**, New Query (or New Bucket) and Backup.
 - **A table's views are a strip of their own** under that bar while a table or its design is in
   front: **Data** (*Documents* on a document store), **Structure**, **Diagram** and **DDL**. The
   first three open the tab the tree's own items open — the table, its designer, the namespace's

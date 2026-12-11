@@ -55,7 +55,6 @@ import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
 import { ClassicShell } from './layout/ClassicShell'
-import { CommandPalette } from './layout/CommandPalette'
 import { HubShell } from './layout/HubShell'
 import { RailShell } from './layout/RailShell'
 import type { ShellProps } from './layout/shell'
@@ -252,20 +251,6 @@ export function App() {
     else panel.expand()
     // A new layout mounts a new panel, which opens at its own default and has to be told again.
   }, [sidebarCollapsed, sidebarRef, layout])
-
-  // Ctrl K (⌘K) opens the palette from anywhere, an editor included — so it is heard on the way
-  // *down*, before an editor that has focus could take the key for itself.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
-      if (event.key.toLowerCase() !== 'k') return
-      event.preventDefault()
-      const ui = useUIStore.getState()
-      ui.setPaletteOpen(!ui.paletteOpen)
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [])
 
   const openNewConnection = useCallback(() => {
     setDialogProfile(null)
@@ -848,7 +833,6 @@ export function App() {
 
       <SettingsDialog open={optionsOpen} onOpenChange={setOptionsOpen} />
 
-      <CommandPalette actions={shell.actions} roots={roots} onActivateNode={activateNode} />
 
       <ConnectionDialog open={dialogOpen} initial={dialogProfile} onOpenChange={setDialogOpen} />
 

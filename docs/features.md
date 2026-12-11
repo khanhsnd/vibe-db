@@ -105,7 +105,6 @@ to reach the one they came for. How the docs are laid out is written down in
 | Reading a value whole, and why bytes arrive as `\x…` | [features/value-viewer.md](features/value-viewer.md) |
 | The menu bar, the data search box, the status bar, the dividers, the tab strip, Options and the font list | [features/shell.md](features/shell.md) |
 | The three window layouts — Classic, Activity Rail, Connection Hub — and switching between them | [features/layouts.md](features/layouts.md) |
-| The command palette: `Ctrl K`, every action, tab and table by name | [features/command-palette.md](features/command-palette.md) |
 
 ## Grid behaviour
 
