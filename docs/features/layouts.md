@@ -24,6 +24,9 @@ Whether the tree is shown is one fact for all three.
 
 The [shell](shell.md) as it has always been: menu bar, command bar of labelled buttons with the
 [data search box](shell.md#which-connection-you-are-on) in the middle, the tree on the left. It is the default.
+Over the tabs it draws the same [strip of a table's views](#connection-hub) the Connection Hub does
+— **Data**, **Structure**, **Diagram** and **DDL** — while a table or its design is in front
+(`ObjectStrip`).
 
 ## Activity Rail
 

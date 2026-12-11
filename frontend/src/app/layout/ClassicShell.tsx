@@ -2,6 +2,7 @@ import { TransferPanel } from '@/features/storage/TransferPanel'
 
 import { CommandBar } from './CommandBar'
 import { MenuBar } from './MenuBar'
+import { ObjectStrip } from './ObjectStrip'
 import type { ShellProps } from './shell'
 import { Sidebar } from './Sidebar'
 import { SidebarGrip, SidebarSplit } from './SidebarSplit'
@@ -27,7 +28,15 @@ export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarRe
         onSidebarResize={onSidebarResize}
         className="min-h-0 flex-1"
         sidebar={<Sidebar {...sidebar} dock={<SidebarGrip layout="classic" />} />}
-        work={<WorkArea actions={actions} />}
+        work={
+          <div className="flex h-full min-h-0 flex-col">
+            {/* Data, Structure, Diagram and DDL while a table is in front — the Hub's own strip. */}
+            <ObjectStrip />
+            <div className="min-h-0 flex-1">
+              <WorkArea actions={actions} />
+            </div>
+          </div>
+        }
       />
 
       {/* The transfers, above the status bar and below everything else. It belongs to the **window**

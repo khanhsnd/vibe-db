@@ -9,13 +9,14 @@ import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore } from '@/stores/tabs'
 
 /**
- * The Connection Hub's strip over a **table**: its rows, its shape, the diagram of the namespace it
- * is in, and the statements that create it — one table, four ways of looking at it. Each is the
+ * The strip over a **table**, drawn by the Classic and Connection Hub shells: its rows, its shape,
+ * the diagram of the namespace it is in, and the statements that create it — one table, four ways
+ * of looking at it. Each is the
  * thing the tree's own menu opens (a table tab, a design tab, a diagram tab, and the read a
  * comparison's migration already makes), so the strip is a way between existing tabs and nothing
  * of its own. It is drawn only while the tab in front *is* a table's rows or its design.
  */
-export function HubObjectStrip() {
+export function ObjectStrip() {
   const tab = useTabsStore((s) => s.tabs.find((one) => one.id === s.activeId) ?? null)
   const openTable = useTabsStore((s) => s.openTable)
   const openDesign = useTabsStore((s) => s.openDesign)
