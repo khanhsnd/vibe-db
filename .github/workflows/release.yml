@@ -167,6 +167,15 @@ jobs:
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      # The notes are this version's section of CHANGELOG.md; a version with none there is not released.
+      - name: Read release notes
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          version="${VERSION#v}"
+          awk -v v="$version" '/^## \[/ { if (on) exit; on = index($0, "## [" v "]") == 1; next } on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "CHANGELOG.md has no section for $version" >&2; exit 1; fi
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -180,7 +189,7 @@ jobs:
           tag_name: ${{ inputs.version || github.ref_name }}
           target_commitish: ${{ github.sha }}
           name: Vibe DB ${{ inputs.version || github.ref_name }}
-          generate_release_notes: true
+          body_path: notes.md
           files: dist/*
 
   update-cask:

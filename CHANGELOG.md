@@ -1,0 +1,156 @@
+# Changelog
+
+Every release of Vibe DB, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/). The release workflow publishes a version's section below
+as that release's notes, so write a change under **Unreleased** as it lands — how a release is cut is
+[docs/features/updates.md](docs/features/updates.md#publishing-a-version).
+
+## [Unreleased]
+
+## [1.6.0] - 2026-12-11
+
+### Added
+- Three window layouts to pick between in Options, with a record panel, filter chips, a hub strip and
+  a console drawer.
+- A start page for an empty work area.
+- A data search box in place of the connection banner.
+
+### Removed
+- The command palette and its search boxes.
+
+### Changed
+- The README is rewritten with screenshots of the app.
+
+## [1.5.1] - 2026-12-07
+
+### Fixed
+- Grid edits never apply a change twice, nor a draft to another key; the Cell Editor stages what was
+  typed and lays JSON out losslessly.
+- A manual transaction stays open past the press that began it.
+- A read-only connection refuses whatever is not vouched for as a read.
+- A lost connection is said plainly, never as "0 rows affected".
+- A scheduled job never fires twice for one moment, and a running job stops cleanly when the app closes.
+- A prompted password is kept, a stale MCP session is redialled, and preferences move into a file.
+- Closing a tab stops its running statement or search; closing a session leaks no pool and never hangs
+  the window.
+- A designer's and a definition's unsaved draft stays with its tab; text typed while Format was on its
+  way is kept.
+- SQL Server string literals are written as `N'…'`; Oracle's empty value is read as the null it is.
+- Explain's prefix never turns a statement into `EXPLAIN ANALYZE`.
+- mysqldump's names go after `--`, and an engine's own tools refuse a proxied connection.
+- Buckets draw only the latest listing; an object key with a leading slash is sent as it is.
+- A workbook's inflated parts are bounded and a broken string table is refused.
+- The installer download is given minutes rather than thirty seconds.
+
+## [1.5.0] - 2026-11-12
+
+### Added
+- `vibe-db mcp`: an AI agent reads a ticked connection, read-only, through the app's own methods.
+
+## [1.4.1] - 2026-11-12
+
+### Added
+- A portable Windows ZIP beside the installer.
+- A release can be started from the Actions tab without pushing a tag.
+
+## [1.4.0] - 2026-11-12
+
+### Added
+- Follow a foreign key from a table tab; the header names the referenced table beside its arrow.
+
+## [1.3.0] - 2026-11-04
+
+### Added
+- The active tab is kept in view; F5 / Ctrl+R refreshes it.
+
+### Changed
+- Releases and the Homebrew Cask are published from this repository.
+
+## [1.2.2] - 2026-09-11
+
+### Fixed
+- NULL cells can be edited, and filters pick type-aware defaults.
+
+## [1.2.1] - 2026-08-24
+
+### Fixed
+- A drag in the grid picks cells, never the words inside them.
+
+## [1.2.0] - 2026-08-24
+
+### Added
+- A strip and a running cat say a run is working.
+
+### Changed
+- The Execute and Format keys move into tooltips.
+
+### Fixed
+- A run takes as long as the server allows.
+- Every column opens wide enough for its own header.
+
+## [1.1.3] - 2026-08-21
+
+### Fixed
+- An empty result is represented as a list.
+
+## [1.1.2] - 2026-08-21
+
+### Changed
+- Paging and scrolling in bucket views.
+
+## [1.1.1] - 2026-08-21
+
+### Added
+- Drop files onto a bucket to upload them.
+
+### Fixed
+- The application is called "Vibe DB" everywhere.
+
+## [1.1.0] - 2026-08-21
+
+### Added
+- S3-compatible object storage.
+- Metric history in the server monitor.
+
+## [1.0.10] - 2026-08-18
+
+### Changed
+- Documents are handled and rendered better in the value viewer.
+
+## [1.0.9] - 2026-08-18
+
+### Added
+- MongoDB infers field types and counts documents faster.
+
+## [0.1.8] - 2026-08-14
+
+### Fixed
+- The updater offers a published release whose version differs, not only a higher one.
+
+## [0.1.7] - 2026-08-14
+
+### Added
+- The first public build: MySQL, PostgreSQL, SQLite, SQL Server, Oracle, MongoDB and Redis; table
+  tabs, query tabs, the schema designer, diagrams, triggers, routines, materialized views, sequences,
+  events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
+  read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
+
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/khanhsnd/vibe-db/compare/v1.5.1...v1.6.0
+[1.5.1]: https://github.com/khanhsnd/vibe-db/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/khanhsnd/vibe-db/compare/v1.4.1...v1.5.0
+[1.4.1]: https://github.com/khanhsnd/vibe-db/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/khanhsnd/vibe-db/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/khanhsnd/vibe-db/compare/v1.2.2...v1.3.0
+[1.2.2]: https://github.com/khanhsnd/vibe-db/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/khanhsnd/vibe-db/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/khanhsnd/vibe-db/compare/v1.1.3...v1.2.0
+[1.1.3]: https://github.com/khanhsnd/vibe-db/compare/v1.1.2...v1.1.3
+[1.1.2]: https://github.com/khanhsnd/vibe-db/compare/v1.1.1...v1.1.2
+[1.1.1]: https://github.com/khanhsnd/vibe-db/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/khanhsnd/vibe-db/compare/v1.0.10...v1.1.0
+[1.0.10]: https://github.com/khanhsnd/vibe-db/compare/v1.0.9...v1.0.10
+[1.0.9]: https://github.com/khanhsnd/vibe-db/compare/v0.1.8...v1.0.9
+[0.1.8]: https://github.com/khanhsnd/vibe-db/compare/v0.1.7...v0.1.8
+[0.1.7]: https://github.com/khanhsnd/vibe-db/releases/tag/v0.1.7

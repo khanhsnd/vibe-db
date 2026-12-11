@@ -225,3 +225,7 @@ Prerequisites, the full list of commands and how to drive the backend from a bro
 | [docs/decisions.md](docs/decisions.md) | Deliberate choices that should not be "fixed" |
 | [docs/memory.md](docs/memory.md) | Measured memory baselines |
 | [docs/development.md](docs/development.md) | Toolchain, commands, testing against a real database |
+
+## License
+
+[MIT](LICENSE). What changed in each release is [CHANGELOG.md](CHANGELOG.md).
