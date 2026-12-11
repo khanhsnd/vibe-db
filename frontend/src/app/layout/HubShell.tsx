@@ -28,7 +28,7 @@ import { useUIStore } from '@/stores/ui'
 
 import { SearchDataBox } from './SearchDataBox'
 import { ConsoleDrawer } from './ConsoleDrawer'
-import { ObjectStrip } from './ObjectStrip'
+import { HubObjectStrip } from './HubObjectStrip'
 import { MenuBar } from './MenuBar'
 import { newConnectionItems } from './newMenu'
 import { DockGrip, type DockZone } from '@/shared/ui/PanelDock'
@@ -142,7 +142,7 @@ export function HubShell({
           work={
             <div className="flex h-full min-h-0 flex-col">
               <WorkspaceBar {...actions} status={status} />
-              <ObjectStrip />
+              <HubObjectStrip />
               <Split
                 // Each place keeps a size of its own, and a move remounts the group: the order and
                 // the direction of a group's panels are fixed when it is first drawn.
