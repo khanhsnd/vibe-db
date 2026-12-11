@@ -1,5 +1,3 @@
-import { Terminal } from 'lucide-react'
-
 import { AccountsView } from '@/features/accounts/AccountsView'
 import { BackupListView } from '@/features/backup/BackupListView'
 import { CompareView } from '@/features/compare/CompareView'
@@ -15,16 +13,18 @@ import { SourceEditor } from '@/features/schema/SourceEditor'
 import { TableDesigner } from '@/features/schema/TableDesigner'
 import { FindInSchemaView } from '@/features/search/FindInSchemaView'
 import { TableDataView } from '@/features/table/TableDataView'
-import { Button } from '@/shared/ui/Button'
 import { Empty } from '@/shared/ui/Empty'
 import { databaseKey, useConnectionsStore } from '@/stores/connections'
 import { useTabsStore } from '@/stores/tabs'
 
+import type { ShellActions } from './shell'
+import { StartPage } from './StartPage'
 import { TabBar } from './TabBar'
 
 const NO_DATABASES: string[] = []
 
-export function WorkArea({ onNewQuery }: { onNewQuery: () => void }) {
+export function WorkArea({ actions }: { actions: ShellActions }) {
+  const { onNewQuery } = actions
   const activeTab = useTabsStore((s) => s.tabs.find((t) => t.id === s.activeId) ?? null)
   const sessionId = useConnectionsStore((s) =>
     activeTab ? (s.sessions[activeTab.profileId]?.id ?? null) : null,
@@ -47,15 +47,10 @@ export function WorkArea({ onNewQuery }: { onNewQuery: () => void }) {
 
       <div className="min-h-0 flex-1">
         {activeTab === null ? (
-          <Empty
-            icon={<Terminal size={26} strokeWidth={1.5} />}
-            title="No open tabs"
-            hint="Open a query editor, or pick a table from the sidebar."
-            action={
-              <Button variant="primary" onClick={onNewQuery}>
-                New Query
-              </Button>
-            }
+          <StartPage
+            onOpenConnection={actions.onOpenConnection}
+            onNewConnection={actions.onNewConnection}
+            onNewQuery={onNewQuery}
           />
         ) : activeTab.kind === 'table' ? (
           sessionId === null ? (

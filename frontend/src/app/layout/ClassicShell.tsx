@@ -48,7 +48,7 @@ export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarRe
         <SplitHandle orientation="horizontal" />
 
         <SplitPanel id="work" minSize="30%">
-          <WorkArea onNewQuery={actions.onNewQuery} />
+          <WorkArea actions={actions} />
         </SplitPanel>
       </Split>
 

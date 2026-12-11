@@ -23,6 +23,8 @@ export interface ShellActions {
    * live connection with a database in front to search.
    */
   onSearchData: ((text: string) => void) | null
+  /** Dials a connection the way its tree row's caret does, and selects it — the start page's cards. */
+  onOpenConnection: (profileId: string) => void
 }
 
 export interface ShellProps {

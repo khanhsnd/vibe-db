@@ -84,7 +84,7 @@ export function RailShell({ actions, status, sidebar, sidebarRef, onSidebarResiz
           <SplitHandle orientation="horizontal" />
 
           <SplitPanel id="work" minSize="30%">
-            <WorkArea onNewQuery={actions.onNewQuery} />
+            <WorkArea actions={actions} />
           </SplitPanel>
         </Split>
       </div>

@@ -400,6 +400,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Touch any table, grid, cell or selection | [docs/grid.md](docs/grid.md) |
 | Touch the SQL editor or completion | [docs/editor.md](docs/editor.md) |
 | Change the window's arrangement — a layout, the rail, the hub | [docs/features/layouts.md](docs/features/layouts.md) |
+| Change the start page shown when no tab is open | [docs/features/start-page.md](docs/features/start-page.md) |
 | Touch the record panel of a table tab | [docs/features/record-panel.md](docs/features/record-panel.md) |
 | Write a component, a store, or a style | [docs/frontend.md](docs/frontend.md) |
 | Wonder why something looks wrong | [docs/decisions.md](docs/decisions.md) |

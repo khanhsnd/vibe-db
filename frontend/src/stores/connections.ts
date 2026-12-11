@@ -26,6 +26,7 @@ import {
   saveDatabaseFilters,
 } from '@/features/connections/databaseFilter'
 import type { ConnectionStatus, NodeKind, TreeNode } from '@/features/connections/tree'
+import { useRecentConnectionsStore } from '@/stores/recentConnections'
 import { useTransactionsStore } from '@/stores/transactions'
 
 export const connectionNodeId = (profileId: string) => `conn:${profileId}`
@@ -250,6 +251,8 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
         databases: { ...s.databases, [profileId]: names },
         expanded: new Set(s.expanded).add(connectionNodeId(profileId)),
       }))
+      // What the start page lists first. A connection the server refused is not one worth offering.
+      useRecentConnectionsStore.getState().touch(profileId)
     } catch (thrown) {
       set((s) => ({
         statuses: { ...s.statuses, [profileId]: 'error' },

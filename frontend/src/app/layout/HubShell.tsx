@@ -152,7 +152,7 @@ export function HubShell({
                 className="min-h-0 flex-1"
               >
                 <SplitPanel id="main" minSize="25%">
-                  <WorkArea onNewQuery={actions.onNewQuery} />
+                  <WorkArea actions={actions} />
                 </SplitPanel>
 
                 {drawer ? (

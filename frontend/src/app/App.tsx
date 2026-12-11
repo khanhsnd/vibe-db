@@ -702,6 +702,21 @@ export function App() {
     }
   }, [activeTab, selected, sessions, activeNamespace])
 
+  /**
+   * A start page card: the press a hub tile makes — the connection's own caret, which dials it (and
+   * asks for a password where one is needed) or unfolds it — and the row selected, so the bar and
+   * New Query follow it.
+   */
+  const openConnection = useCallback(
+    (profileId: string) => {
+      const root = roots.find((node) => node.kind === 'connection' && node.profileId === profileId)
+      if (!root) return
+      if (root.status !== 'connected' || !expanded.has(root.id)) toggleTreeNode(root)
+      selectNode(root, 'replace')
+    },
+    [roots, expanded, toggleTreeNode, selectNode],
+  )
+
   // The bar reports the connection the reader is *looking at* — the tab in front, or the row they
   // have selected where no tab is open. Reporting whichever session happened to be first would
   // name one server while the grid under it drew another's rows.
@@ -797,6 +812,7 @@ export function App() {
       onNewBucket: newBucket,
       onBackup: newBackup,
       onSearchData: searchData,
+      onOpenConnection: openConnection,
     },
     status,
     sidebar: {
