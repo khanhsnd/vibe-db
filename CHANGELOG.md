@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-11
+
 ### Fixed
 - A translucent window shows on Windows 10: there, with no Acrylic to draw, the whole window is
   faded to the Opacity slider's value, and both the switch and the slider apply at once.
@@ -189,7 +191,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/khanhsnd/vibe-db/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/khanhsnd/vibe-db/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/khanhsnd/vibe-db/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/khanhsnd/vibe-db/compare/v1.6.0...v1.7.0
