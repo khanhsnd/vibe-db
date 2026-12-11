@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
 ### Added
 - `Delete Schema` on a PostgreSQL or SQL Server schema in the tree.
 - The tree — with the rail or the hub's tiles beside it — moves to either edge of the window in all
@@ -150,7 +152,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/khanhsnd/vibe-db/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/khanhsnd/vibe-db/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/khanhsnd/vibe-db/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/khanhsnd/vibe-db/compare/v1.4.1...v1.5.0
