@@ -58,7 +58,12 @@ export type NodeKind =
   | 'partitions'
   | 'partition'
 
-export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error'
+/**
+ * Whether a connection is open. `lost` is a session that is still held but whose server stopped
+ * answering — the network dropped, the server went down — found by the liveness check in
+ * `useConnectionWatch`. It goes back to `connected` by itself once the server answers again.
+ */
+export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'lost' | 'error'
 
 export interface TreeNode {
   id: string

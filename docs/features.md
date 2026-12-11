@@ -66,6 +66,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | Feature | Read |
 |---|---|
 | Picking an engine, filling a profile in, TLS, a proxy, SSH, the environment guard, a connection's colour | [features/connections.md](features/connections.md) |
+| Whether a connection is still open — the liveness ping and `Connection lost` | [features/liveness.md](features/liveness.md) |
 | A connection that refuses to send anything that writes | [features/read-only.md](features/read-only.md) |
 | An AI agent reading a connection through `vibe-db mcp` | [features/mcp.md](features/mcp.md) |
 | What each of the seven engines has, and what it has not | [features/engines.md](features/engines.md) |

@@ -22,6 +22,7 @@ const NO_HISTORY: HistoryEntry[] = []
 
 const STATUS_WORDS: Record<ConnectionStatus, string> = {
   connected: 'Connected',
+  lost: 'Connection lost',
   connecting: 'Connecting…',
   error: 'Failed',
   idle: 'Not connected',

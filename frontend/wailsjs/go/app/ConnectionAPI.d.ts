@@ -98,6 +98,8 @@ export function ListAccounts(arg1:string):Promise<app.AccountList>;
 
 export function ListBackups(arg1:string,arg2:app.Namespace):Promise<Array<app.Backup>>;
 
+export function Ping(arg1:string):Promise<void>;
+
 export function ListDatabases(arg1:string):Promise<Array<string>>;
 
 export function ListProcesses(arg1:string):Promise<app.ProcessList>;

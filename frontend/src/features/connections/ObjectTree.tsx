@@ -384,7 +384,11 @@ export function ObjectTree({
                     pattern={databaseFilters[node.profileId] ?? ''}
                     // A shut connection has listed nothing, so it has no number rather than a zero:
                     // its branch is empty for a reason no pattern is responsible for.
-                    shown={node.status === 'connected' ? (node.children?.length ?? 0) : null}
+                    shown={
+                      node.status === 'connected' || node.status === 'lost'
+                        ? (node.children?.length ?? 0)
+                        : null
+                    }
                     onChange={(typed) => onDatabaseFilter(node.profileId, typed)}
                   />
                 ) : null}

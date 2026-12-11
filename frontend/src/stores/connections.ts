@@ -78,6 +78,8 @@ interface ConnectionsState {
   expanded: ReadonlySet<string>
   loading: boolean
   error: AppError | null
+  /** Why a connection whose status is `lost` was found lost, keyed by connection. */
+  lostWhy: Record<string, string>
 
   loadProfiles: () => Promise<void>
   saveProfile: (input: ProfileInput) => Promise<Profile>
@@ -92,6 +94,12 @@ interface ConnectionsState {
    */
   connect: (profileId: string, password: string, remember?: boolean) => Promise<void>
   disconnect: (profileId: string) => Promise<void>
+  /**
+   * Asks the server of an open connection whether it still answers, and says so in its status:
+   * `lost` when it does not, `connected` again once it does. A connection with no session, or one
+   * still dialling, is left alone.
+   */
+  checkLive: (profileId: string) => Promise<void>
   selectNamespace: (profileId: string, ns: Namespace) => void
   /**
    * Narrows what a connection's branch draws to the databases whose name holds `pattern`, or draws
@@ -183,6 +191,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
   expanded: new Set<string>(),
   loading: false,
   error: null,
+  lostWhy: {},
 
   loadProfiles: async () => {
     set({ loading: true })
@@ -301,9 +310,37 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
           tableSchemas: drop(s.tableSchemas),
           structures: drop(s.structures),
           statuses: { ...s.statuses, [profileId]: 'idle' },
+          lostWhy: without(s.lostWhy, profileId),
         }
       })
     }
+  },
+
+  checkLive: async (profileId) => {
+    const session = get().sessions[profileId]
+    if (!session) return
+
+    let why: string | null = null
+    try {
+      await connections.ping(session.id)
+    } catch (thrown) {
+      why = toAppError(thrown).message
+    }
+
+    set((s) => {
+      // The session may have been closed, or replaced by a new dial, while the ping was out: an
+      // answer about a session nobody holds any more says nothing about the one held now.
+      if (s.sessions[profileId]?.id !== session.id) return {}
+      const was = s.statuses[profileId]
+      if (was !== 'connected' && was !== 'lost') return {}
+
+      const status = why === null ? 'connected' : 'lost'
+      if (status === was && (why ?? '') === (s.lostWhy[profileId] ?? '')) return {}
+      return {
+        statuses: { ...s.statuses, [profileId]: status },
+        lostWhy: why === null ? without(s.lostWhy, profileId) : { ...s.lostWhy, [profileId]: why },
+      }
+    })
   },
 
   // Names the active namespace and nothing else. Expanding is `toggleNode`'s alone, or the two

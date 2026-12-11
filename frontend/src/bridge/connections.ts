@@ -1030,6 +1030,8 @@ export const connections = {
   rememberPassword: (profileId: string, password: string): Promise<Profile> =>
     call(() => api.RememberPassword(profileId, password)) as unknown as Promise<Profile>,
   disconnect: (sessionId: string) => call(() => api.Disconnect(sessionId)),
+  /** Whether an open session can still reach its server — see `useConnectionWatch`. */
+  ping: (sessionId: string) => call(() => api.Ping(sessionId)),
   listDatabases: (sessionId: string) => call(() => api.ListDatabases(sessionId)),
   listSchemas: (sessionId: string, database: string) =>
     call(() => api.ListSchemas(sessionId, database)),

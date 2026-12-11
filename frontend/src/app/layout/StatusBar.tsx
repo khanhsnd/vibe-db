@@ -25,13 +25,16 @@ export function StatusBar({
   elapsedMs,
   error,
 }: StatusInfo) {
+  // A failed dial and a server that stopped answering are both a host that is not there now.
+  const down = status === 'error' || status === 'lost'
+
   return (
     <footer className="flex h-6 shrink-0 items-center gap-2 border-t border-line bg-panel px-2.5 text-xs text-muted">
       {target ? (
         <Fact
-          icon={status === 'error' ? <TriangleAlert size={11} /> : <Globe size={11} />}
-          tint={status === 'error' ? 'text-danger' : undefined}
-          text={status === 'error' ? 'text-danger' : undefined}
+          icon={down ? <TriangleAlert size={11} /> : <Globe size={11} />}
+          tint={down ? 'text-danger' : undefined}
+          text={down ? 'text-danger' : undefined}
           plain
         >
           {target}

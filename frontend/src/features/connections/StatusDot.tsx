@@ -5,6 +5,7 @@ import type { ConnectionStatus } from './tree'
 const STYLES: Record<ConnectionStatus, string> = {
   connected: 'bg-accent border-accent',
   connecting: 'bg-warn border-warn animate-pulse',
+  lost: 'bg-danger border-danger animate-pulse',
   error: 'bg-danger border-danger',
   idle: 'bg-transparent border-line-strong',
 }
@@ -12,6 +13,7 @@ const STYLES: Record<ConnectionStatus, string> = {
 const LABELS: Record<ConnectionStatus, string> = {
   connected: 'Connected',
   connecting: 'Connecting',
+  lost: 'Connection lost',
   error: 'Last connection failed',
   idle: 'Not connected',
 }

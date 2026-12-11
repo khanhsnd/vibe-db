@@ -34,6 +34,7 @@ import {
   type PickHow,
   type TreeNode,
 } from '@/features/connections/tree'
+import { useConnectionWatch } from '@/features/connections/useConnectionWatch'
 import { useTreeMenu } from '@/features/connections/useTreeMenu'
 import { TaskDialog } from '@/features/schedule/TaskDialog'
 import { SchemaDialogs } from '@/features/schema/SchemaDialogs'
@@ -86,6 +87,8 @@ export function App() {
   const profiles = useConnectionsStore((s) => s.profiles)
   const sessions = useConnectionsStore((s) => s.sessions)
   const statuses = useConnectionsStore((s) => s.statuses)
+  const lostWhy = useConnectionsStore((s) => s.lostWhy)
+  useConnectionWatch()
   const databases = useConnectionsStore((s) => s.databases)
   const schemas = useConnectionsStore((s) => s.schemas)
   const objects = useConnectionsStore((s) => s.objects)
@@ -714,7 +717,8 @@ export function App() {
     (profileId: string) => {
       const root = roots.find((node) => node.kind === 'connection' && node.profileId === profileId)
       if (!root) return
-      if (root.status !== 'connected' || !expanded.has(root.id)) toggleTreeNode(root)
+      const open = root.status === 'connected' || root.status === 'lost'
+      if (!open || !expanded.has(root.id)) toggleTreeNode(root)
       selectNode(root, 'replace')
     },
     [roots, expanded, toggleTreeNode, selectNode],
@@ -776,9 +780,10 @@ export function App() {
     }
 
     const ns = activeTab?.namespace ?? activeNamespace[profileId] ?? NO_NAMESPACE
+    const lost = statuses[profileId] === 'lost'
 
     return {
-      status: 'connected',
+      status: lost ? 'lost' : 'connected',
       name: profile?.name ?? null,
       target: session.target,
       engine: profile?.engine ?? null,
@@ -792,12 +797,14 @@ export function App() {
       // A live connection has its host to report, so a failure nothing was waiting on gets a fact of
       // its own instead — otherwise the one action asked for from a menu rather than from a dialog,
       // a dump, could fail with nowhere to say so.
-      error: error?.message ?? null,
+      error: lost ? (lostWhy[profileId] ?? null) : (error?.message ?? null),
     }
   }, [
     activeTab,
     selected,
     sessions,
+    statuses,
+    lostWhy,
     profiles,
     activeNamespace,
     error,

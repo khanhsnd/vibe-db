@@ -81,7 +81,8 @@ export function HubShell({
     setFocusId(root.id)
     // A shut connection is dialled by its caret, and an open one that is folded is unfolded by it:
     // the tile is that same press, so nothing here dials anything of its own.
-    if (root.status !== 'connected' || !sidebar.expanded.has(root.id)) sidebar.onToggle(root)
+    const open = root.status === 'connected' || root.status === 'lost'
+    if (!open || !sidebar.expanded.has(root.id)) sidebar.onToggle(root)
     sidebar.onSelect(root, 'replace')
   }
 

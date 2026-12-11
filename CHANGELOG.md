@@ -8,6 +8,14 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-11
+
+### Fixed
+- The `Connected` pill no longer stays green after the server or the network has gone away. Every
+  open connection is pinged every fifteen seconds, when the window regains focus, and at once when a
+  statement fails for lack of a server; one that does not answer shows `Connection lost` in red,
+  with the reason on hover and in the bottom bar, and goes back to `Connected` once it answers again.
+
 ## [1.10.1] - 2026-12-11
 
 ### Added
@@ -242,7 +250,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.10.2...HEAD
+[1.10.2]: https://github.com/khanhsnd/vibe-db/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/khanhsnd/vibe-db/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/khanhsnd/vibe-db/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/khanhsnd/vibe-db/compare/v1.8.2...v1.9.0

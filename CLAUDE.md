@@ -375,6 +375,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Add or change a failure mode | [docs/errors.md](docs/errors.md) |
 | Find out what exists at all | [docs/features.md](docs/features.md) — the index, one file per feature under [docs/features/](docs/features/) |
 | Change how a connection is made or guarded — a proxy, a bastion, TLS | [docs/features/connections.md](docs/features/connections.md) |
+| Change how a connection is found to be lost, or the `Connected` pill | [docs/features/liveness.md](docs/features/liveness.md) |
 | Turn a connection read-only, or change what a read-only one refuses | [docs/features/read-only.md](docs/features/read-only.md) |
 | Change what an AI agent may see or do through `vibe-db mcp` | [docs/features/mcp.md](docs/features/mcp.md) |
 | Change the tree, the table list or a schema change | [docs/features/schema-tree.md](docs/features/schema-tree.md), [docs/features/schema-changes.md](docs/features/schema-changes.md) |

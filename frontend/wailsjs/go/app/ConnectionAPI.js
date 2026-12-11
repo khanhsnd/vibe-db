@@ -194,6 +194,10 @@ export function ListBackups(arg1, arg2) {
   return window['go']['app']['ConnectionAPI']['ListBackups'](arg1, arg2);
 }
 
+export function Ping(arg1) {
+  return window['go']['app']['ConnectionAPI']['Ping'](arg1);
+}
+
 export function ListDatabases(arg1) {
   return window['go']['app']['ConnectionAPI']['ListDatabases'](arg1);
 }

@@ -10,6 +10,7 @@ import type { StatusInfo } from './status'
 const TINTS: Record<ConnectionStatus, string> = {
   connected: 'border-success/40 bg-success/10 text-success',
   connecting: 'border-warn/40 bg-warn/10 text-warn',
+  lost: 'border-danger/40 bg-danger/10 text-danger',
   error: 'border-danger/40 bg-danger/10 text-danger',
   idle: 'border-line-strong bg-panel text-muted',
 }
@@ -31,7 +32,13 @@ export function ConnectionPill({ status, className }: { status: StatusInfo; clas
   // pill reads as nothing being connected rather than as a dial that went wrong.
   const state = status.status === 'error' && status.name === null ? 'idle' : status.status
   const words = STATUS_WORDS[state]
-  const why = state === 'error' && status.target ? `: ${status.target}` : ''
+  // A dial that failed says where it was going; a connection that was lost says what went wrong.
+  const why =
+    state === 'error' && status.target
+      ? `: ${status.target}`
+      : state === 'lost' && status.error
+        ? `: ${status.error}`
+        : ''
 
   return (
     <span

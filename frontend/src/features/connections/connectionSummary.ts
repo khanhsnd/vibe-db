@@ -7,6 +7,7 @@ export const STATUS_WORDS: Record<ConnectionStatus, string> = {
   idle: 'Not connected',
   connecting: 'Connecting…',
   connected: 'Connected',
+  lost: 'Connection lost',
   error: 'Failed to connect',
 }
 

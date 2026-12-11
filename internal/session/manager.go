@@ -229,6 +229,17 @@ func (m *Manager) Close(id string) error {
 	return s.close()
 }
 
+// Ping asks the server whether the session can still reach it. It goes through the pool, so a
+// connection the server cut is replaced on the way and the answer is about the server, not about
+// one socket.
+func (m *Manager) Ping(ctx context.Context, id string) error {
+	s, err := m.Get(id)
+	if err != nil {
+		return err
+	}
+	return s.driverSession.Ping(ctx)
+}
+
 func (m *Manager) CloseAll() {
 	m.mu.Lock()
 	sessions := m.sessions

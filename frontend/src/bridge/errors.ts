@@ -113,10 +113,32 @@ export function toAppError(thrown: unknown): AppError {
   return new AppError('INTERNAL', 'Something went wrong.', undefined, raw)
 }
 
+/**
+ * The failures that say a server may have gone away rather than that a statement was wrong. Any
+ * bound call answering one of them asks for the liveness check at once, instead of leaving the
+ * window saying `Connected` until the next tick of its clock.
+ */
+const TROUBLE: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
+  'CONNECTION_LOST',
+  'HOST_UNREACHABLE',
+  'TIMEOUT',
+  'SESSION_NOT_FOUND',
+])
+
+const troubleListeners = new Set<() => void>()
+
+/** Hears every bound call that failed with a `TROUBLE` code. Answers the unsubscribe. */
+export function onConnectionTrouble(listener: () => void): () => void {
+  troubleListeners.add(listener)
+  return () => troubleListeners.delete(listener)
+}
+
 export async function call<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation()
   } catch (thrown) {
-    throw toAppError(thrown)
+    const error = toAppError(thrown)
+    if (TROUBLE.has(error.code)) troubleListeners.forEach((listener) => listener())
+    throw error
   }
 }

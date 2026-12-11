@@ -42,7 +42,8 @@ an address, and a production server is not something a reader should learn about
 success colour, `Connecting…` in the warning one, `Failed to connect` in the danger one and
 `Not connected` muted, each with its glyph (`ConnectionPill`). It reads the same `status` the box's
 dot does, so the two cannot disagree, and it sits on the top bar of all three layouts. Its hover
-names the connection and, for a failed dial, why. A failure with no connection in front is not a
+names the connection and, for a failed dial, why. `Connected` is checked rather than remembered — see
+[liveness.md](liveness.md). A failure with no connection in front is not a
 connection's, so the pill says `Not connected` and the bottom bar carries the failure.
 
 - **It searches the tab in front**, not whichever session happens to be first — and where no tab is

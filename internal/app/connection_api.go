@@ -26,6 +26,8 @@ const (
 	// bastion's because a proxy negotiates and does not authenticate a key.
 	proxyTimeout = 6 * time.Second
 	queryTimeout = 15 * time.Second
+	// pingTimeout bounds the liveness check the window runs on every open session — see Ping.
+	pingTimeout = 5 * time.Second
 
 	// noDeadline leaves a read bounded by StopTableRows rather than by a clock — see rowsTimeout.
 	noDeadline = 0
@@ -229,6 +231,15 @@ func (a *ConnectionAPI) open(stored domain.ConnectionProfile, password string) (
 
 func (a *ConnectionAPI) Disconnect(sessionID string) error {
 	return wrapError(a.sessions.Close(sessionID))
+}
+
+// Ping says whether an open session can still reach its server — what keeps the window's
+// `Connected` honest after the network or the server has gone away. It is short on purpose: a
+// server that takes longer than pingTimeout to answer a ping is not one a reader can work with.
+func (a *ConnectionAPI) Ping(sessionID string) error {
+	ctx, cancel := a.withTimeout(pingTimeout)
+	defer cancel()
+	return wrapError(a.sessions.Ping(ctx, sessionID))
 }
 
 func (a *ConnectionAPI) ListDatabases(sessionID string) ([]string, error) {
