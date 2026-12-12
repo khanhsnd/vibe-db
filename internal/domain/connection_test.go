@@ -55,7 +55,11 @@ func TestValidate(t *testing.T) {
 		{"blank user", func(p *ConnectionProfile) { p.User = "" }, "user"},
 		{"unsupported engine", func(p *ConnectionProfile) { p.Engine = "cassandra" }, "engine"},
 		{"unknown tls mode", func(p *ConnectionProfile) { p.TLS.Mode = "sometimes" }, "tlsMode"},
-		{"unknown environment", func(p *ConnectionProfile) { p.Environment = "uat" }, "environment"},
+		{"a tag the reader named", func(p *ConnectionProfile) { p.Environment = "uat" }, ""},
+		{"a tag with spaces around it", func(p *ConnectionProfile) { p.Environment = " uat" }, "environment"},
+		{"a tag spelled like a built-in", func(p *ConnectionProfile) { p.Environment = "Production" }, "environment"},
+		{"a tag too long for a badge", func(p *ConnectionProfile) { p.Environment = "a-very-long-tag-name-indeed" }, "environment"},
+		{"a tag with a control character", func(p *ConnectionProfile) { p.Environment = "qa\n" }, "environment"},
 		{"unknown auth", func(p *ConnectionProfile) { p.Auth = "kerberos" }, "auth"},
 		{
 			"postgres without a database",
@@ -387,5 +391,20 @@ func TestProxyAddressBracketsIPv6(t *testing.T) {
 	proxy := ProxyOptions{Host: "::1", Port: DefaultSOCKSPort}
 	if got, want := proxy.Address(), "[::1]:1080"; got != want {
 		t.Errorf("Address() = %q, want %q", got, want)
+	}
+}
+
+// A tag the reader named is a label: it is coloured, and it guards nothing beyond what every
+// environment guards — an unfiltered write.
+func TestACustomTagGuardsOnlyWhatEveryEnvironmentDoes(t *testing.T) {
+	tag := Environment("uat")
+	if tag.Guarded() {
+		t.Fatal("a tag of the reader's own is not guarded")
+	}
+	if tag.NeedsConfirmation(HazardWrite) {
+		t.Fatal("a write on a custom tag is not confirmed")
+	}
+	if !tag.NeedsConfirmation(HazardUnfiltered) {
+		t.Fatal("an unfiltered write is confirmed everywhere, a custom tag included")
 	}
 }

@@ -4,6 +4,8 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type Engine string
@@ -121,7 +123,8 @@ func (e Engine) NeedsDatabase() bool {
 	}
 }
 
-// Environment is what a server is *for*, and the one fact about a profile that changes how the
+// Environment is what a server is *for* — one of the three below, or a tag the reader named —
+// and the one fact about a profile that changes how the
 // app behaves rather than how it connects: every surface wearing a connection's name wears its
 // colour, and a statement that cannot be taken back is confirmed before it runs on a guarded one.
 type Environment string
@@ -135,13 +138,44 @@ const (
 	EnvironmentProduction  Environment = "production"
 )
 
-func (e Environment) Valid() bool {
+// MaxEnvironmentLength is how long a tag the reader names may be: long enough for
+// `qa-eu-west`, short enough that the badge beside a connection's name stays a badge.
+const MaxEnvironmentLength = 24
+
+// Builtin says the environment is one of the three this app names itself, whose colours are a
+// traffic light and one of which is guarded.
+func (e Environment) Builtin() bool {
 	switch e {
-	case EnvironmentUnset, EnvironmentDevelopment, EnvironmentStaging, EnvironmentProduction:
+	case EnvironmentDevelopment, EnvironmentStaging, EnvironmentProduction:
 		return true
 	default:
 		return false
 	}
+}
+
+// Valid accepts the three built-in environments, none, and a **tag the reader named** — any
+// short label of their own, `uat` or `qa-eu`. A tag of their own is a label and guards nothing,
+// so one spelled like a built-in in another case (`Production`, `STAGING`) is refused rather than
+// saved: it would wear a name that promises a confirmation it does not give.
+func (e Environment) Valid() bool {
+	if e == EnvironmentUnset || e.Builtin() {
+		return true
+	}
+	name := string(e)
+	if strings.TrimSpace(name) != name || utf8.RuneCountInString(name) > MaxEnvironmentLength {
+		return false
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) {
+			return false
+		}
+	}
+	for _, builtin := range []Environment{EnvironmentDevelopment, EnvironmentStaging, EnvironmentProduction} {
+		if strings.EqualFold(name, string(builtin)) {
+			return false
+		}
+	}
+	return true
 }
 
 // Guarded says a statement that cannot be taken back has to be answered for before it runs here.

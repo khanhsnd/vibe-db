@@ -4,7 +4,6 @@ import { Check, FolderOpen } from 'lucide-react'
 import {
   ACCESS_MODES,
   CONNECTION_COLOURS,
-  ENVIRONMENTS,
   PROXY_KINDS,
   proxyPort,
   TLS_MODES,
@@ -19,6 +18,7 @@ import {
   type StoreInput,
 } from '@/bridge/objects'
 import { colourSwatch } from '@/features/connections/ConnectionColour'
+import { EnvironmentPicker } from '@/features/connections/EnvironmentPicker'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
@@ -303,17 +303,11 @@ export function StoreDialog({
               hint="What this connection is for. A production one asks before anything that cannot be taken back."
             >
               {(id) => (
-                <SelectInput
+                <EnvironmentPicker
                   id={id}
                   value={draft.environment}
-                  onChange={(e) => change({ environment: e.target.value })}
-                >
-                  {ENVIRONMENTS.map((one) => (
-                    <option key={one.value} value={one.value}>
-                      {one.label}
-                    </option>
-                  ))}
-                </SelectInput>
+                  onChange={(value) => change({ environment: value })}
+                />
               )}
             </Field>
 

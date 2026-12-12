@@ -180,8 +180,19 @@ can reach the tunnel.
 ## Which environment a connection is for
 
 **A connection says what it is for, and every surface that names it says so too.** The environment
-is picked in the dialog — none, Development, Staging or Production — and it is the one fact about a
-profile that changes how the app *behaves* rather than how it connects.
+is picked in the dialog — none, Development, Staging, Production, or **a tag the reader named** — and
+it is the one fact about a profile that changes how the app *behaves* rather than how it connects.
+
+- **`New tag…` names one of the reader's own** — `uat`, `qa-eu` — up to 24 characters. It is kept
+  on the profile and nowhere else: the picker offers every tag some database connection or bucket
+  already wears under *Your tags*, so one no profile carries any more simply stops being offered,
+  and there is no list of tags to manage. `domain.Environment.Valid` decides what one may be spelled
+  as; the picker is `features/connections/EnvironmentPicker.tsx`, shared with the bucket dialog.
+- **A tag of the reader's own is a label and guards nothing** beyond what every environment guards
+  (an unfiltered write). It is drawn in one colour of its own, `--env-custom`, outside the traffic
+  light, and its tab chip is its first four letters. Typing a built-in's name in any case picks the
+  built-in, and the Go side refuses `Production` as a tag, because a label that reads "production"
+  and confirms nothing is exactly the mistake the environment exists to prevent.
 
 - The colours are a traffic light on purpose: what green, amber and red already mean is the whole
   reason the label is worth drawing. They are `--env-*` tokens in `shared/theme/tokens.css` and

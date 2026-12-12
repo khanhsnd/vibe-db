@@ -15,7 +15,6 @@ import {
   AUTH_METHODS,
   accessInfo,
   authInfo,
-  ENVIRONMENTS,
   PROXY_KINDS,
   SSH_AUTHS,
   TLS_MODES,
@@ -39,7 +38,7 @@ import { useConnectionsStore } from '@/stores/connections'
 
 import { EngineIcon } from './EngineIcon'
 import { EnginePicker } from './EnginePicker'
-import { EnvironmentDot } from './EnvironmentDot'
+import { EnvironmentPicker } from './EnvironmentPicker'
 import { McpPane } from './McpPane'
 
 /** Tall enough that every tab is the same height, so switching one never moves the footer. */
@@ -339,25 +338,16 @@ export function ConnectionDialog({ open, initial, onOpenChange }: ConnectionDial
 
                   <Field
                     label="Environment"
-                    hint="Colours this connection everywhere, and decides what is confirmed before it runs."
+                    hint="Colours this connection everywhere, and decides what is confirmed before it runs. New tag… names your own."
                     error={fieldError('environment')}
                   >
                     {(id, invalid) => (
-                      <div className="flex items-center gap-2">
-                        <EnvironmentDot environment={form.environment} />
-                        <SelectInput
-                          id={id}
-                          invalid={invalid}
-                          value={form.environment}
-                          onChange={(e) => update('environment', e.target.value)}
-                        >
-                          {ENVIRONMENTS.map((one) => (
-                            <option key={one.value} value={one.value}>
-                              {one.label}
-                            </option>
-                          ))}
-                        </SelectInput>
-                      </div>
+                      <EnvironmentPicker
+                        id={id}
+                        invalid={invalid}
+                        value={form.environment}
+                        onChange={(value) => update('environment', value)}
+                      />
                     )}
                   </Field>
 

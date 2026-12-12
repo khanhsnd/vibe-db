@@ -143,8 +143,10 @@ export function tlsUsesFiles(mode: string): boolean {
  * a statement that cannot be taken back is confirmed before it runs on a guarded one.
  *
  * `''` is a connection that has not said, which is every connection saved before this existed.
+ * Anything other than the three built-ins is a **tag the reader named** — `uat`, `qa-eu` — which
+ * is a label and guards nothing; `domain.Environment.Valid` decides what one may be spelled as.
  */
-export type Environment = '' | 'development' | 'staging' | 'production'
+export type Environment = '' | 'development' | 'staging' | 'production' | (string & {})
 
 export interface EnvironmentInfo {
   value: Environment
@@ -158,17 +160,66 @@ export interface EnvironmentInfo {
   colour: string
   /** Whether anything that writes is answered for before it runs here. Production alone is. */
   guarded: boolean
+  /** Whether this is a tag the reader named rather than one of the app's own. */
+  custom: boolean
 }
 
 export const ENVIRONMENTS = [
-  { value: '', label: 'None', short: '', colour: 'var(--env-none)', guarded: false },
-  { value: 'development', label: 'Development', short: 'DEV', colour: 'var(--env-development)', guarded: false },
-  { value: 'staging', label: 'Staging', short: 'STG', colour: 'var(--env-staging)', guarded: false },
-  { value: 'production', label: 'Production', short: 'PROD', colour: 'var(--env-production)', guarded: true },
+  { value: '', label: 'None', short: '', colour: 'var(--env-none)', guarded: false, custom: false },
+  {
+    value: 'development',
+    label: 'Development',
+    short: 'DEV',
+    colour: 'var(--env-development)',
+    guarded: false,
+    custom: false,
+  },
+  {
+    value: 'staging',
+    label: 'Staging',
+    short: 'STG',
+    colour: 'var(--env-staging)',
+    guarded: false,
+    custom: false,
+  },
+  {
+    value: 'production',
+    label: 'Production',
+    short: 'PROD',
+    colour: 'var(--env-production)',
+    guarded: true,
+    custom: false,
+  },
 ] as const satisfies readonly EnvironmentInfo[]
 
+/** How long a tag the reader names may be — `domain.MaxEnvironmentLength`. */
+export const MAX_TAG_LENGTH = 24
+
 export function environmentInfo(environment: string): EnvironmentInfo {
-  return ENVIRONMENTS.find((info) => info.value === environment) ?? ENVIRONMENTS[0]
+  const builtin = ENVIRONMENTS.find((info) => info.value === environment)
+  if (builtin) return builtin
+  return {
+    value: environment,
+    label: environment,
+    short: environment.slice(0, 4).toUpperCase(),
+    colour: 'var(--env-custom)',
+    guarded: false,
+    custom: true,
+  }
+}
+
+/**
+ * What a tag typed into the picker is saved as: trimmed, and — when it is a built-in spelled in
+ * another case, `Production` or `STAGING` — the built-in itself, because a tag that reads
+ * "production" and guards nothing is exactly the mistake the environment exists to prevent.
+ */
+export function normalizeTag(typed: string): Environment {
+  const name = typed.trim()
+  const lower = name.toLowerCase()
+  const builtin = ENVIRONMENTS.find(
+    (info) => info.value !== '' && (info.value === lower || info.label.toLowerCase() === lower),
+  )
+  return builtin ? builtin.value : name
 }
 
 /**

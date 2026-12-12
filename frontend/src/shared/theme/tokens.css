@@ -96,6 +96,9 @@
   --env-staging: #d29922;
   --env-production: #f85149;
   --env-none: #8a94a4;
+  /** A tag the reader named. One colour for all of them, outside the traffic light, because a tag
+      of their own is a label and promises nothing the light does. */
+  --env-custom: #a371f7;
 
   /** One per colour a connection may be marked with. They say nothing — that is the point: an
       environment means something everywhere, and this means only "this one, not that one", which
@@ -270,6 +273,7 @@
   --env-staging: #9a6700;
   --env-production: #cf222e;
   --env-none: #6b7480;
+  --env-custom: #8250df;
 
   --conn-red: #cf222e;
   --conn-orange: #bc4c00;
@@ -392,6 +396,7 @@
   --color-env-staging: var(--env-staging);
   --color-env-production: var(--env-production);
   --color-env-none: var(--env-none);
+  --color-env-custom: var(--env-custom);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
