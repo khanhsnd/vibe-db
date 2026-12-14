@@ -102,7 +102,7 @@ export function App() {
   const loadSnippets = useSnippetsStore((s) => s.load)
   const connect = useConnectionsStore((s) => s.connect)
   const selectNamespace = useConnectionsStore((s) => s.selectNamespace)
-  const loadSchemas = useConnectionsStore((s) => s.loadSchemas)
+  const revealLoneSchema = useConnectionsStore((s) => s.revealLoneSchema)
   const loadObjects = useConnectionsStore((s) => s.loadObjects)
   const loadBackups = useConnectionsStore((s) => s.loadBackups)
   const loadAccounts = useConnectionsStore((s) => s.loadAccounts)
@@ -402,8 +402,9 @@ export function App() {
       const ns = node.namespace
       if (!ns) return
 
+      // A database holding a single schema opens straight through to that schema's tables.
       if (node.kind === 'database' && !ownsObjects(node)) {
-        void loadSchemas(node.profileId, ns.database)
+        void revealLoneSchema(node.profileId, ns.database)
       }
       if (ownsObjects(node) || isObjectFolder(node)) void loadObjects(node.profileId, ns)
       // Backups is not one of those object folders and is not filled by their read: it is a folder
@@ -411,7 +412,7 @@ export function App() {
       if (node.kind === 'backups') void loadBackups(node.profileId, ns)
       if (node.table !== undefined) void loadStructure(node.profileId, ns, node.table)
     },
-    [loadSchemas, loadObjects, loadBackups, loadAccounts, loadStructure],
+    [revealLoneSchema, loadObjects, loadBackups, loadAccounts, loadStructure],
   )
 
   // Opening a closed connection means dialling it: a disconnected connection node still carries

@@ -58,6 +58,16 @@ only fills in numbers. Clicking the node that owns tables — a MySQL database, 
 MongoDB database — marks it the active namespace for that connection, which is what a new query tab
 inherits, and the row is drawn in the success colour to say so.
 
+**A level with one thing on it opens by itself, down to `Tables` and no further.** When a connection
+lands and the tree draws exactly one database under it — counting what the
+[database filter](#filtering-a-connections-databases) leaves, since that is what the reader sees —
+that database opens, and so does its `Tables` folder, with the objects read; on an engine with
+schemas the database opens and, if its schemas come back as exactly one, that schema and its
+`Tables` folder open in turn. The same holds when a reader opens a PostgreSQL database by hand and it
+holds a single schema. Only `Tables` opens — Views, Functions and the rest stay the reader's — and it
+happens on the read that **first** lists the schemas, so a schema the reader shut stays shut when its
+database is reopened (`revealLoneDatabase`, `revealLoneSchema`).
+
 **A namespace's badge is how much is in it, and a Redis database's is how many keys.** On every other
 engine that number is what the read already listed — every object folder added up —
 but a key space lists one fixed table, so counting the list would say `1` of every database. The

@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { create, type StateCreator } from 'zustand'
 
 import { accountKey, listAccounts, type AccountList } from '@/bridge/accounts'
 import { backups as backupFiles, type Backup } from '@/bridge/backup'
@@ -108,6 +108,17 @@ interface ConnectionsState {
    */
   setDatabaseFilter: (profileId: string, pattern: string) => void
   loadSchemas: (profileId: string, database: string) => Promise<void>
+  /**
+   * Opens the way down to the one namespace a connection has, as far as its `Tables` folder and no
+   * further: a single database, or a database holding a single schema, is a level with nothing to
+   * choose between, and a caret that has to be pressed anyway is a press that says nothing.
+   */
+  revealLoneDatabase: (profileId: string) => Promise<void>
+  /**
+   * The same for a database the reader has just opened: when its schemas are read for the first
+   * time and there is exactly one, that schema and its `Tables` folder open with it.
+   */
+  revealLoneSchema: (profileId: string, database: string) => Promise<void>
   loadObjects: (profileId: string, ns: Namespace) => Promise<void>
   loadTableSchemas: (profileId: string, ns: Namespace) => Promise<void>
   loadStructure: (profileId: string, ns: Namespace, table: string) => Promise<void>
@@ -173,6 +184,26 @@ export type ChangeSchema = (sessionId: string) => Promise<void>
 export interface SchemaTarget {
   namespace: Namespace
   table?: string
+}
+
+type SetState = Parameters<StateCreator<ConnectionsState>>[0]
+type GetState = Parameters<StateCreator<ConnectionsState>>[1]
+
+/**
+ * Opens a namespace and its `Tables` folder — that folder alone, the others staying the reader's to
+ * open — and reads the objects the folder's badge and rows are drawn from.
+ */
+function revealTables(
+  set: SetState,
+  get: GetState,
+  profileId: string,
+  namespaceNodeId: string,
+  ns: Namespace,
+) {
+  set((s) => ({
+    expanded: new Set(s.expanded).add(namespaceNodeId).add(folderNodeId('tables', profileId, ns)),
+  }))
+  void get().loadObjects(profileId, ns)
 }
 
 export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
@@ -262,6 +293,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
       }))
       // What the start page lists first. A connection the server refused is not one worth offering.
       useRecentConnectionsStore.getState().touch(profileId)
+      void get().revealLoneDatabase(profileId)
     } catch (thrown) {
       set((s) => ({
         statuses: { ...s.statuses, [profileId]: 'error' },
@@ -372,6 +404,42 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
     } catch (thrown) {
       set({ error: toAppError(thrown) })
     }
+  },
+
+  revealLoneDatabase: async (profileId) => {
+    const { profiles, databases, databaseFilters } = get()
+    const profile = profiles.find((one) => one.id === profileId)
+    if (!profile) return
+
+    // What the tree *draws*, not what the server holds: a filter narrowed to one database is a
+    // connection with one database as far as the reader is concerned.
+    const shown = filterDatabases(databases[profileId] ?? [], databaseFilters[profileId] ?? '')
+    const database = shown[0]
+    if (shown.length !== 1 || database === undefined) return
+
+    if (!engineInfo(profile.engine).hasSchemas) {
+      revealTables(set, get, profileId, databaseNodeId(profileId, database), namespaceOf(database))
+      return
+    }
+
+    set((s) => ({ expanded: new Set(s.expanded).add(databaseNodeId(profileId, database)) }))
+    await get().revealLoneSchema(profileId, database)
+  },
+
+  revealLoneSchema: async (profileId, database) => {
+    // Only the read that *first* lists the schemas opens one: a reader who shut the schema and then
+    // reopened its database has said which way they want it, and the tree does not argue.
+    if (get().schemas[databaseKey(profileId, database)]) return
+    await get().loadSchemas(profileId, database)
+
+    const state = get()
+    const names = state.schemas[databaseKey(profileId, database)] ?? []
+    const schema = names[0]
+    if (names.length !== 1 || schema === undefined) return
+    if (!state.expanded.has(databaseNodeId(profileId, database))) return
+
+    const ns = namespaceOf(database, schema)
+    revealTables(set, get, profileId, schemaNodeId(profileId, ns), ns)
   },
 
   loadObjects: async (profileId, ns) => {
