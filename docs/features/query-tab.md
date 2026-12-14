@@ -211,7 +211,7 @@ the server rejects.
   *prefix* of the result, and the pager cuts pages out of it in memory — turning to a page it
   already holds reads nothing. A total shown as `1,000+` on the status line says the prefix stopped
   at the toolbar's `Limit`, and that is also what keeps `Next` alive on the last page: asking for a
-  page past the prefix, or clearing the gear's `Limit records`, **replays the statement for as many
+  page past the prefix, or picking `All rows…` under the grid, **replays the statement for as many
   rows as that needs**. So lifting the bound really does load all, and paging is never stuck at the
   limit. Two things follow from the replay: a statement
   with no `ORDER BY` may reshuffle what lands on a page, and the reader keeps their page number

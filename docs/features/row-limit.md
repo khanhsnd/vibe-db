@@ -9,16 +9,25 @@ with the count already in force and applies it at once, so the number on screen 
 that will run; typing commits per keystroke, and clearing the box keeps the last valid count rather
 than fighting the typist.
 
-The **grid pager's** is the gear at the end of the pager, and it is a *checkbox* plus a count —
-`Limit records`, then how many `records per page`. Lifting the bound is a different kind of read
-rather than a bigger one, and a checkbox says that where one more entry in a list of sizes would
-have hidden it. The count survives the bound being lifted, so turning it back on restores what it
-was; it commits per keystroke for the same reason the dropdown's does.
+The **grid pager's** sits at the end of the pager and **says the size in force** — `100 / page` — so
+nobody has to open anything to learn it (`GridPager`'s `PageSize`). It used to be a gear holding a
+checkbox and a count; the gear read as *settings* rather than *page size*, was the same glyph as
+Options, hid the number it held, and read the server once per keystroke. Now:
+
+- **A pick applies at once**: 50, 100, 500 or 1 000 a page, and the size in force where it is none of
+  those.
+- **`Custom…` opens a box beside it that applies on `Enter` or on leaving it**, and `Escape` puts the
+  dropdown back. It does **not** apply per keystroke, unlike the query toolbar's: there a count only
+  sizes the *next* Execute, here every size is a read, and typing `1000` would be four of them.
+- **`All rows…` sits below a rule**, with an ellipsis, because lifting the bound is a different kind
+  of read rather than a bigger one. Where the total is above 50 000 (`CONFIRM_ALL_ABOVE`), or is only
+  a floor because a query result stopped at its limit, it is **confirmed first** in a popover over
+  the dropdown that names the count; below that it applies like any other size.
 
 | Control | Sizes | Default | What it sizes |
 |---|---|---|---|
 | Query toolbar `Limit` | 100, 1 000, 10 000, or typed | 1 000 | The rows one **Execute** may return — the first prefix, not a ceiling, since the pager can replay for more. Hitting it is reported as a `+` on the status line's total rather than passed off as the whole answer. It sizes the *next* Execute, so a pager that grew past it leaves it alone. |
-| Grid pager gear | any typed count | 100 | One page of the grid. Clearing `Limit records` collapses the walk to a single page, so the pager sizes itself by the row total and the arrows go dead — and on a query result it first fetches every row, because otherwise it would only mean all of the prefix. On a **table** tab that read is streamed and watched, below. |
+| Grid pager `/ page` | 50, 100, 500, 1 000, or typed | 100 | One page of the grid. `All rows…` collapses the walk to a single page, so the pager sizes itself by the row total and the arrows go dead — and on a query result it first fetches every row, because otherwise it would only mean all of the prefix. On a **table** tab that read is streamed and watched, below. |
 
 Lifting the bound is deliberately the *only* way to fetch unbounded, so the bounded defaults of
 [decisions.md](../decisions.md) cannot be lost by accident. It travels the wire as the sentinel

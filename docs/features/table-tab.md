@@ -22,8 +22,8 @@ A tab loads 100 rows per page by default, ordered by primary key so paging is st
 until a header's `⋮` menu, or the Filter & Sort panel, gives it keys of its own; those travel into the
 read's `ORDER BY` and therefore order the whole table rather than the page on screen.
 **Paging lives on the right of the bar under the grid** — first, back, the page typed into a box,
-forward, last — with a **gear** beside it that opens `Limit records` and the count that sizes a page,
-and can lift the bound entirely; see [the row limit](row-limit.md). **Under that bar is the status
+forward, last — with the **page size** beside it written out, `100 / page`, which is also where every
+row is asked for; see [the row limit](row-limit.md). **Under that bar is the status
 line**: the read that produced the rows with a copy beside it, where the reader is in what it
 returned, and how long ago it landed. The left of the control bar is where rows are added, deleted,
 applied and discarded: it is the same `GridFooter` every grid has, and [grid.md](../grid.md)

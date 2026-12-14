@@ -433,20 +433,20 @@ Every grid sits above one `GridFooter`, which is where a row is *acted on* rathe
   than four callbacks that can never run.
 - Delete is the only one that needs a selection; Apply and Discard need something pending.
 - The right-hand side is the caller's, and both surfaces hand it the same `GridPager`: **first,
-  back, the page in force, forward, last**, and one gear. Nothing on it counts rows — that belongs
-  to the status line below — so the walk stays a walk. The page in force is an **input** rather
+  back, the page in force out of how many, forward, last**, and the page size written out. Nothing
+  on it counts rows — that belongs to the status line below — so the walk stays a walk. The page in
+  force is an **input** rather
   than a label: a page is typed into it and committed with `Enter` or by leaving the box, and
   `Escape` puts the box back to the page the grid is showing. Only where the rows come from differs
   — the table view walks the server, and a query result is paged inside `usePageWindow` out of the
   rows it already holds — and `paging.ts` is the arithmetic all four of them share, so the arrows
   and the words under them cannot disagree on where a page begins. `partial` is what keeps `Next`
   alive on the last page: the total is a floor rather than a count, so the caller can go and fetch
-  the rest, and a *typed* page past that floor is allowed for the same reason.
-- **The gear is the whole page-size control**, a popover holding `Limit records` and a count.
-  Unchecking it asks for **every** row, which is a different kind of read rather than a bigger one —
-  streamed and watched on a table tab, a replay of the statement on a query result — and that is
-  why it is a checkbox and not one more entry in a list of sizes. The typed count survives the
-  bound being lifted, so turning it back on restores what it was.
+  the rest, and a *typed* page past that floor is allowed for the same reason. Beside the box is
+  `/ 129`, how many pages there are, with a `+` where the total is a floor.
+- **The page size is a dropdown that says what it is** — `100 / page` — rather than a gear, so the
+  size in force is read without a press; what it offers and how `All rows…` is guarded is
+  [the row limit](features/row-limit.md).
 - The bar carries `--surface-bar` rather than `--surface-panel`, so it reads as controls and not
   as the status line that may sit directly below it. Every strip of controls uses that surface, the
   toolbars and the head strip above a grid included; a surface's own toolbar and that head strip are
@@ -476,7 +476,7 @@ SELECT * FROM `shop`.`users` ORDER BY `id` LIMIT 100 OFFSET 0  ⧉ │ Record 19
 - **The tail of the statement is pinned, and the ellipsis eats the column list instead**
   (`PINNED_WORDS`). A statement is nearly always wider than the bar, and everything that *moves* —
   `LIMIT 100 OFFSET 300`, or its absence — is the last four words of it, so truncating from the
-  right hid the only part worth watching: turning a page or clearing `Limit records` looked like
+  right hid the only part worth watching: turning a page or picking `All rows…` looked like
   nothing had happened. The column list is what gets clipped, being the same list on every page.
 - **The statement is text and a drag selects it** (`.selectable`), so part of it can be copied without
   the button; the gap before the pinned tail is a real space, so what is copied reads as the
