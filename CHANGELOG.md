@@ -8,6 +8,26 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-14
+
+### Added
+- A query tab with text in it is kept when it closes — newest first, 30 at most — and
+  `Ctrl+Shift+T` or File → Reopen Closed Query opens the newest again.
+- The sidebar has a **History** section beside Connections, listing closed query tabs and the newest
+  statements run; a press opens a query tab and runs nothing.
+- `New Query` heads the right-click menu of an open connection's rows, from the connection down to
+  a table, and opens the tab in that row's namespace.
+- A connection with a single database — or a database with a single schema — opens straight
+  through to its `Tables` folder.
+
+### Changed
+- The grid's page size is a labelled dropdown (`100 / page`: 50, 100, 500, 1,000, Custom…, All
+  rows…) in place of the gear; `All rows…` asks first when the table is large, and the page box shows
+  `/ N` pages.
+- The window has one arrangement: the Activity Rail and Connection Hub layouts and their picker in
+  Options are gone.
+- The Options dialog no longer carries the line under its title.
+
 ## [1.10.2] - 2026-12-11
 
 ### Fixed
@@ -250,7 +270,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.10.2...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/khanhsnd/vibe-db/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/khanhsnd/vibe-db/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/khanhsnd/vibe-db/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/khanhsnd/vibe-db/compare/v1.9.0...v1.10.0

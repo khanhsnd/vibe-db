@@ -45,7 +45,6 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       open={open}
       onOpenChange={onOpenChange}
       title="Options"
-      description="Applied as they are set, and kept for the next run."
       icon={<SlidersHorizontal size={15} />}
       width={720}
       bodyClassName="p-0"
