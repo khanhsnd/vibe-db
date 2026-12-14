@@ -10,12 +10,14 @@ if (!container) throw new Error('#root missing from index.html')
 // The stores read their preferences as their modules load, so the app is imported only once the
 // preferences file has been read — see bridge/prefs.ts.
 void loadPrefs().then(async () => {
-  const [{ App }, { installRefreshKeys }] = await Promise.all([
+  const [{ App }, { installRefreshKeys }, { installReopenKey }] = await Promise.all([
     import('@/app/App'),
     import('@/features/results/refreshKeys'),
+    import('@/app/reopenKey'),
   ])
 
   installRefreshKeys()
+  installReopenKey()
 
   createRoot(container).render(
     <StrictMode>

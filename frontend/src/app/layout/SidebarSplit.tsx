@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { PanelLeft, PanelRight } from 'lucide-react'
 
-import type { ShellLayout } from '@/shared/theme/appearance'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { usePanelsStore, type SidebarSide } from '@/stores/panels'
 
@@ -18,17 +17,12 @@ const SIDEBAR_ZONES: ReadonlyArray<DockZone<SidebarSide>> = [
   { id: 'right', label: 'Tree on the right', rect: [0.5, 0, 1, 1] },
 ]
 
-/** Which edge this layout's navigation is on — the one fact every shell reads to place it. */
-export function useSidebarSide(layout: ShellLayout): SidebarSide {
-  return usePanelsStore((s) => s.placement[layout].sidebar)
-}
-
 /**
- * The grip in the tree's own bar: pressed, it sends the tree (and the rail or the hub beside it)
- * to the other edge; dragged, it is let go over the half of the window it should sit in.
+ * The grip in the tree's own bar: pressed, it sends the tree to the other edge; dragged, it is let
+ * go over the half of the window it should sit in.
  */
-export function SidebarGrip({ layout }: { layout: ShellLayout }) {
-  const side = useSidebarSide(layout)
+export function SidebarGrip() {
+  const side = usePanelsStore((s) => s.sidebar)
   const setSidebar = usePanelsStore((s) => s.setSidebar)
   const other: SidebarSide = side === 'left' ? 'right' : 'left'
 
@@ -38,7 +32,7 @@ export function SidebarGrip({ layout }: { layout: ShellLayout }) {
       current={side}
       next={other}
       zones={SIDEBAR_ZONES}
-      onMove={(to) => setSidebar(layout, to)}
+      onMove={setSidebar}
       icon={side === 'left' ? <PanelRight size={14} /> : <PanelLeft size={14} />}
     />
   )
@@ -50,7 +44,6 @@ export function SidebarGrip({ layout }: { layout: ShellLayout }) {
  * since the order of a group's panels is fixed when it is first drawn.
  */
 export function SidebarSplit({
-  layout,
   id,
   sidebarRef,
   onSidebarResize,
@@ -58,7 +51,6 @@ export function SidebarSplit({
   work,
   className,
 }: {
-  layout: ShellLayout
   id: string
   sidebarRef: ShellProps['sidebarRef']
   onSidebarResize: ShellProps['onSidebarResize']
@@ -66,7 +58,7 @@ export function SidebarSplit({
   work: ReactNode
   className: string
 }) {
-  const side = useSidebarSide(layout)
+  const side = usePanelsStore((s) => s.sidebar)
 
   const tree = (
     <SplitPanel

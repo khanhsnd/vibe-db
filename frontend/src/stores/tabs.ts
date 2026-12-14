@@ -7,6 +7,7 @@ import type { SearchMode, SearchScope } from '@/bridge/search'
 import type { SourceKind, SourceRef } from '@/bridge/schema'
 
 import { useBucketViewsStore } from './bucketViews'
+import { useClosedQueriesStore } from './closedQueries'
 import { useConsoleStore } from './console'
 import { useDiagramsStore } from './diagrams'
 import { useDraftsStore } from './drafts'
@@ -378,6 +379,12 @@ interface TabsState {
   /** Every job on the clock. One tab, belonging to no connection — see `AutomationTab`. */
   openAutomation: () => string
   close: (id: string) => void
+  /**
+   * Opens a query tab the reader closed, taking it out of the list of closed ones — the newest where
+   * no place in the list is named, which is what `Ctrl`+`Shift`+`T` asks for. Nothing where the list
+   * is empty.
+   */
+  reopenClosed: (at?: number) => void
   closeAll: () => void
   closeOthers: (id: string) => void
   closeLeft: (id: string) => void
@@ -458,6 +465,15 @@ const restoredTabs: Tab[] = restored.tabs.map((saved) => ({ ...saved, kind: 'que
 function closeTabs(set: StoreApi<TabsState>['setState'], ids: string[]): void {
   const closing = new Set(ids)
   if (closing.size === 0) return
+
+  // A query tab is its buffer, so closing one keeps it where it can be opened again — see
+  // `stores/closedQueries.ts`. Every other kind holds nothing of its own to lose.
+  useClosedQueriesStore.getState().remember(
+    useTabsStore
+      .getState()
+      .tabs.filter((tab): tab is QueryTab => tab.kind === 'query' && closing.has(tab.id))
+      .map(({ id: _id, kind: _kind, ...saved }) => saved),
+  )
 
   for (const id of closing) {
     useQueriesStore.getState().discard(id)
@@ -638,6 +654,13 @@ export const useTabsStore = create<TabsState>((set, get) => ({
 
   close: (id) => {
     closeTabs(set, [id])
+  },
+
+  reopenClosed: (at = 0) => {
+    const entry = useClosedQueriesStore.getState().take(at)
+    if (entry === null) return
+    const { closedAt: _closedAt, ...saved } = entry
+    get().open({ ...saved, kind: 'query' })
   },
 
   closeAll: () => closeTabs(set, get().tabs.map((tab) => tab.id)),

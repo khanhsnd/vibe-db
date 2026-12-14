@@ -117,7 +117,7 @@ which is what makes it appear over a tab the pointer merely passes.
 
 ### Which connection a tab is on
 
-**In the [Classic layout](layouts.md#classic) a tab says where it is without a hover**, because two
+**A tab says where it is without a hover**, because two
 `users` tabs a 2 px stripe apart were being read as one — and the one edited was production's. Three
 marks, each drawn only where it says something (`TabBar`'s `identity`, `TabContext`):
 
@@ -140,8 +140,6 @@ a rule in it at full strength underneath, and `Read-only` with its lock where th
 the line the eye crosses between the tabs and the grid. It says what *is* and promises nothing about
 what will be confirmed — that is the Go side's answer per statement, and a sentence here would be a
 second copy of the rule. A tab on no connection (the History Log, Automation) draws no line.
-
-The Activity Rail and the Connection Hub draw the stripe alone, as they always have.
 
 **Only the tab in front is mounted**, so anything a tab is holding in component state is taken down
 with it the moment the reader looks at another one. What each kind of tab keeps across that is
@@ -206,6 +204,9 @@ and lose every tab's rows and every edit not yet applied. A query tab keeps `F5`
 leaves `Ctrl`+`R` as its result's Refresh; a key pressed in an open dialog refreshes nothing behind
 it. One listener does it (`features/results/refreshKeys.ts`), so no view binds either key itself.
 
+**`Ctrl`+`Shift`+`T` opens the query tab closed last**, as in a browser — every close of a query tab
+with text in it is kept; see [closed-tabs.md](closed-tabs.md).
+
 **The wheel closes a tab**, as it does in every strip of tabs there is, and the `✕` that appears
 under the pointer is the other way. The press itself is refused: Chromium's middle-click autoscroll
 starts there and swallows the click that would follow, and the strip scrolls the moment it holds
@@ -220,7 +221,7 @@ knows a settings dialog by. Sections are added to that rail — never a second d
 
 | Section | Holds |
 |---|---|
-| General | **Layout** — [Classic, Activity Rail or Connection Hub](layouts.md), picked from thumbnails — and **Theme**, dark or light, the same switch the command bar's sun/moon is. |
+| General | **Theme**, dark or light, the same switch the command bar's sun/moon is. There is no choice of layout: the window has [one arrangement](window.md). |
 | Editor | The **data font** — family, size, weight, with a preview line — and **word wrap** for the SQL editor, which reconfigures a live editor through a CodeMirror compartment rather than rebuilding it. |
 | Records | What a **new tab** starts with: records per page (a table read and a query result alike) and the row limit a query tab caps its read at. Both are defaults, read once when a tab mounts, so changing one never moves a result the reader has already paged through. |
 

@@ -74,7 +74,38 @@ interface TreeMenuActions {
   /** Opens what a connection's server is doing, on the pane named. */
   onMonitor: (profileId: string, pane?: MonitorPane) => void
   onDump: (targets: DumpTarget[], withData: boolean) => void
+  /**
+   * Opens a query tab on this connection, at the namespace the row sits in — or, on the connection's
+   * own row, which sits in none, wherever the connection is pointed.
+   */
+  onNewQuery: (profileId: string, namespace: Namespace | undefined) => void
 }
+
+/**
+ * The rows a query tab can be opened from: the connection, and every level down to a table — each
+ * names a namespace the tab starts in. A row below a table, a backup, an account and the monitor
+ * are left out: they are about something other than where statements run.
+ */
+const QUERY_ROWS: ReadonlySet<TreeNode['kind']> = new Set<TreeNode['kind']>([
+  'connection',
+  'database',
+  'schema',
+  'tables',
+  'views',
+  'routines',
+  'triggers',
+  'materializedViews',
+  'sequences',
+  'events',
+  'table',
+  'view',
+  'procedure',
+  'function',
+  'trigger',
+  'materializedView',
+  'sequence',
+  'event',
+])
 
 /**
  * The tables the reader has picked, in the order they picked them — what `Ctrl` in the tree
@@ -176,6 +207,7 @@ export function useTreeMenu(
     onAccounts,
     onMonitor,
     onDump,
+    onNewQuery,
   } = actions
 
   const menu = useCallback(
@@ -749,9 +781,22 @@ export function useTreeMenu(
   return useCallback(
     (node: TreeNode): MenuItem[] => {
       const items = menu(node)
-      return sessions[node.profileId]?.readOnly ? withoutWrites(items) : items
+      const allowed = sessions[node.profileId]?.readOnly ? withoutWrites(items) : items
+
+      // New Query heads the menu of every row it is offered on, and only while the connection is
+      // open: a tab on a shut connection could not run what it is opened for.
+      if (!sessions[node.profileId] || !QUERY_ROWS.has(node.kind)) return allowed
+      const [first, ...rest] = allowed
+      return [
+        {
+          label: 'New Query',
+          icon: ICON.newQuery,
+          onSelect: () => onNewQuery(node.profileId, node.namespace),
+        },
+        ...(first ? [{ ...first, separatorBefore: true }, ...rest] : []),
+      ]
     },
-    [menu, sessions],
+    [menu, sessions, onNewQuery],
   )
 }
 

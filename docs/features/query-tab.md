@@ -4,7 +4,12 @@
 
 **New Query** sits in the command bar beside **New Connection**, and as the `+` at the end of the tab
 strip; both open the same tab, which inherits the selected connection and namespace, falling back to
-whichever connection is open.
+whichever connection is open. **`New Query` also heads the right-click menu** of every row of an open
+connection from the connection itself down to a table — a database, a schema, a folder, a table, a
+view, a routine — and opens the tab on that connection, in the namespace the row sits in; on the
+connection's own row, wherever the connection is pointed. It is offered nowhere a namespace is not
+what the row is about — under a table, on a backup, an account or the monitor — and not on a shut
+connection, a tab on which could not run what it was opened for.
 
 A query tab carries its own toolbar, editor buffer, database and row limit, so several tabs can sit
 on the same connection without treading on each other. The toolbar picks the database, then
@@ -48,6 +53,8 @@ it to be thrown away.
 - **No other kind of tab is restored.** Every one of them names something on a server — a table, a
   definition, a comparison, a list — and holds no text of its own, so it is opened again from the
   tree in one press.
+- **A query tab that is closed is not lost either**: it is kept, and `Ctrl`+`Shift`+`T` opens it
+  again — see [closed-tabs.md](closed-tabs.md).
 - It is kept in the [preferences file](../frontend.md#where-a-preference-is-kept) under `vibe-db.queryTabs` by `stores/savedQueries.ts`, on its own
   clock rather than on the keystroke's, so a burst of typing costs one write rather than one per key.
 

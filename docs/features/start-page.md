@@ -2,8 +2,7 @@
 
 [← Features and UI behaviour](../features.md)
 
-**With no tab open the work area is a start page** (`app/layout/StartPage.tsx`), in every
-[layout](layouts.md): closing the last tab, or opening the app with nothing restored, lands here.
+**With no tab open the work area is a start page** (`app/layout/StartPage.tsx`): closing the last tab, or opening the app with nothing restored, lands here.
 Every card on it is a door to something the app already does, so it decides nothing of its own and
 runs nothing.
 

@@ -53,10 +53,15 @@ export function loadQueryTabs(): SavedQueries {
   }
 }
 
-// Read a field at a time rather than trusted whole: what is in the entry was written by a version of
-// this app, and one of them wrote something else there. A tab that does not read as one is dropped,
-// which is what keeps a bad entry from being a window that opens on nothing.
-function readQuery(held: unknown): SavedQuery[] {
+/**
+ * One query tab read back from the preferences file, or nothing where the entry does not read as one.
+ *
+ * Read a field at a time rather than trusted whole: what is in the entry was written by a version of
+ * this app, and one of them wrote something else there. A tab that does not read as one is dropped,
+ * which is what keeps a bad entry from being a window that opens on nothing. The list of closed tabs
+ * (`stores/closedQueries.ts`) reads its entries through the same door.
+ */
+export function readQuery(held: unknown): SavedQuery[] {
   if (typeof held !== 'object' || held === null) return []
   const one = held as Record<string, unknown>
 

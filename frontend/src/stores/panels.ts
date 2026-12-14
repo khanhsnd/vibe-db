@@ -1,74 +1,69 @@
 import { create } from 'zustand'
 
 import { prefs } from '@/bridge/prefs'
-import type { ShellLayout } from '@/shared/theme/appearance'
 
-/** Which edge of the window the navigation — the tree, and the rail or the hub beside it — sits on. */
+/** Which edge of the window the tree sits on. */
 export type SidebarSide = 'left' | 'right'
-/** Where the Connection Hub's console drawer opens: under the work area, or beside it. */
-export type DrawerSide = 'bottom' | 'right'
-
-export interface PanelPlacement {
-  sidebar: SidebarSide
-  drawer: DrawerSide
-}
-
-const DEFAULT_PLACEMENT: PanelPlacement = { sidebar: 'left', drawer: 'bottom' }
-
-const DEFAULTS: Record<ShellLayout, PanelPlacement> = {
-  classic: DEFAULT_PLACEMENT,
-  rail: DEFAULT_PLACEMENT,
-  hub: DEFAULT_PLACEMENT,
-}
 
 const PANELS_KEY = 'vibe-db.panels'
 
-function stored(): Record<ShellLayout, PanelPlacement> {
+// The file once held one placement per window arrangement (`{ classic: { sidebar } }`), when there
+// were three of them; the Classic one is the reader's answer and is read from there until a save
+// writes the plain shape.
+function storedSidebar(): SidebarSide {
   const raw = prefs.getItem(PANELS_KEY)
-  if (raw === null) return DEFAULTS
+  if (raw === null) return 'left'
   try {
-    const parsed = JSON.parse(raw) as Partial<Record<ShellLayout, Partial<PanelPlacement>>>
-    const read = (layout: ShellLayout): PanelPlacement => {
-      const one = parsed[layout] ?? {}
-      return {
-        sidebar: one.sidebar === 'right' ? 'right' : 'left',
-        drawer: one.drawer === 'right' ? 'right' : 'bottom',
-      }
-    }
-    return { classic: read('classic'), rail: read('rail'), hub: read('hub') }
+    const parsed = JSON.parse(raw) as { sidebar?: unknown; classic?: { sidebar?: unknown } }
+    return (parsed.sidebar ?? parsed.classic?.sidebar) === 'right' ? 'right' : 'left'
   } catch {
-    return DEFAULTS
+    return 'left'
   }
 }
 
 interface PanelsState {
-  /**
-   * Where each layout puts its panels. It is **per layout**, as each layout's sidebar width is: a
-   * reader who wants the tree on the right in Classic has not said where the hub's tiles go.
-   */
-  placement: Record<ShellLayout, PanelPlacement>
-  setSidebar: (layout: ShellLayout, side: SidebarSide) => void
-  setDrawer: (layout: ShellLayout, side: DrawerSide) => void
-}
-
-function save(placement: Record<ShellLayout, PanelPlacement>) {
-  prefs.setItem(PANELS_KEY, JSON.stringify(placement))
-  return { placement }
+  sidebar: SidebarSide
+  setSidebar: (side: SidebarSide) => void
 }
 
 export const usePanelsStore = create<PanelsState>((set, get) => ({
-  placement: stored(),
+  sidebar: storedSidebar(),
 
-  setSidebar: (layout, sidebar) => {
-    const now = get().placement
-    if (now[layout].sidebar === sidebar) return
-    set(save({ ...now, [layout]: { ...now[layout], sidebar } }))
+  setSidebar: (sidebar) => {
+    if (get().sidebar === sidebar) return
+    prefs.setItem(PANELS_KEY, JSON.stringify({ sidebar }))
+    set({ sidebar })
   },
+}))
 
-  setDrawer: (layout, drawer) => {
-    const now = get().placement
-    if (now[layout].drawer === drawer) return
-    set(save({ ...now, [layout]: { ...now[layout], drawer } }))
+/** The two sections the sidebar is cut into — see `Sidebar`. */
+export type SidebarSection = 'connections' | 'history'
+
+const SECTIONS_KEY = 'vibe-db.sidebarSections'
+
+function storedSections(): Record<SidebarSection, boolean> {
+  const raw = prefs.getItem(SECTIONS_KEY)
+  try {
+    const parsed = raw === null ? {} : (JSON.parse(raw) as Partial<Record<SidebarSection, unknown>>)
+    return { connections: parsed.connections !== false, history: parsed.history !== false }
+  } catch {
+    return { connections: true, history: true }
+  }
+}
+
+interface SidebarSectionsState {
+  /** Which sections are unfolded. Both are, until the reader folds one; the answer is kept. */
+  open: Record<SidebarSection, boolean>
+  toggle: (section: SidebarSection) => void
+}
+
+export const useSidebarSectionsStore = create<SidebarSectionsState>((set, get) => ({
+  open: storedSections(),
+
+  toggle: (section) => {
+    const open = { ...get().open, [section]: !get().open[section] }
+    prefs.setItem(SECTIONS_KEY, JSON.stringify(open))
+    set({ open })
   },
 }))
 

@@ -105,7 +105,8 @@ to reach the one they came for. How the docs are laid out is written down in
 | Filtering and sorting a table tab | [features/filter-sort.md](features/filter-sort.md) |
 | Reading a value whole, and why bytes arrive as `\x…` | [features/value-viewer.md](features/value-viewer.md) |
 | The menu bar, the data search box, the status bar, the dividers, the tab strip, Options and the font list | [features/shell.md](features/shell.md) |
-| The three window layouts — Classic, Activity Rail, Connection Hub — and switching between them | [features/layouts.md](features/layouts.md) |
+| The window's one arrangement, the sidebar's two sections, moving the tree to either edge | [features/window.md](features/window.md) |
+| Closed query tabs, `Ctrl`+`Shift`+`T`, and the sidebar's History section | [features/closed-tabs.md](features/closed-tabs.md) |
 | The start page: recent connections, recent queries and saved queries when no tab is open | [features/start-page.md](features/start-page.md) |
 
 ## Grid behaviour

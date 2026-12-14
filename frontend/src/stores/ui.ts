@@ -19,17 +19,11 @@ interface UIState {
   compareLayout: CompareLayout
   setCompareLayout: (layout: CompareLayout) => void
   /**
-   * Whether Options is open. It is the window's rather than the gear's, because the gear lives in a
-   * different bar in each layout — and picking a layout in Options must not close Options with it.
+   * Whether Options is open. It is the window's rather than the gear's, so that anything which
+   * wants Options opened — the gear, a menu — opens the one dialog.
    */
   optionsOpen: boolean
   setOptionsOpen: (open: boolean) => void
-  /**
-   * Whether the Connection Hub's SQL console drawer is open under the work area. It is the window's
-   * rather than a tab's: the drawer follows whichever connection is in front.
-   */
-  consoleDrawer: boolean
-  toggleConsoleDrawer: () => void
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -38,8 +32,6 @@ export const useUIStore = create<UIState>((set) => ({
   optionsOpen: false,
 
   setOptionsOpen: (optionsOpen) => set({ optionsOpen }),
-  consoleDrawer: false,
-  toggleConsoleDrawer: () => set((s) => ({ consoleDrawer: !s.consoleDrawer })),
 
   setCompareLayout: (compareLayout) => set({ compareLayout }),
 

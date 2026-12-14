@@ -30,8 +30,8 @@ for five of them, the shell for MongoDB, and commands for Redis; see [editor.md]
 
 **Every connection wears its engine's chip** — the dolphin on teal for MySQL, the elephant on blue
 for PostgreSQL, the turned page for SQLite, the window pane for SQL Server, the ring for Oracle, the
-leaf on green for MongoDB, the stack of discs on red for Redis — in the tree, in the dialog's header
-and on the hub's tiles. It replaces the engine badge
+leaf on green for MongoDB, the stack of discs on red for Redis — in the tree and in the dialog's
+header. It replaces the engine badge
 the tree used to carry on the right of a connection row, which is where the **connection status
 dot** now sits: what the connection *is* on the left, how it is *doing* on the right.
 

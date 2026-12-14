@@ -114,7 +114,7 @@ Editor and sits inside the DDL, so all three can be open at once.
 
 ## How a toolbar toggle reads when it is on
 
-A toggle that is on — `Cell Editor`, `Record`, `Filter & Sort`, `Column`, `Flatten`, the hub's `Console` — is
+A toggle that is on — `Cell Editor`, `Record`, `Filter & Sort`, `Column`, `Flatten` — is
 drawn with an **accent border round an accent-tinted surface**, in full foreground, by `Button`
 itself whenever `aria-pressed` is true; an open `Transaction` takes the warning colour for its
 border instead. The selected surface alone was a shade away from the bar it sat on. The labels on

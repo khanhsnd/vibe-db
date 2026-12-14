@@ -1,9 +1,9 @@
-import { CalendarClock, Check, ScrollText } from 'lucide-react'
+import { CalendarClock, Check, History, ScrollText } from 'lucide-react'
 
 import { namespaceLabel, type Profile } from '@/bridge/connections'
 import type { MenuItem } from '@/shared/ui/ContextMenu'
-import { cn } from '@/lib/cn'
 import { MenuButton } from '@/shared/ui/MenuButton'
+import { useClosedQueriesStore } from '@/stores/closedQueries'
 import { useConnectionsStore } from '@/stores/connections'
 import { useTabsStore, type Tab } from '@/stores/tabs'
 
@@ -11,21 +11,30 @@ import { KINDS } from './TabBar'
 
 const MENUS = ['File', 'Edit', 'View', 'Favorites', 'Tools', 'Window', 'Help']
 
-/**
- * `embedded` draws the menus alone, for a layout that puts them inside a bar of its own rather than
- * on a strip above everything — see `RailShell`.
- */
-export function MenuBar({ embedded = false }: { embedded?: boolean }) {
+export function MenuBar() {
   const tabs = useTabsStore((s) => s.tabs)
   const activeId = useTabsStore((s) => s.activeId)
   const activate = useTabsStore((s) => s.activate)
   const openLog = useTabsStore((s) => s.openLog)
   const openAutomation = useTabsStore((s) => s.openAutomation)
   const profiles = useConnectionsStore((s) => s.profiles)
+  const reopenClosed = useTabsStore((s) => s.reopenClosed)
+  const closedCount = useClosedQueriesStore((s) => s.closed.size)
 
-  // A menu with no items is a name that does nothing, which is what the other five still are — see
+  // A menu with no items is a name that does nothing, which is what the other four still are — see
   // `MenuButton`, which draws its trigger alone when it is given none.
   const menus: Partial<Record<string, MenuItem[]>> = {
+    // Drawn dead rather than left out where nothing has been closed, so the key is found before it
+    // is needed — see docs/features/closed-tabs.md.
+    File: [
+      {
+        label: 'Reopen Closed Query',
+        icon: <History size={13} />,
+        shortcut: 'Ctrl+Shift+T',
+        disabled: closedCount === 0,
+        onSelect: () => reopenClosed(),
+      },
+    ],
     // Both of these belong to the window rather than to a connection, so they are asked for here
     // and nowhere else: there is no node in the tree either could hang off. A job on the clock names
     // the connection it dials, and the list holds jobs on all of them.
@@ -39,10 +48,7 @@ export function MenuBar({ embedded = false }: { embedded?: boolean }) {
   return (
     <nav
       aria-label="Menu"
-      className={cn(
-        'flex shrink-0 items-center gap-0.5',
-        embedded ? 'h-full' : 'h-7 border-b border-line bg-panel px-1.5',
-      )}
+      className="flex h-7 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-1.5"
     >
       {MENUS.map((label) => (
         <MenuButton key={label} items={menus[label] ?? []}>

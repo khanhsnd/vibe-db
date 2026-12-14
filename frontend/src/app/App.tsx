@@ -7,6 +7,7 @@ import {
   namespaceOf,
   NO_NAMESPACE,
   toProfileInput,
+  type Namespace,
   type Profile,
   type ProfileInput,
 } from '@/bridge/connections'
@@ -57,8 +58,6 @@ import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
 import { ClassicShell } from './layout/ClassicShell'
-import { HubShell } from './layout/HubShell'
-import { RailShell } from './layout/RailShell'
 import type { ShellProps } from './layout/shell'
 import type { StatusInfo } from './layout/status'
 
@@ -66,8 +65,7 @@ export function App() {
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
   const sidebarResized = useUIStore((s) => s.sidebarResized)
   const sidebarRef = usePanelRef()
-  const layout = useSettingsStore((s) => s.settings.layout)
-  const sidebarSide = usePanelsStore((s) => s.placement[layout].sidebar)
+  const sidebarSide = usePanelsStore((s) => s.sidebar)
   const optionsOpen = useUIStore((s) => s.optionsOpen)
   const setOptionsOpen = useUIStore((s) => s.setOptionsOpen)
   const openTab = useTabsStore((s) => s.open)
@@ -254,9 +252,9 @@ export function App() {
     if (!panel) return
     if (sidebarCollapsed) panel.collapse()
     else panel.expand()
-    // A new layout mounts a new panel, which opens at its own default and has to be told again —
-    // and so does moving the tree to the other edge, which remounts the group it is in.
-  }, [sidebarCollapsed, sidebarRef, layout, sidebarSide])
+    // Moving the tree to the other edge remounts the group it is in, whose panel opens at its own
+    // default and has to be told again.
+  }, [sidebarCollapsed, sidebarRef, sidebarSide])
 
   const openNewConnection = useCallback(() => {
     setDialogProfile(null)
@@ -471,6 +469,24 @@ export function App() {
     [openConsole, activeNamespace],
   )
 
+  // A query tab on one connection, in one namespace — or, where none is named, wherever the
+  // connection is pointed. The command bar and the tree's own New Query both open it.
+  const openQuery = useCallback(
+    (profileId: string, namespace: Namespace | undefined) => {
+      const count = useTabsStore.getState().tabs.filter((tab) => tab.kind === 'query').length
+
+      openTab({
+        kind: 'query',
+        title: `Query ${count + 1}`,
+        profileId,
+        namespace: namespace ?? activeNamespace[profileId] ?? NO_NAMESPACE,
+        sql: '',
+        rowLimit: useSettingsStore.getState().settings.queryRows,
+      })
+    },
+    [openTab, activeNamespace],
+  )
+
   const databaseMenuFor = useTreeMenu(
     {
       onConnect: startConnect,
@@ -489,6 +505,7 @@ export function App() {
       onAccounts: openAccounts,
       onMonitor: openMonitor,
       onDump: (targets, withData) => setDumpFrom({ targets, withData }),
+      onNewQuery: openQuery,
     },
     pickedTables,
     pickedNamespaces,
@@ -609,19 +626,8 @@ export function App() {
   // A new editor inherits the selected connection and namespace, falling back to
   // whichever connection is open.
   const newQuery = useCallback(() => {
-    const profileId = selected?.profileId ?? Object.keys(sessions)[0] ?? ''
-    const namespace = selected?.namespace ?? activeNamespace[profileId] ?? NO_NAMESPACE
-    const count = useTabsStore.getState().tabs.filter((tab) => tab.kind === 'query').length
-
-    openTab({
-      kind: 'query',
-      title: `Query ${count + 1}`,
-      profileId,
-      namespace,
-      sql: '',
-      rowLimit: useSettingsStore.getState().settings.queryRows,
-    })
-  }, [openTab, selected, sessions, activeNamespace])
+    openQuery(selected?.profileId ?? Object.keys(sessions)[0] ?? '', selected?.namespace)
+  }, [openQuery, selected, sessions])
 
   /**
    * Taking a backup from the bar, of wherever the reader already is — the selected row's namespace,
@@ -709,7 +715,7 @@ export function App() {
   }, [activeTab, selected, sessions, activeNamespace])
 
   /**
-   * A start page card: the press a hub tile makes — the connection's own caret, which dials it (and
+   * A start page card: the connection's own caret, which dials it (and
    * asks for a password where one is needed) or unfolds it — and the row selected, so the bar and
    * New Query follow it.
    */
@@ -813,7 +819,7 @@ export function App() {
     storeStatuses,
   ])
 
-  // Everything a layout is handed. A layout places these and decides nothing — see `ShellProps`.
+  // Everything the window is handed. It places these and decides nothing — see `ShellProps`.
   const shell: ShellProps = {
     actions: {
       onNewConnection: openNewConnection,
@@ -841,21 +847,13 @@ export function App() {
       onNewStore: openNewStore,
       menuItemsFor,
     },
-    allRoots: roots,
     sidebarRef,
     onSidebarResize: sidebarResized,
   }
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      {/* The window around the work: which of three arrangements is the reader's Options pick. */}
-      {layout === 'rail' ? (
-        <RailShell {...shell} />
-      ) : layout === 'hub' ? (
-        <HubShell {...shell} />
-      ) : (
-        <ClassicShell {...shell} />
-      )}
+      <ClassicShell {...shell} />
 
       <SettingsDialog open={optionsOpen} onOpenChange={setOptionsOpen} />
 

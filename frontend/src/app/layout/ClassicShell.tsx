@@ -9,9 +9,8 @@ import { StatusBar } from './StatusBar'
 import { WorkArea } from './WorkArea'
 
 /**
- * The window as it has always been: a menu bar, a command bar of labelled buttons with the
- * data search box in the middle, the object tree on the left (or the right — see `SidebarGrip`)
- * and the work area beside it.
+ * The window: a menu bar, a command bar of labelled buttons with the data search box in the middle,
+ * the object tree on the left (or the right — see `SidebarGrip`) and the work area beside it.
  */
 export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
   return (
@@ -21,12 +20,11 @@ export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarRe
       <CommandBar {...actions} status={status} />
 
       <SidebarSplit
-        layout="classic"
         id="vibe-db.shell"
         sidebarRef={sidebarRef}
         onSidebarResize={onSidebarResize}
         className="min-h-0 flex-1"
-        sidebar={<Sidebar {...sidebar} dock={<SidebarGrip layout="classic" />} />}
+        sidebar={<Sidebar {...sidebar} dock={<SidebarGrip />} />}
         work={<WorkArea actions={actions} identity />}
       />
 

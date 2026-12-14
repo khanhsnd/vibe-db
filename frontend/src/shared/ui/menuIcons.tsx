@@ -41,6 +41,7 @@ import {
   SquareTerminal,
   Table2,
   TableProperties,
+  Terminal,
   TextCursorInput,
   Trash2,
   Unplug,
@@ -62,6 +63,8 @@ export const ICON = {
   disconnect: <Unplug size={SIZE} />,
   editConnection: <Settings2 size={SIZE} />,
   console: <SquareTerminal size={SIZE} />,
+  // The glyph the command bar's own New Query wears.
+  newQuery: <Terminal size={SIZE} />,
   executeFile: <FileCode2 size={SIZE} />,
   dump: <FileDown size={SIZE} />,
   // The two wizards point the way the data moves, which is the one thing a reader has to be sure
