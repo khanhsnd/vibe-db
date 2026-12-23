@@ -34,6 +34,16 @@ wails doctor
 There is **no frontend test runner installed**. Do not write frontend tests assuming vitest or
 Testing Library exists — add the dependency first, or verify frontend behaviour by running the app.
 
+## What CI runs
+
+`.github/workflows/ci.yml` runs on every push to a branch: the format check, `go vet` and the tests
+over `internal/`, the frontend's build, and **the live runs of MySQL, PostgreSQL, MongoDB and Redis**,
+each against a server in a container that is thrown away afterwards. SQLite needs no server and runs
+with the rest. SQL Server and Oracle have no live run yet, and the object store's is by hand.
+
+A run that finds no server **skips** rather than fails, so CI refuses a live run in which anything was
+skipped: a mistyped variable would otherwise read as a pass.
+
 ## Verifying against a real database
 
 All seven engines are exercised through the same UI, but each has a failure mode the others cannot

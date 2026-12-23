@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Format
+        run: |
+          unformatted=$(gofmt -l internal main.go)
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+      # `main.go` embeds the built frontend and links the desktop shell, so the root package is left
+      # to the release build. Everything it is made of is under internal/.
+      - name: Vet
+        run: go vet ./internal/...
+      - name: Test
+        run: go test ./internal/...
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck and build
+        run: pnpm build
+
+  # The same `TestLive…` runs docs/development.md gives for a server of your own.
+  engines:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pmysql"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      mongo:
+        image: mongo:8.0
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: mongodb
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet -u root -p mongodb --eval 'db.runCommand({ping:1})'"
+          --health-interval 10s --health-timeout 10s --health-retries 30
+      redis:
+        image: redis:7.4
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      VIBE_MYSQL_DSN: root:mysql@127.0.0.1:3306
+      VIBE_POSTGRES_DSN: postgres:postgres@127.0.0.1:5432/postgres
+      VIBE_MONGO_DSN: root:mongodb@127.0.0.1:27017
+      VIBE_REDIS_DSN: 127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # One step for all four, so that one engine failing does not hide what the others say. A test
+      # that skipped found no server, which here is a mistake in this file and not a pass.
+      - name: Live runs
+        run: |
+          status=0
+          go test -count=1 -v -run TestLive \
+            ./internal/driver/mysql ./internal/driver/postgres \
+            ./internal/driver/mongo ./internal/driver/redis > live.log 2>&1 || status=$?
+          cat live.log
+          if grep -q -- '--- SKIP' live.log; then echo '::error::a live run was skipped'; status=1; fi
+          exit "$status"

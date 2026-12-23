@@ -37,6 +37,14 @@ func TestRoundTrip(t *testing.T) {
 func TestDeleteIsIdempotent(t *testing.T) {
 	store := New()
 
+	// Whether there is a store at all is asked first, so that a machine without one is told apart
+	// from a Delete that is not idempotent.
+	const probe = "vibe-db-test-probe"
+	if err := store.Set(probe, "probe"); err != nil {
+		t.Skipf("no usable credential store on this machine: %v", err)
+	}
+	t.Cleanup(func() { store.Delete(probe) })
+
 	if err := store.Delete("vibe-db-test-absent"); err != nil {
 		t.Errorf("Delete() on absent key = %v, want nil", err)
 	}

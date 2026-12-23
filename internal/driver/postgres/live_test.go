@@ -319,6 +319,18 @@ LANGUAGE plpgsql AS $$ BEGIN RETURN n * 2; END $$`},
 		}
 	}
 
+	// From here on the procedure is named the way the tree names it: by the server's own spelling of
+	// its arguments, which since PostgreSQL 14 says `IN` where the declaration above does not.
+	objects, err := live.Objects(ctx, ns)
+	if err != nil {
+		t.Fatalf("Objects: %v", err)
+	}
+	for _, routine := range objects.Routines {
+		if routine.Name == procedure.Name {
+			procedure.Arguments = routine.Arguments
+		}
+	}
+
 	t.Run("what it takes is read, modes and all", func(t *testing.T) {
 		params, err := live.RoutineParams(ctx, ns, procedure)
 		if err != nil {
