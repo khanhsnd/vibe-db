@@ -4,13 +4,17 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
+  # release.yml calls this and publishes nothing until it passes.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # `github.workflow` is the caller's name when a release calls this, so a push to the same branch
+  # never cancels a release's own tests — nor does a second release.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'CI' }}
 
 jobs:
   go:

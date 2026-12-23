@@ -24,6 +24,13 @@ env:
   LEGACY_TAP_REPOSITORY: khanhsnd/homebrew-tap
 
 jobs:
+  # The whole of CI over the commit being released. It runs beside the builds rather than before
+  # them, so waiting for it costs a release nothing; `publish` is what needs it.
+  test:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   windows:
     runs-on: windows-latest
     steps:
@@ -164,7 +171,7 @@ jobs:
           path: build/bin/vibe-db-*-linux-x64.tar.gz
 
   publish:
-    needs: [windows, macos, linux]
+    needs: [test, windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

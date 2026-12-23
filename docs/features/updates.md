@@ -75,6 +75,8 @@ tag as its `version` input (`v1.0.0`); the publish job creates that tag on the c
 The workflow builds a Windows x64 NSIS installer and a portable Windows ZIP, a universal macOS app and a Linux x64 archive, computes
 SHA-256 checksums, publishes the assets as a release of this repository with that version's changelog section
 as its notes, and commits the updated `Casks/vibe-db.rb` to `master`.
+**Nothing is published until the tests pass**: the whole of [CI](../development.md#what-ci-runs) runs over
+the same commit beside the builds, and a red one leaves no release, no tag from a manual run and no Cask.
 A release is not complete until every publish job is green.
 
 What a reader does with those assets is the Install section of [the README](../../README.md#install).
