@@ -8,10 +8,21 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-23
+
 ### Added
 - The SQL editor marks a mistyped column written without its table too — `SELECT totl FROM orders` —
   when every table it could belong to is known and none has it. `Ctrl`+click on such a column opens
   the table that holds it. Oracle gets the links but not the warnings.
+- An update button at the right of the command bar, drawn only while a new version is published. The
+  app checks when it opens and every six hours; on Windows the button downloads the update and turns
+  into **Restart to update**, which installs it and opens the new version. On macOS and Linux it opens
+  the release page.
+
+### Fixed
+- Checking for updates no longer fails with a 403 on a network whose readers share one address, such as
+  an office: it no longer uses the GitHub API and its hourly limit.
+- A failed update check says why under the message.
 
 ## [1.12.0] - 2026-12-23
 
