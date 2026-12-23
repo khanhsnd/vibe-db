@@ -8,6 +8,12 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Fixed
+- Refresh shows the tables and columns a migration added without reconnecting: it re-reads
+  everything already opened beneath the row it was asked on, and the editor's completion with it.
+- On PostgreSQL, running a `SELECT *` again after a migration no longer fails with
+  "cached plan must not change result type".
+
 ## [1.11.0] - 2026-12-14
 
 ### Added
