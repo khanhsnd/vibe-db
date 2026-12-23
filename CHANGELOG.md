@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-23
+
 ### Added
 - The SQL editor marks a table or a column that does not exist, and suggests the name that was
   probably meant. It checks tables, columns behind a table or alias, and the columns an `INSERT` lists
@@ -285,7 +287,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
   events and partitions; manual transactions, accounts, the server monitor and the profiler; snippets,
   read-only connections, proxies, automatic updates, and Windows, macOS and Linux builds.
 
-[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/khanhsnd/vibe-db/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/khanhsnd/vibe-db/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/khanhsnd/vibe-db/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/khanhsnd/vibe-db/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/khanhsnd/vibe-db/compare/v1.10.0...v1.10.1
