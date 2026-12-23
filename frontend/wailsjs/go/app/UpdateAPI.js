@@ -6,8 +6,12 @@ export function Check() {
   return window['go']['app']['UpdateAPI']['Check']();
 }
 
-export function InstallWindowsUpdate() {
-  return window['go']['app']['UpdateAPI']['InstallWindowsUpdate']();
+export function DownloadUpdate() {
+  return window['go']['app']['UpdateAPI']['DownloadUpdate']();
+}
+
+export function InstallUpdate() {
+  return window['go']['app']['UpdateAPI']['InstallUpdate']();
 }
 
 export function OpenRelease() {

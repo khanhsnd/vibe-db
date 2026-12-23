@@ -1,17 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 
-import { toAppError, type AppError } from '@/bridge/errors'
 import { PAGE_SIZES, QUERY_ROW_LIMITS } from '@/bridge/rows'
-import { updates, type UpdateInfo } from '@/bridge/update'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { ErrorStrip } from '@/shared/ui/ErrorStrip'
 import { Checkbox, Field, SelectInput } from '@/shared/ui/Field'
 import { useSettingsStore, type Settings } from '@/stores/settings'
+import { useUpdatesStore } from '@/stores/updates'
 
 import { FontPicker } from './FontPicker'
+import { UpdateButton } from './UpdateButton'
 
 const SECTIONS = ['General', 'Editor', 'Records', 'Updates'] as const
 
@@ -90,42 +90,10 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 }
 
 function Updates() {
-  const [info, setInfo] = useState<UpdateInfo | null>(null)
-  const [error, setError] = useState<AppError | null>(null)
-  const [checking, setChecking] = useState(false)
-  const [installing, setInstalling] = useState(false)
-
-  async function check() {
-    setChecking(true)
-    setError(null)
-    try {
-      setInfo(await updates.check())
-    } catch (thrown) {
-      setError(toAppError(thrown))
-    } finally {
-      setChecking(false)
-    }
-  }
-
-  async function install() {
-    setInstalling(true)
-    setError(null)
-    try {
-      await updates.installWindows()
-    } catch (thrown) {
-      setError(toAppError(thrown))
-      setInstalling(false)
-    }
-  }
-
-  async function openRelease() {
-    setError(null)
-    try {
-      await updates.openRelease()
-    } catch (thrown) {
-      setError(toAppError(thrown))
-    }
-  }
+  const info = useUpdatesStore((s) => s.info)
+  const phase = useUpdatesStore((s) => s.phase)
+  const error = useUpdatesStore((s) => s.error)
+  const check = useUpdatesStore((s) => s.check)
 
   return (
     <div className="flex flex-col gap-5">
@@ -134,14 +102,10 @@ function Updates() {
           {info ? `Installed version ${info.currentVersion}` : 'Check the public release channel for the published version.'}
         </p>
         <div className="flex items-center gap-2">
-          <Button onClick={check} disabled={checking || installing}>
-            {checking ? 'Checking…' : 'Check for updates'}
+          <Button onClick={() => void check()} disabled={phase !== 'idle' && phase !== 'failed'}>
+            {phase === 'checking' ? 'Checking…' : 'Check for updates'}
           </Button>
-          {info?.available && info.platform === 'windows' ? (
-            <Button variant="primary" onClick={install} disabled={checking || installing}>
-              {installing ? 'Downloading…' : `Update to ${info.latestVersion}`}
-            </Button>
-          ) : null}
+          <UpdateButton />
         </div>
         {info?.development ? (
           <p className="text-xs text-muted">Development builds do not update themselves.</p>
@@ -149,21 +113,10 @@ function Updates() {
         {info && !info.development && !info.available ? (
           <p className="text-xs text-muted">You are on the published version.</p>
         ) : null}
-        {info?.available && info.platform !== 'windows' ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-muted">
-              Version {info.latestVersion} is available.
-              {info.command ? (
-                <>
-                  {' '}
-                  Update Homebrew installs with <code>{info.command}</code>.
-                </>
-              ) : null}
-            </p>
-            <Button variant="subtle" onClick={() => void openRelease()}>
-              Open release page
-            </Button>
-          </div>
+        {info?.available && info.command ? (
+          <p className="text-xs text-muted">
+            Update Homebrew installs with <code>{info.command}</code>.
+          </p>
         ) : null}
         {error ? <ErrorStrip error={error} /> : null}
         {error?.detail ? (

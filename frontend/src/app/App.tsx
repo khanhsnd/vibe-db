@@ -56,6 +56,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
+import { watchForUpdates } from '@/stores/updates'
 
 import { ClassicShell } from './layout/ClassicShell'
 import type { ShellProps } from './layout/shell'
@@ -246,6 +247,8 @@ export function App() {
     void loadSnippets()
     startFileDrop()
   }, [loadProfiles, loadStores, loadSnippets])
+
+  useEffect(watchForUpdates, [])
 
   useEffect(() => {
     const panel = sidebarRef.current

@@ -4,10 +4,10 @@ Vibe DB has one release source and three installation paths:
 
 | Platform | Distribution | Update action |
 | --- | --- | --- |
-| Windows 10/11 x64 | NSIS installer from this repository's Releases | Settings → Updates downloads and starts the next installer |
+| Windows 10/11 x64 | NSIS installer from this repository's Releases | The [update button](#the-update-button) downloads the next installer and restarts into it |
 | Windows 10/11 x64, portable | ZIP holding `vibe-db.exe` alone, from Releases | Replace the exe by hand with the next ZIP's |
 | macOS 12+ Intel/Apple Silicon | ZIP from Releases, or the Cask in `Casks/vibe-db.rb` here | Homebrew runs `brew upgrade --cask vibe-db`; a direct download is replaced manually |
-| Linux x64 | `.tar.gz` from Releases | Settings → Updates opens the release page; the archive is unpacked over the previous copy |
+| Linux x64 | `.tar.gz` from Releases | The [update button](#the-update-button) opens the release page; the archive is unpacked over the previous copy |
 
 The source repository is public, so the releases and the Homebrew Cask live in it and the workflow
 needs nothing but the built-in `GITHUB_TOKEN`. No database profiles, secrets or history are stored
@@ -47,7 +47,7 @@ up-to-date Windows 10 already have; where it is missing, the installer is the bu
 Portable means *no installation*, not *no trace*: profiles, history, snippets and the window's own
 [preferences](../frontend.md#where-a-preference-is-kept) live in the user's configuration directory
 (`%APPDATA%\vibe-db`) and secrets in Windows Credential Manager, exactly as for an installed copy, so
-the two share them — and a portable copy renamed or moved to another folder still finds them all. Settings → Updates in a portable copy still offers the installer; a reader who
+the two share them — and a portable copy renamed or moved to another folder still finds them all. The update button in a portable copy still offers the installer; a reader who
 wants to stay portable downloads the next ZIP and replaces the exe instead.
 
 ## What Settings → Updates checks
@@ -86,24 +86,46 @@ A Homebrew install is updated with:
 brew upgrade --cask vibe-db
 ```
 
-The app's Settings → Updates page follows `github.com`'s latest-release page to the tag it
-redirects to, and **a release is an update when its
-version is not the one running — not when it is a higher one**. The release channel decides which version
-this app is meant to be on, so a version line corrected downwards is offered like any other release
-instead of stranding every copy built from the mistake; a version published *below* an existing install
-is therefore an ordinary update and the page says so. What GitHub calls the latest release is the one
-published most recently rather than the highest tag, which is the same rule read from the other end.
-It does not ask `api.github.com`, which allows an anonymous caller 60
-requests an hour for each address: an office behind one address shares them, and the check failed there
-with a 403 while the same release opened in a browser. An asset's address is spelled from the tag, so
-the names `release.yml` publishes are a contract with every installed copy. A check that fails shows
-the reason under the message. Builds before `0.1.8` accepted a higher version only, so a copy installed from one of those has to be
-replaced by hand once — the rule below lives in the running build and cannot reach it from a release it
-refuses to see. A Windows update is downloaded and its
-checksum is checked against `checksums.txt` before the NSIS installer starts and the app exits. That
-installer's manifest requests administrator, which `CreateProcess` refuses outright, so it is started
-through the shell — Windows shows its elevation prompt, and declining it leaves the app running. macOS
-only displays the Homebrew command or the release page because this project has no Apple Developer
+## The update button
+
+**The app checks by itself**, when it opens and every six hours after, and draws a button at the
+right of the command bar (`UpdateButton`) only while a different version is published. Nothing is drawn
+otherwise, and a check nobody asked for fails silently. The same button is in Options → Updates, beside
+`Check for updates`, which does say why it failed; both read `stores/updates.ts`, so a download started
+in one is the download the other shows.
+
+| The button says | Pressing it |
+| --- | --- |
+| `Update to 1.13.0` | Windows: downloads the installer and checks it against `checksums.txt`. macOS and Linux: opens the release page |
+| `Downloading…` | Nothing, until it is done |
+| `Update failed, retry` | Downloads again; the reason is in the hover and in Options → Updates |
+| `Restart to update` | Closes the app, installs, and opens the new version |
+
+**Which release is the latest is read from `github.com`, not from `api.github.com`**: the app follows the
+latest-release page to the tag it redirects to. The API allows an anonymous caller 60 requests an hour
+for each address, an office behind one address shares them, and the check failed there with a 403 while
+the same release opened in a browser. An asset's address is spelled from the tag, so **the names
+`release.yml` publishes are a contract with every installed copy**.
+
+**A release is an update when its version is not the one running — not when it is a higher one.** The
+release channel decides which version this app is meant to be on, so a version line corrected downwards
+is offered like any other release instead of stranding every copy built from the mistake. What GitHub
+calls the latest release is the one published most recently rather than the highest tag, which is the
+same rule read from the other end. Builds before `0.1.8` accepted a higher version only, so a copy
+installed from one of those has to be replaced by hand once.
+
+**Restarting runs the installer silently, into the directory the app is running from** (`/S /RESTART
+/D=…`, answered by `build/windows/installer/project.nsi`). Its checksum is checked again first, because
+it has been waiting in a directory any program can write to and is about to run as administrator. That
+manifest requests administrator, which `CreateProcess` refuses outright, so it is started through the
+shell: Windows shows its elevation prompt, and declining it leaves the app open with the button still
+there. The installer waits up to 20 seconds for the app to close; if another copy still holds the file —
+a [`vibe-db mcp`](mcp.md) an agent is running — that one is renamed to `vibe-db.exe.old` and carries on.
+Restarting closes the window as its own close button does, so an open transaction is rolled back. An
+installer downloaded and never run is removed when the app closes. A portable copy, which has no
+`uninstall.exe` beside it, gets the installer's wizard instead.
+
+macOS only displays the Homebrew command or the release page because this project has no Apple Developer
 certificate or notarization; Gatekeeper may require the first launch to be confirmed manually. Linux
 only displays the release page: the archive holds a binary rather than a package, so where the previous
 copy lives is the reader's business and not this app's to guess.

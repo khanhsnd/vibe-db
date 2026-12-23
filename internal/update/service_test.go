@@ -126,12 +126,22 @@ func TestDownloadWindowsInstallerVerifiesTheChecksum(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		path, err := service.DownloadWindowsInstaller(context.Background(), release)
-		if path != "" {
-			_ = os.Remove(path)
-		}
+		installer, err := service.DownloadWindowsInstaller(context.Background(), release)
 		if (err == nil) != test.ok {
 			t.Errorf("checksum %s: err = %v, want ok = %t", test.checksum, err, test.ok)
+		}
+		if err != nil {
+			continue
+		}
+		defer os.Remove(installer.Path)
+		if err := installer.Verify(); err != nil {
+			t.Errorf("an untouched installer was refused: %v", err)
+		}
+		if err := os.WriteFile(installer.Path, []byte("something else"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if installer.Verify() == nil {
+			t.Error("an installer changed after its download was accepted")
 		}
 	}
 }

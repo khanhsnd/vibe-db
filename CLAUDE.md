@@ -405,6 +405,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Change the window's arrangement — the sidebar's sections, moving the tree | [docs/features/window.md](docs/features/window.md) |
 | Change what is kept of a closed query tab, or the sidebar's History section | [docs/features/closed-tabs.md](docs/features/closed-tabs.md) |
 | Change the start page shown when no tab is open | [docs/features/start-page.md](docs/features/start-page.md) |
+| Change how an update is found, offered or installed | [docs/features/updates.md](docs/features/updates.md) |
 | Touch the record panel of a table tab | [docs/features/record-panel.md](docs/features/record-panel.md) |
 | Write a component, a store, or a style | [docs/frontend.md](docs/frontend.md) |
 | Wonder why something looks wrong | [docs/decisions.md](docs/decisions.md) |

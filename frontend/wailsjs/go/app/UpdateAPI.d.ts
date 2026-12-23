@@ -4,6 +4,8 @@ import {app} from '../models';
 
 export function Check():Promise<app.UpdateInfo>;
 
-export function InstallWindowsUpdate():Promise<void>;
+export function DownloadUpdate():Promise<void>;
+
+export function InstallUpdate():Promise<void>;
 
 export function OpenRelease():Promise<void>;

@@ -3,7 +3,10 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/khanhsnd/vibe-db/internal/update"
@@ -36,6 +39,11 @@ type UpdateAPI struct {
 	apiContext
 	service *update.Service
 	version string
+
+	// staged is the installer waiting for a restart, and mu is held across a download so that a
+	// second press waits for the first rather than fetching the same file again.
+	mu     sync.Mutex
+	staged *update.Installer
 }
 
 func NewUpdateAPI(version string) *UpdateAPI {
@@ -74,15 +82,23 @@ func (a *UpdateAPI) Check() (UpdateInfo, error) {
 	return info, nil
 }
 
-// InstallWindowsUpdate downloads the public NSIS installer, verifies its published SHA-256, starts
-// it through the shell's elevation prompt and then closes this process. NSIS owns the replacement
-// of the running executable, and the app stays open if the prompt is declined.
-func (a *UpdateAPI) InstallWindowsUpdate() error {
+// DownloadUpdate fetches the published Windows installer, verifies its SHA-256 and keeps it for
+// InstallUpdate. One already waiting is kept, so asking twice is free.
+func (a *UpdateAPI) DownloadUpdate() error {
 	if runtime.GOOS != "windows" {
-		return updateFailure("install update", errors.New("automatic installation is available on Windows only"))
+		return updateFailure("download update", errors.New("automatic installation is available on Windows only"))
 	}
 	if a.version == "dev" {
-		return updateFailure("install update", update.ErrDevelopmentBuild)
+		return updateFailure("download update", update.ErrDevelopmentBuild)
+	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.staged != nil {
+		if a.staged.Verify() == nil {
+			return nil
+		}
+		a.dropStaged()
 	}
 
 	ctx, cancel := a.withTimeout(installTimeout)
@@ -96,18 +112,68 @@ func (a *UpdateAPI) InstallWindowsUpdate() error {
 		return updateFailure("compare release versions", err)
 	}
 	if !available {
-		return updateFailure("install update", errors.New("this is already the published version"))
+		return updateFailure("download update", errors.New("this is already the published version"))
 	}
-
 	installer, err := a.service.DownloadWindowsInstaller(ctx, release)
 	if err != nil {
 		return updateFailure("download update", err)
 	}
-	if err := startInstaller(installer); err != nil {
+	a.staged = &installer
+	return nil
+}
+
+// InstallUpdate starts the downloaded installer through the shell's elevation prompt and then closes
+// this process. NSIS owns the replacement of the running executable and opens the new one, and the
+// app stays open, with the installer still waiting, if the prompt is declined.
+func (a *UpdateAPI) InstallUpdate() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.staged == nil {
+		return updateFailure("install update", errors.New("no update has been downloaded"))
+	}
+	if err := a.staged.Verify(); err != nil {
+		return updateFailure("install update", err)
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		return updateFailure("install update", err)
+	}
+	if err := startInstaller(a.staged.Path, installerArguments(executable)); err != nil {
 		return updateFailure("start installer", err)
 	}
+	// The installer is running from this file now, so closing must not remove it.
+	a.staged = nil
 	wailsruntime.Quit(a.ctx)
 	return nil
+}
+
+// close throws away an installer that was downloaded and never run. A download still going holds the
+// lock and is not waited for: its context is already cancelled and it removes its own file.
+func (a *UpdateAPI) close() {
+	if a.mu.TryLock() {
+		defer a.mu.Unlock()
+		a.dropStaged()
+	}
+}
+
+func (a *UpdateAPI) dropStaged() {
+	if a.staged != nil {
+		_ = os.Remove(a.staged.Path)
+		a.staged = nil
+	}
+}
+
+// installerArguments asks for an update of the copy that is running: no wizard, the same directory,
+// and the app opened again at the end. The portable build has no uninstaller beside it and was never
+// installed, so it gets the wizard rather than having its folder turned into an installation.
+//
+// NSIS wants /D last and without quotes, whatever spaces the directory holds.
+func installerArguments(executable string) string {
+	directory := filepath.Dir(executable)
+	if _, err := os.Stat(filepath.Join(directory, "uninstall.exe")); err != nil {
+		return ""
+	}
+	return "/S /RESTART /D=" + directory
 }
 
 // OpenRelease opens the public release page for a direct macOS or Linux download. It intentionally

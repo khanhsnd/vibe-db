@@ -33,6 +33,8 @@ Unicode true
 ## Include the wails tools
 ####
 !include "wails_tools.nsh"
+!include "LogicLib.nsh"
+!include "FileFunc.nsh"
 
 # The version information for this two must consist of 4 parts
 VIProductVersion "${INFO_PRODUCTVERSION}.0"
@@ -83,12 +85,65 @@ OutFile "..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the inst
 !endif # Default installing folder ($PROGRAMFILES is Program Files folder).
 ShowInstDetails show # This will always show the installation details.
 
+# /RESTART is how the app updates itself (internal/app/update.go): it runs this silently, into the
+# directory it is running from, and closes. $Restart is "1" when that is what is happening.
+Var Restart
+Var Waited
+
 Function .onInit
+   StrCpy $Restart "0"
+   ${GetParameters} $R0
+   ClearErrors
+   ${GetOptions} $R0 "/RESTART" $R1
+   ${IfNot} ${Errors}
+       StrCpy $Restart "1"
+   ${EndIf}
    !insertmacro wails.checkArchitecture
+FunctionEnd
+
+# An installer runs as administrator and the app must not, so it is opened the way a double click
+# would open it.
+!macro openApp
+    ${If} $Restart == "1"
+        Exec '"$WINDIR\explorer.exe" "$INSTDIR\${PRODUCT_EXECUTABLE}"'
+    ${EndIf}
+!macroend
+
+# Waits for the app that started this to close. Whatever still holds the file after that is another
+# copy, such as a `vibe-db mcp` an agent is running: Windows will not overwrite a running program but
+# does let it be renamed, so it is moved aside and carries on.
+Function releaseExecutable
+    Delete "$INSTDIR\${PRODUCT_EXECUTABLE}.old"
+    ${IfNot} ${FileExists} "$INSTDIR\${PRODUCT_EXECUTABLE}"
+        Return
+    ${EndIf}
+
+    StrCpy $Waited 0
+    ${Do}
+        ClearErrors
+        FileOpen $R0 "$INSTDIR\${PRODUCT_EXECUTABLE}" a
+        ${IfNot} ${Errors}
+            FileClose $R0
+            Return
+        ${EndIf}
+        Sleep 500
+        IntOp $Waited $Waited + 1
+    ${LoopUntil} $Waited >= 40
+
+    ClearErrors
+    Rename "$INSTDIR\${PRODUCT_EXECUTABLE}" "$INSTDIR\${PRODUCT_EXECUTABLE}.old"
+    ${If} ${Errors}
+        !insertmacro openApp
+        Abort "Vibe DB is still running"
+    ${EndIf}
 FunctionEnd
 
 Section
     !insertmacro wails.setShellContext
+
+    ${If} $Restart == "1"
+        Call releaseExecutable
+    ${EndIf}
 
     !insertmacro wails.webview2runtime
 
@@ -103,6 +158,8 @@ Section
     !insertmacro wails.associateCustomProtocols
 
     !insertmacro wails.writeUninstaller
+
+    !insertmacro openApp
 SectionEnd
 
 Section "uninstall"

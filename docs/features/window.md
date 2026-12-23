@@ -18,8 +18,8 @@ this one; the stored pick is dropped the next time the settings are saved, and a
 right in the old Classic stays on the right.
 
 `App` works out the state once and hands it to the shell, which places it and decides nothing: every
-button is the callback in `ShellActions` (`app/layout/shell.ts`). The theme switch, the
-open-connection count and the gear are one component, `WindowControls`, drawn across the end of the
+button is the callback in `ShellActions` (`app/layout/shell.ts`). The [update button](updates.md#the-update-button),
+the theme switch, the open-connection count and the gear are one component, `WindowControls`, drawn across the end of the
 command bar.
 
 ## The sidebar

@@ -178,6 +178,7 @@ func (a *App) Shutdown(context.Context) {
 	// The queue goes down before the sessions it is reading through: a transfer still moving would
 	// otherwise be a transfer reading a store that had just been closed underneath it.
 	a.Stores.close()
+	a.Updates.close()
 	a.sessions.CloseAll()
 }
 

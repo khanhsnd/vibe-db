@@ -41,6 +41,31 @@ type Asset struct {
 	URL  string
 }
 
+// Installer is a downloaded installer and the checksum it was published with.
+type Installer struct {
+	Path     string
+	checksum string
+}
+
+// Verify reads the file again and answers whether it is still the one that was published. An
+// installer waits in a directory any program of the reader's can write to, and is then run as
+// administrator, so what was true when it was downloaded is not enough.
+func (i Installer) Verify() error {
+	file, err := os.Open(i.Path)
+	if err != nil {
+		return fmt.Errorf("open installer: %w", err)
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return fmt.Errorf("read installer: %w", err)
+	}
+	if !strings.EqualFold(hex.EncodeToString(hash.Sum(nil)), i.checksum) {
+		return errors.New("the downloaded installer is not the published one")
+	}
+	return nil
+}
+
 type Service struct {
 	client    *http.Client
 	latestURL string
@@ -95,25 +120,25 @@ func (s *Service) Latest(ctx context.Context, platform Platform) (Release, error
 	}, nil
 }
 
-func (s *Service) DownloadWindowsInstaller(ctx context.Context, release Release) (string, error) {
+func (s *Service) DownloadWindowsInstaller(ctx context.Context, release Release) (Installer, error) {
 	if release.Installer.Name != installerName(release.Version, Windows) {
-		return "", errors.New("release does not contain the Windows installer")
+		return Installer{}, errors.New("release does not contain the Windows installer")
 	}
 
 	checksum, err := s.checksum(ctx, release.Checksums, release.Installer.Name)
 	if err != nil {
-		return "", err
+		return Installer{}, err
 	}
 
 	response, err := s.get(ctx, release.Installer.URL)
 	if err != nil {
-		return "", fmt.Errorf("download installer: %w", err)
+		return Installer{}, fmt.Errorf("download installer: %w", err)
 	}
 	defer response.Body.Close()
 
 	file, err := os.CreateTemp("", "vibe-db-*.exe")
 	if err != nil {
-		return "", fmt.Errorf("create installer file: %w", err)
+		return Installer{}, fmt.Errorf("create installer file: %w", err)
 	}
 	path := file.Name()
 	keep := false
@@ -126,16 +151,16 @@ func (s *Service) DownloadWindowsInstaller(ctx context.Context, release Release)
 	hash := sha256.New()
 	if _, err = io.Copy(io.MultiWriter(file, hash), response.Body); err != nil {
 		_ = file.Close()
-		return "", fmt.Errorf("save installer: %w", err)
+		return Installer{}, fmt.Errorf("save installer: %w", err)
 	}
 	if err = file.Close(); err != nil {
-		return "", fmt.Errorf("close installer: %w", err)
+		return Installer{}, fmt.Errorf("close installer: %w", err)
 	}
 	if actual := hex.EncodeToString(hash.Sum(nil)); !strings.EqualFold(actual, checksum) {
-		return "", errors.New("installer checksum does not match the published release")
+		return Installer{}, errors.New("installer checksum does not match the published release")
 	}
 	keep = true
-	return path, nil
+	return Installer{Path: path, checksum: checksum}, nil
 }
 
 func (s *Service) checksum(ctx context.Context, asset Asset, name string) (string, error) {

@@ -1,15 +1,16 @@
 import { Moon, Settings, Sun } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
+import { UpdateButton } from '@/features/settings/UpdateButton'
 import { IconButton } from '@/shared/ui/IconButton'
 import { useTheme } from '@/shared/theme/useTheme'
 import { useConnectionsStore } from '@/stores/connections'
 import { useUIStore } from '@/stores/ui'
 
 /**
- * The controls that belong to the **window** rather than to a connection: how many saved
- * connections are open, the theme switch and the gear that opens Options, drawn across the end of the
- * command bar. The dialog the gear opens is the window's (`optionsOpen`).
+ * The controls that belong to the **window** rather than to a connection: an update waiting to be
+ * taken, how many saved connections are open, the theme switch and the gear that opens Options, drawn
+ * across the end of the command bar. The dialog the gear opens is the window's (`optionsOpen`).
  */
 export function WindowControls({ className }: { className?: string }) {
   const { theme, toggleTheme } = useTheme()
@@ -20,6 +21,8 @@ export function WindowControls({ className }: { className?: string }) {
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
+      <UpdateButton />
+
       {/* How much the app is holding, where a reader looks before deciding whether to open more:
           how many of the saved connections are live. Nothing at all is saved on a first run, and
           the count would then say only that — so it is not drawn. */}
