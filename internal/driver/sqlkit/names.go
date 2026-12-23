@@ -17,15 +17,16 @@ import (
 // what there is to name, all come back as nothing. A name missed costs the reader a hint; a name
 // accused wrongly costs them their trust in every other one.
 func (d Dialect) Names(script string) []driver.NameRef {
-	names, _ := d.readNames(script)
+	names, _, _ := d.readNames(script)
 	return names
 }
 
 // readNames reads every statement whose names can be read, and answers with what the catalogue can
 // be asked about beside the readings themselves, which is where the names a statement makes for
 // itself are kept.
-func (d Dialect) readNames(script string) ([]driver.NameRef, []*nameReader) {
+func (d Dialect) readNames(script string) ([]driver.NameRef, []driver.BareColumn, []*nameReader) {
 	found := []driver.NameRef{}
+	bare := []driver.BareColumn{}
 	readers := []*nameReader{}
 	redefined := false
 
@@ -55,9 +56,10 @@ func (d Dialect) readNames(script string) ([]driver.NameRef, []*nameReader) {
 		readers = append(readers, reader)
 		if !redefined {
 			found = append(found, names...)
+			bare = append(bare, reader.bareColumns()...)
 		}
 	}
-	return found, readers
+	return found, bare, readers
 }
 
 func wordSet(words string) map[string]bool {
@@ -151,6 +153,11 @@ type nameScope struct {
 	sources []nameSource
 	// opaque says something in it was not understood, so a name not found in it proves nothing.
 	opaque bool
+	// outer is the scope a bare name looks in next. It is the parent, except for a query in a FROM or
+	// a WITH, which cannot see what stands beside it.
+	outer *nameScope
+	// partial says it reads from something with no name, whose columns are not known.
+	partial bool
 }
 
 // nameFrame is where a pair of parentheses has got to.
@@ -163,6 +170,9 @@ type nameFrame struct {
 	listing, joining bool
 	// updates says a SET here assigns to this statement's table, and setting that it has begun.
 	updates, setting bool
+	// selecting says a value here may be followed by its alias, quiet that no bare name is read, and
+	// ordering after united that one may be the name of an output of the whole UNION.
+	selecting, quiet, ordering, united bool
 }
 
 type columnUse struct {
@@ -198,6 +208,12 @@ type nameReader struct {
 	tables  []driver.NameRef
 	dropped map[int]bool
 	columns []columnUse
+	// bares is every name standing where a column would with no table in front of it, and declared
+	// every name the statement gives something of its own. See columns.go.
+	bares    []bareUse
+	declared map[string]bool
+	isolated map[int]bool
+	reshaped bool
 }
 
 func newNameReader(d Dialect, tokens []Token) *nameReader {
@@ -205,7 +221,7 @@ func newNameReader(d Dialect, tokens []Token) *nameReader {
 		d: d, tokens: tokens, closers: map[int]int{}, ctes: map[string][]cteName{},
 		within: make([]int, len(tokens)), recursive: d.ImplicitRecursion,
 		locals: map[int]*localName{}, settled: map[int]bool{},
-		groups: map[int]bool{}, dropped: map[int]bool{},
+		groups: map[int]bool{}, dropped: map[int]bool{}, isolated: map[int]bool{},
 	}
 
 	open := []int{}
@@ -215,6 +231,7 @@ func newNameReader(d Dialect, tokens []Token) *nameReader {
 			r.within[at] = open[len(open)-1]
 		}
 		r.recursive = r.recursive || r.word(at) == "recursive"
+		r.reshaped = r.reshaped || reshapes[r.word(at)]
 
 		switch {
 		case one.Kind != TokenPunct:
@@ -252,8 +269,10 @@ func newNameReader(d Dialect, tokens []Token) *nameReader {
 			}
 			r.ctes[r.name(at)] = append(r.ctes[r.name(at)], cteName{token: at, body: body})
 			r.declare(at, false)
+			r.isolated[next] = true
 		}
 	}
+	r.declared = r.declaredNames()
 	return r
 }
 
@@ -298,7 +317,7 @@ func (r *nameReader) path(at int) (parts []int, end int, ok bool) {
 }
 
 func (r *nameReader) scope(parent *nameScope) *nameScope {
-	made := &nameScope{parent: parent}
+	made := &nameScope{parent: parent, outer: parent}
 	r.scopes = append(r.scopes, made)
 	return made
 }
@@ -316,7 +335,7 @@ func (r *nameReader) read() []driver.NameRef {
 				at = r.source(f.scope, at+1)
 				continue
 			}
-			frames = append(frames, &nameFrame{scope: r.scope(f.scope)})
+			frames = append(frames, r.enter(f, at))
 		case r.punct(at, ")"):
 			if len(frames) > 1 {
 				frames = frames[:len(frames)-1]
@@ -349,6 +368,17 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 		}
 	}
 
+	r.bare(f, at)
+	switch word {
+	case "from":
+		f.selecting = false
+	case "order":
+		f.ordering = true
+	}
+	if quietens[word] {
+		f.quiet = true
+	}
+
 	switch {
 	case r.punct(at+1, "."):
 		parts, end, ok := r.path(at)
@@ -363,6 +393,7 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 
 	case word == "select":
 		f.reads, f.listing, f.setting = true, false, false
+		f.selecting, f.quiet, f.ordering = true, false, false
 
 	case word == "delete" && leads:
 		f.reads = true
@@ -370,7 +401,9 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 
 	// The halves of a UNION read from nothing of each other's.
 	case setOperators[word] && (setFollows[r.word(at+1)] || r.punct(at+1, "(")):
+		outer := f.scope.outer
 		f.scope = r.scope(f.scope.parent)
+		f.scope.outer, f.united, f.quiet, f.ordering = outer, true, false, false
 		f.listing, f.joining, f.setting = false, false, false
 
 	case word == "of" && (r.word(at-1) == "update" || r.word(at-1) == "share"):
@@ -416,7 +449,7 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 		return r.source(f.scope, at+1)
 
 	case listEnds[word]:
-		f.listing, f.setting = false, false
+		f.listing, f.setting, f.selecting = false, false, false
 	}
 	return at + 1
 }
@@ -454,7 +487,9 @@ func (r *nameReader) sets(at int) bool {
 // source reads one table, subquery or function where a statement expects one, and answers where to
 // go on from — which is inside it, for whatever holds names of its own.
 func (r *nameReader) source(scope *nameScope, at int) int {
+	beside := r.word(at-1) == "apply"
 	for r.word(at) == "lateral" || r.word(at) == "only" {
+		beside = beside || r.word(at) == "lateral"
 		at++
 	}
 
@@ -471,6 +506,7 @@ func (r *nameReader) source(scope *nameScope, at int) int {
 			scope.opaque = true
 		case next == "select" || next == "with" || next == "values" || next == "table":
 			r.unknown(scope, closer+1, -1)
+			r.isolated[at] = !beside
 		default:
 			r.groups[at] = true
 		}
@@ -534,6 +570,8 @@ func (r *nameReader) unknown(scope *nameScope, at, called int) {
 		scope.sources = append(scope.sources, nameSource{
 			name: r.name(called), aliased: true, token: called, local: -1, at: -1,
 		})
+	} else {
+		scope.partial = true
 	}
 }
 

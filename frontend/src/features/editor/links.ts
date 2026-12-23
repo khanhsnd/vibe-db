@@ -20,14 +20,19 @@ export interface NameLink {
  *
  * An alias leads to where it is declared, and a table or a column to the table. The qualifier of
  * `orders.total` is declared by the `FROM` that names the table, so it leads where that name does.
+ * `columns` is the bare ones, which only the catalogue can say the table of.
  */
-export function linksOf(review: ScriptReview, opens: (name: ScriptName) => boolean): NameLink[] {
+export function linksOf(
+  review: ScriptReview,
+  columns: readonly ScriptName[],
+  opens: (name: ScriptName) => boolean,
+): NameLink[] {
   const tables = new Map(
     review.names.filter((one) => one.column === '').map((one) => [one.start, one]),
   )
 
   return [
-    ...review.names.map((one) => ({ start: one.start, end: one.end, to: { table: one } })),
+    ...[...review.names, ...columns].map((one) => ({ start: one.start, end: one.end, to: { table: one } })),
     ...review.locals.flatMap((local) => {
       const table = tables.get(local.start)
       const to: LinkTarget = table === undefined ? { offset: local.start } : { table }

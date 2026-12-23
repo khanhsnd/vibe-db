@@ -30,6 +30,11 @@ type Dialect struct {
 	// WritesThroughQuery says an INSERT may name a WITH query and write to the table behind it. Where
 	// it may not, the name after INTO is always a table's.
 	WritesThroughQuery bool
+	// QuotedMayBeText says a quoted name that is no column is read as a string instead of refused.
+	QuotedMayBeText bool
+	// BareCalls says a function of the reader's own may be called by its name alone, so a bare name
+	// that is no column is not thereby wrong.
+	BareCalls bool
 	// HomeSchema is where an unqualified name is looked for whatever the reader has picked — SQL
 	// Server's `dbo`, that engine having no statement that points a connection at a schema. Empty
 	// where a name resolves in the namespace the statement is run in, which is everywhere else.
@@ -636,6 +641,7 @@ var (
 	// word, and its search is spelled as an expression throughout — see MatchesByRegex, and the
 	// `regexp` function the adapter registers to answer it.
 	SQLite = Dialect{
+		QuotedMayBeText:        true,
 		ImplicitRecursion:      true,
 		SystemTables:           []string{"sqlite_", "pragma_"},
 		HiddenColumns:          []string{"rowid", "oid", "_rowid_"},
@@ -755,6 +761,7 @@ var (
 	// what an engine older than the standard looks like: no LIMIT, no multi-row VALUES, no bare
 	// SELECT, and an insert that may already be there written as two ordinary statements.
 	Oracle = Dialect{
+		BareCalls:              true,
 		ImplicitRecursion:      true,
 		Synonyms:               true,
 		HiddenColumns:          []string{"rowid", "rownum", "level", "ora_rowscn", "nextval", "currval", "object_id", "object_value", "column_value"},

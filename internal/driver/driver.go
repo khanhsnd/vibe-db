@@ -768,6 +768,25 @@ type Review struct {
 	Names []NameRef
 	// Locals is every name a statement makes for itself, and is empty where Names is.
 	Locals []LocalName
+	// Bare is every column written with no table in front of it, and is empty where Names is.
+	Bare []BareColumn
+}
+
+// TableRef is a table as a script names it, Namespace being empty where the script says none.
+type TableRef struct {
+	Namespace string
+	Table     string
+}
+
+// BareColumn is a column written without its table, and every table it could be one of. Those are all
+// there are: a name that could also be anything else is not reported.
+type BareColumn struct {
+	Start  int
+	End    int
+	Column string
+	Tables []TableRef
+	// Elsewhere says a name none of them holds may still be something else to the engine.
+	Elsewhere bool
 }
 
 // TextSpan is a stretch of a script, in byte offsets.

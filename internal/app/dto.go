@@ -798,15 +798,32 @@ type ScriptRename struct {
 	Refusal string       `json:"refusal"`
 }
 
+// ScriptTable is a table as a script names it, its namespace blank where the script says none.
+type ScriptTable struct {
+	Namespace string `json:"namespace"`
+	Table     string `json:"table"`
+}
+
+// ScriptBareColumn is a column written without its table, and every table it could be one of — see
+// driver.BareColumn. Which of them holds it is asked of the catalogue completion already has.
+type ScriptBareColumn struct {
+	Start     int           `json:"start"`
+	End       int           `json:"end"`
+	Column    string        `json:"column"`
+	Tables    []ScriptTable `json:"tables"`
+	Elsewhere bool          `json:"elsewhere"`
+}
+
 // ScriptReview is everything a script says about itself before anything runs it. `environment` is
 // the connection's, so the editor can *say* which one it is about to run against without asking
 // a second question.
 type ScriptReview struct {
-	Statements  []StatementReview `json:"statements"`
-	Problems    []ScriptProblem   `json:"problems"`
-	Names       []ScriptName      `json:"names"`
-	Locals      []ScriptLocal     `json:"locals"`
-	Environment string            `json:"environment"`
+	Statements  []StatementReview  `json:"statements"`
+	Problems    []ScriptProblem    `json:"problems"`
+	Names       []ScriptName       `json:"names"`
+	Locals      []ScriptLocal      `json:"locals"`
+	Bare        []ScriptBareColumn `json:"bare"`
+	Environment string             `json:"environment"`
 }
 
 // HistoryEntry is one Execute the reader asked for, as the History pane lists it. `ranAt` is epoch
@@ -1282,11 +1299,24 @@ func toReviewDTO(review driver.Review, environment domain.Environment) ScriptRev
 		})
 	}
 
+	bare := make([]ScriptBareColumn, 0, len(review.Bare))
+	for _, column := range review.Bare {
+		tables := make([]ScriptTable, 0, len(column.Tables))
+		for _, table := range column.Tables {
+			tables = append(tables, ScriptTable(table))
+		}
+		bare = append(bare, ScriptBareColumn{
+			Start: column.Start, End: column.End, Column: column.Column, Tables: tables,
+			Elsewhere: column.Elsewhere,
+		})
+	}
+
 	return ScriptReview{
 		Statements:  statements,
 		Problems:    problems,
 		Names:       names,
 		Locals:      locals,
+		Bare:        bare,
 		Environment: string(environment),
 	}
 }

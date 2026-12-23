@@ -36,12 +36,13 @@ func (d Dialect) Review(script string) driver.Review {
 		})
 	}
 
-	names, readers := d.readNames(script)
+	names, bare, readers := d.readNames(script)
 	return driver.Review{
 		Statements: statements,
 		Problems:   Problems(tokens),
 		Names:      names,
 		Locals:     locals(script, readers),
+		Bare:       bare,
 	}
 }
 

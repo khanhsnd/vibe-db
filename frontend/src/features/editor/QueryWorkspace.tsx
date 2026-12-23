@@ -15,7 +15,7 @@ import { useTabsStore, type QueryTab } from '@/stores/tabs'
 
 import { EditorPane, type EditorHandle } from './EditorPane'
 import { linksOf, type NameLink } from './links'
-import { tableOf } from './names'
+import { columnsFound, tableOf } from './names'
 import { QueryOutput } from './QueryOutput'
 import { QueryToolbar } from './QueryToolbar'
 import { RenameLocalDialog, type RenamingLocal } from './RenameLocalDialog'
@@ -85,7 +85,7 @@ export function QueryWorkspace({
     tab.profileId,
     tab.namespace,
     hasSchemas,
-    review.names,
+    review,
     querySchema,
   )
   const marks = useMemo(
@@ -98,6 +98,7 @@ export function QueryWorkspace({
     () =>
       linksOf(
         review,
+        columnsFound(review.bare, querySchema, tab.namespace, hasSchemas),
         (name) => tableOf(name, querySchema, tab.namespace, hasSchemas) !== null,
       ),
     [review, querySchema, tab.namespace, hasSchemas],

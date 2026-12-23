@@ -1,5 +1,5 @@
 import { namespaceOf, type Namespace, type TableSchema } from '@/bridge/connections'
-import type { ScriptName } from '@/bridge/query'
+import type { ScriptBareColumn, ScriptName } from '@/bridge/query'
 
 import type { QuerySchema } from './sqlLanguage'
 
@@ -10,6 +10,8 @@ export interface NameWarning {
   message: string
   /** What is missing rather than where, so that the same finding is known again as the text moves. */
   key: string
+  /** Every namespace the finding rests on, folded, so that each is read again before it is said. */
+  namespaces: string[]
 }
 
 /**
@@ -34,7 +36,7 @@ export function unknownNames(
 
     const table = tables.find((one) => folded(one.name) === folded(name.table))
     const key = [at, name.table, name.column].join('\n')
-    const place = { start: name.start, end: name.end, key }
+    const place = { start: name.start, end: name.end, key, namespaces: [at] }
 
     if (name.column === '') {
       if (table !== undefined || name.elsewhere) return []
@@ -50,6 +52,81 @@ export function unknownNames(
     return [{ ...place, message: `No column “${name.column}” in ${table.name}.${hint(near)}` }]
   })
 }
+
+/**
+ * Which bare columns none of the tables they could be of holds. One table nobody has read, or that
+ * is not listed, may be the one that does, so every one of them has to be there.
+ */
+export function unknownColumns(
+  columns: readonly ScriptBareColumn[],
+  schema: QuerySchema,
+  current: Namespace,
+  hasSchemas: boolean,
+): NameWarning[] {
+  const read = catalogue(schema, current, hasSchemas)
+
+  return columns.flatMap((one) => {
+    const tables = heldBy(one, read)
+    if (one.elsewhere || tables === null || tables.some((table) => holds(table, one.column))) return []
+
+    const near = nearest(one.column, tables.flatMap((table) => table.columns))
+    const namespaces = [...new Set(one.tables.map((table) => folded(table.namespace)))]
+    return [
+      {
+        start: one.start,
+        end: one.end,
+        message: `No column “${one.column}” in ${either(tables.map((table) => table.name))}.${hint(near)}`,
+        key: ['bare', one.column, ...one.tables.flatMap((t) => [t.namespace, t.table])].join('\n'),
+        namespaces,
+      },
+    ]
+  })
+}
+
+/** Each bare column that one table alone holds, as the name of that table's column. */
+export function columnsFound(
+  columns: readonly ScriptBareColumn[],
+  schema: QuerySchema,
+  current: Namespace,
+  hasSchemas: boolean,
+): ScriptName[] {
+  const read = catalogue(schema, current, hasSchemas)
+
+  return columns.flatMap((one) => {
+    const tables = heldBy(one, read)
+    const holders = one.tables.filter((_, at) => {
+      const table = tables?.[at]
+      return table !== undefined && holds(table, one.column)
+    })
+    const [holder] = holders
+    if (holder === undefined || holders.length > 1) return []
+    const { start, end, column, elsewhere } = one
+    return [{ start, end, column, elsewhere, ...holder }]
+  })
+}
+
+/** The tables a bare column could be of, in the order it names them, or null where one is not known. */
+function heldBy(
+  column: ScriptBareColumn,
+  read: ReturnType<typeof catalogue>,
+): TableSchema[] | null {
+  const found: TableSchema[] = []
+  for (const { namespace, table } of column.tables) {
+    const held = read(namespace).tables.find((one) => folded(one.name) === folded(table))
+    if (held === undefined || held.columns.length === 0) return null
+    found.push(held)
+  }
+  return found
+}
+
+const holds = (table: TableSchema, column: string) =>
+  table.columns.some((one) => folded(one) === folded(column))
+
+/** `orders`, `orders or users`, and past three only how many: the reader has the statement there. */
+const either = (names: readonly string[]) =>
+  names.length > 3
+    ? `any of the ${names.length} tables read here`
+    : names.join(', ').replace(/, ([^,]*)$/, ' or $1')
 
 /** The table a name leads to, spelled as the catalogue spells it, or null where it holds none. */
 export function tableOf(

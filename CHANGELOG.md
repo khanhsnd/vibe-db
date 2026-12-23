@@ -8,6 +8,11 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- The SQL editor marks a mistyped column written without its table too — `SELECT totl FROM orders` —
+  when every table it could belong to is known and none has it. `Ctrl`+click on such a column opens
+  the table that holds it. Oracle gets the links but not the warnings.
+
 ## [1.12.0] - 2026-12-23
 
 ### Added

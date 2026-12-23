@@ -143,6 +143,19 @@ export interface ScriptName {
   elsewhere: boolean
 }
 
+/**
+ * A column written with no table in front of it, and every table it could be one of. A name that
+ * could be anything besides one of those is not here at all.
+ */
+export interface ScriptBareColumn {
+  start: number
+  end: number
+  column: string
+  tables: { namespace: string; table: string }[]
+  /** One none of them holds may still be something else to the engine, so it is not missing. */
+  elsewhere: boolean
+}
+
 /** A stretch of the script, in byte offsets. */
 export interface ScriptSpan {
   start: number
@@ -175,6 +188,7 @@ export interface ScriptReview {
   problems: ScriptProblem[]
   names: ScriptName[]
   locals: ScriptLocal[]
+  bare: ScriptBareColumn[]
   /** The connection's own, so the editor can say which one it is about to run against. */
   environment: string
 }
@@ -185,6 +199,7 @@ export const NO_REVIEW: ScriptReview = {
   problems: [],
   names: [],
   locals: [],
+  bare: [],
   environment: '',
 }
 

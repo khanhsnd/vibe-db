@@ -13,6 +13,7 @@ it first, and a name that is not underlined leads nowhere.
 | On | Goes to |
 |---|---|
 | A table, or a column behind one | The table's designer. It opens on the table, not on the field |
+| A column on its own | The table that holds it, where only one the query reads does |
 | A view | Its definition, where the engine keeps one |
 | An alias, or a `WITH` name | Where the statement declares it |
 | The `orders` of `orders.total` | The table |

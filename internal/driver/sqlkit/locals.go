@@ -155,7 +155,7 @@ func (r *nameReader) localNames(script string) []driver.LocalName {
 
 // Locals is every name the script's statements make for themselves, and where each is used.
 func (d Dialect) Locals(script string) []driver.LocalName {
-	_, readers := d.readNames(script)
+	_, _, readers := d.readNames(script)
 	return locals(script, readers)
 }
 
@@ -180,7 +180,7 @@ func (d Dialect) RenameLocal(script string, offset int, name string) driver.Loca
 		return refuse("A name cannot be empty.")
 	}
 
-	_, readers := d.readNames(script)
+	_, _, readers := d.readNames(script)
 	for _, reader := range readers {
 		for _, local := range reader.localNames(script) {
 			spans := append([]driver.TextSpan{{Start: local.Start, End: local.End}}, local.Uses...)

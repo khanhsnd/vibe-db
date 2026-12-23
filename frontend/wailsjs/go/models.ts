@@ -2859,11 +2859,64 @@ export namespace app {
 	        this.confirm = source["confirm"];
 	    }
 	}
+	export class ScriptTable {
+	    namespace: string;
+	    table: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ScriptTable(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.namespace = source["namespace"];
+	        this.table = source["table"];
+	    }
+	}
+	export class ScriptBareColumn {
+	    start: number;
+	    end: number;
+	    column: string;
+	    tables: ScriptTable[];
+	    elsewhere: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ScriptBareColumn(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.start = source["start"];
+	        this.end = source["end"];
+	        this.column = source["column"];
+	        this.tables = this.convertValues(source["tables"], ScriptTable);
+	        this.elsewhere = source["elsewhere"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class ScriptReview {
 	    statements: StatementReview[];
 	    problems: ScriptProblem[];
 	    names: ScriptName[];
 	    locals: ScriptLocal[];
+	    bare: ScriptBareColumn[];
 	    environment: string;
 	
 	    static createFrom(source: any = {}) {
@@ -2876,6 +2929,7 @@ export namespace app {
 	        this.problems = this.convertValues(source["problems"], ScriptProblem);
 	        this.names = this.convertValues(source["names"], ScriptName);
 	        this.locals = this.convertValues(source["locals"], ScriptLocal);
+	        this.bare = this.convertValues(source["bare"], ScriptBareColumn);
 	        this.environment = source["environment"];
 	    }
 	

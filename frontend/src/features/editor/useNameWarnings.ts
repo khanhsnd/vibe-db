@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { namespaceOf, type Namespace } from '@/bridge/connections'
-import type { ScriptName } from '@/bridge/query'
+import type { ScriptReview } from '@/bridge/query'
 import { useConnectionsStore } from '@/stores/connections'
 import { useTransactionsStore } from '@/stores/transactions'
 
-import { unknownNames, type NameWarning } from './names'
+import { unknownColumns, unknownNames, type NameWarning } from './names'
 import type { QuerySchema } from './sqlLanguage'
 
 /**
@@ -28,15 +28,16 @@ const NONE: NameWarning[] = []
  *
  * **Nothing is called unknown on an old reading.** The tables are cached, and a migration run outside
  * this app since would make every name it added look like a mistake — so a name about to be reported
- * has its namespace read again first, and one still standing is asked after once a minute. Inside an open transaction nothing is
- * said at all: a table made there is on that connection alone, and the catalogue is read on another.
+ * has its namespace read again first, and one still standing is asked after once a minute. Inside an
+ * open transaction nothing is said at all: a table made there is on that connection alone, and the
+ * catalogue is read on another.
  */
 export function useNameWarnings(
   sessionId: string | null,
   profileId: string,
   current: Namespace,
   hasSchemas: boolean,
-  names: readonly ScriptName[],
+  { names, bare }: ScriptReview,
   schema: QuerySchema,
 ): NameWarning[] {
   const freshen = useConnectionsStore((s) => s.freshenTableSchemas)
@@ -44,8 +45,14 @@ export function useNameWarnings(
   const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set())
 
   const found = useMemo(
-    () => (inTransaction ? NONE : unknownNames(names, schema, current, hasSchemas)),
-    [inTransaction, names, schema, current, hasSchemas],
+    () =>
+      inTransaction
+        ? NONE
+        : [
+            ...unknownNames(names, schema, current, hasSchemas),
+            ...unknownColumns(bare, schema, current, hasSchemas),
+          ].sort((a, b) => a.start - b.start),
+    [inTransaction, names, bare, schema, current, hasSchemas],
   )
 
   // What is new to report, as text: the offsets of a finding move with every keystroke and are not a
@@ -60,7 +67,9 @@ export function useNameWarnings(
     let live = true
 
     const timer = setTimeout(() => {
-      const read = new Set(keys.map((key) => key.split('\n')[0] ?? ''))
+      const read = new Set(
+        found.filter((one) => keys.includes(one.key)).flatMap((one) => one.namespaces),
+      )
       const namespaces = [...read].map((name) => {
         if (name === '') return current
         // The keys are folded for comparing; the catalogue is asked by the name it gave.
@@ -78,7 +87,8 @@ export function useNameWarnings(
       live = false
       clearTimeout(timer)
     }
-    // `schema` is left out on purpose: it is what the re-read replaces, and a wait restarted by its
+    // `found` and `schema` are left out on purpose: `pending` is all of the first a wait depends on,
+    // and the second is what the re-read replaces — a wait restarted by its
     // own answer would never end on a server slower than the wait.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, profileId, current, hasSchemas, freshen])
