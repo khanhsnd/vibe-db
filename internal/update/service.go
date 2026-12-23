@@ -1,11 +1,10 @@
-// Package update reads the public release feed and downloads a verified Windows installer.
+// Package update finds the latest public release and downloads a verified Windows installer.
 package update
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +14,10 @@ import (
 	"time"
 )
 
-const ReleasesURL = "https://api.github.com/repos/khanhsnd/vibe-db/releases/latest"
+// LatestURL is the release *page*, which redirects to the page of the latest tag. It is deliberately
+// not api.github.com: the API allows an anonymous caller 60 requests an hour for each address, and
+// everyone in an office behind one address shares them.
+const LatestURL = "https://github.com/khanhsnd/vibe-db/releases/latest"
 
 var ErrDevelopmentBuild = errors.New("development builds do not update")
 
@@ -40,8 +42,8 @@ type Asset struct {
 }
 
 type Service struct {
-	client      *http.Client
-	releasesURL string
+	client    *http.Client
+	latestURL string
 }
 
 func New() *Service {
@@ -54,51 +56,42 @@ func New() *Service {
 			TLSHandshakeTimeout:   15 * time.Second,
 			ResponseHeaderTimeout: 30 * time.Second,
 		}},
-		releasesURL: ReleasesURL,
+		latestURL: LatestURL,
 	}
 }
 
+// Latest answers the release the latest page redirects to. The tag is the last part of where that
+// ends, and an asset's address is spelled from it, so no list of assets is read: one that was not
+// published is found out when it is downloaded.
 func (s *Service) Latest(ctx context.Context, platform Platform) (Release, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, s.releasesURL, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodHead, s.latestURL, nil)
 	if err != nil {
 		return Release{}, err
 	}
-	request.Header.Set("Accept", "application/vnd.github+json")
-
-	response, err := s.client.Do(request)
+	response, err := s.do(request)
 	if err != nil {
 		return Release{}, fmt.Errorf("read latest release: %w", err)
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return Release{}, fmt.Errorf("read latest release: %s", response.Status)
-	}
 
-	var githubRelease githubRelease
-	if err := json.NewDecoder(response.Body).Decode(&githubRelease); err != nil {
-		return Release{}, fmt.Errorf("decode latest release: %w", err)
+	page := response.Request.URL.String()
+	releases, tag, ok := strings.Cut(page, "/releases/tag/")
+	if !ok {
+		return Release{}, fmt.Errorf("read latest release: %s is not a release", page)
 	}
-
-	version := strings.TrimPrefix(githubRelease.TagName, "v")
+	version := strings.TrimPrefix(tag, "v")
 	if !validVersion(version) {
-		return Release{}, fmt.Errorf("latest release has invalid version %q", githubRelease.TagName)
+		return Release{}, fmt.Errorf("latest release has invalid version %q", tag)
 	}
 
-	installerName := installerName(version, platform)
-	installer, ok := githubRelease.asset(installerName)
-	if !ok {
-		return Release{}, fmt.Errorf("latest release does not include %s", installerName)
+	asset := func(name string) Asset {
+		return Asset{Name: name, URL: releases + "/releases/download/" + tag + "/" + name}
 	}
-	checksums, ok := githubRelease.asset("checksums.txt")
-	if !ok {
-		return Release{}, errors.New("latest release does not include checksums.txt")
-	}
-
 	return Release{
 		Version:    version,
-		ReleaseURL: githubRelease.HTMLURL,
-		Installer:  installer,
-		Checksums:  checksums,
+		ReleaseURL: page,
+		Installer:  asset(installerName(version, platform)),
+		Checksums:  asset("checksums.txt"),
 	}, nil
 }
 
@@ -170,6 +163,11 @@ func (s *Service) get(ctx context.Context, url string) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	return s.do(request)
+}
+
+// do sends a request and answers anything but a 200 as an error naming the status.
+func (s *Service) do(request *http.Request) (*http.Response, error) {
 	response, err := s.client.Do(request)
 	if err != nil {
 		return nil, err
@@ -235,24 +233,4 @@ func parseVersion(version string) ([3]int, bool) {
 		}
 	}
 	return parsed, true
-}
-
-type githubRelease struct {
-	TagName string        `json:"tag_name"`
-	HTMLURL string        `json:"html_url"`
-	Assets  []githubAsset `json:"assets"`
-}
-
-type githubAsset struct {
-	Name string `json:"name"`
-	URL  string `json:"browser_download_url"`
-}
-
-func (release githubRelease) asset(name string) (Asset, bool) {
-	for _, asset := range release.Assets {
-		if asset.Name == name {
-			return Asset{Name: asset.Name, URL: asset.URL}, true
-		}
-	}
-	return Asset{}, false
 }

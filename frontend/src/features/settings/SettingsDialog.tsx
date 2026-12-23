@@ -166,6 +166,9 @@ function Updates() {
           </div>
         ) : null}
         {error ? <ErrorStrip error={error} /> : null}
+        {error?.detail ? (
+          <p className="selectable text-xs break-words text-muted">{error.detail}</p>
+        ) : null}
       </Group>
     </div>
   )
