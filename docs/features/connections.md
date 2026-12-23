@@ -231,7 +231,7 @@ ordered by what a reader is there to do rather than by what the app can do:
 | | |
 |---|---|
 | `Connect` / `Disconnect` | Whichever it is not already. |
-| `Refresh` | Re-reads the database list, and forgets everything under a database the server no longer carries — schemas, tables, shapes. |
+| `Refresh` | Re-reads the database list and everything already opened under it — see [what a Refresh reads](schema-tree.md#what-a-refresh-reads). |
 | `Console` | A [console](console.md#the-console) on this connection. |
 | `Execute SQL File…` | [Runs a file](console.md#execute-sql-file) of statements against it. |
 | `New Database…` | The same dialog the database level offers. |

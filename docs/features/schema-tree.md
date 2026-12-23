@@ -122,6 +122,20 @@ acts on two. `Ctrl` **toggles** here where the grid's only ever adds, because a 
 split and a list of rows can — taking the wrong table back out of a pair is the commonest correction
 there is.
 
+### What a Refresh reads
+
+**A Refresh re-reads the node it was asked on and every level beneath it that has already been
+opened**, so a table or a column a migration added is on the screen without disconnecting. On a
+connection that is the databases, the opened schemas, their object lists and the shape of each table
+somebody expanded; on a namespace or one of its folders it is that namespace's share of the same; on
+a table, its shape. What nobody has opened is still not read, and what the server no longer carries
+is forgotten. An editor's completion is re-read along with its namespace. The two folders with a read
+of their own, `Backups` and the accounts, keep a Refresh of their own.
+
+The Refresh under a [table's rows](table-tab.md) re-reads that table's shape as well, and the one
+under the [table list](#the-table-list) re-reads the namespace, so the tree never disagrees with the
+tab beside it. A change this app made itself knows which table it touched, and re-reads that alone.
+
 ### Filtering the tree
 
 **Filter objects** narrows the tree to the rows whose name holds what was typed, case-insensitively,

@@ -71,7 +71,7 @@ export function DiagramView({ tab }: { tab: DiagramTab }) {
 
   const profiles = useConnectionsStore((s) => s.profiles)
   const refreshObjects = useConnectionsStore((s) => s.refreshObjects)
-  const refreshStructure = useConnectionsStore((s) => s.refreshStructure)
+  const loadStructure = useConnectionsStore((s) => s.loadStructure)
   const changeSchema = useConnectionsStore((s) => s.changeSchema)
   const reportError = useConnectionsStore((s) => s.reportError)
 
@@ -197,11 +197,14 @@ export function DiagramView({ tab }: { tab: DiagramTab }) {
   }, [change, tab.id, data.boxes, data.relations])
 
   const refresh = useCallback(() => {
-    void refreshObjects(tab.profileId, tab.namespace)
-    for (const node of diagram.nodes) {
-      void refreshStructure(tab.profileId, tab.namespace, node.table)
-    }
-  }, [refreshObjects, refreshStructure, tab.profileId, tab.namespace, diagram.nodes])
+    // The namespace's Refresh re-reads every shape already held; what is left is a box whose
+    // shape never arrived.
+    void refreshObjects(tab.profileId, tab.namespace).then(() => {
+      for (const node of diagram.nodes) {
+        void loadStructure(tab.profileId, tab.namespace, node.table)
+      }
+    })
+  }, [refreshObjects, loadStructure, tab.profileId, tab.namespace, diagram.nodes])
   useRefreshKeys(refresh, false)
 
   /** The whole diagram as a standalone file — everything drawn, not just what is on screen. */

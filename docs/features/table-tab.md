@@ -16,6 +16,7 @@ the rows the reader left, and so is the row they had added and not yet applied �
 [what a tab keeps](shell.md#tabs). What sends for more is a **changed question** — another page,
 another limit, another order, another filter, or the connection dialled again — or the **`↻`** under
 the grid, which is the same Refresh every grid's footer has ([grid.md](../grid.md#the-bar-under-it)).
+It re-reads the table's shape too — see [what a Refresh reads](schema-tree.md#what-a-refresh-reads).
 The status line's `Last Refresh` is therefore the age of what is on screen and means it.
 
 A tab loads 100 rows per page by default, ordered by primary key so paging is stable —

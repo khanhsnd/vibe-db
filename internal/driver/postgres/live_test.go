@@ -373,3 +373,36 @@ LANGUAGE plpgsql AS $$ BEGIN RETURN n * 2; END $$`},
 }
 
 func text(value string) *string { return &value }
+
+// A table altered by somebody else — a migration — while this session is open. The statement is the
+// same text before and after, which is what a cached plan would answer with an error.
+func TestLiveReadAfterMigration(t *testing.T) {
+	reader, migration := openLive(t), openLive(t)
+	ns := driver.Namespace{Database: "postgres", Schema: "public"}
+
+	run := func(session driver.Session, statement string) driver.QueryResult {
+		t.Helper()
+		result, err := session.Query(t.Context(), driver.Query{Namespace: ns, SQL: statement, MaxRows: 10})
+		if err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+		return result
+	}
+
+	run(migration, "DROP TABLE IF EXISTS vibe_db_live_migrated")
+	run(migration, "CREATE TABLE vibe_db_live_migrated (id int PRIMARY KEY)")
+	t.Cleanup(func() {
+		_, _ = migration.Query(context.Background(), driver.Query{
+			Namespace: ns, SQL: "DROP TABLE vibe_db_live_migrated", MaxRows: 1,
+		})
+	})
+
+	const read = "SELECT * FROM vibe_db_live_migrated"
+	if got := len(run(reader, read).Columns); got != 1 {
+		t.Fatalf("before: %d columns, want 1", got)
+	}
+	run(migration, "ALTER TABLE vibe_db_live_migrated ADD COLUMN added int")
+	if got := len(run(reader, read).Columns); got != 2 {
+		t.Errorf("after: %d columns, want 2", got)
+	}
+}

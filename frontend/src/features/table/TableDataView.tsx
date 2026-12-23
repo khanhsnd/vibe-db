@@ -193,6 +193,19 @@ export function TableDataView({
     if (hasForeignKeys) void loadStructure(profileId, namespace, table)
   }, [hasForeignKeys, loadStructure, profileId, namespace, table])
 
+  /**
+   * What the reader's own Refresh means: the rows, and the **shape** the tree and the designer draw
+   * of the same table, since a migration moves both. An Apply re-reads the rows alone, a cell edit
+   * having changed no shape. The count is what makes an open DDL panel read again.
+   */
+  const refreshStructure = useConnectionsStore((s) => s.refreshStructure)
+  const [shapeRead, setShapeRead] = useState(0)
+  const reload = () => {
+    refresh()
+    setShapeRead((current) => current + 1)
+    if (structure !== undefined) void refreshStructure(profileId, namespace, table)
+  }
+
   const references = useMemo(
     () => referencesOf(namespace, structure?.foreignKeys ?? []),
     [namespace, structure],
@@ -624,6 +637,7 @@ export function TableDataView({
       maxSize="70%"
     >
       <DdlPanel
+        key={shapeRead}
         sessionId={sessionId}
         namespace={namespace}
         table={table}
@@ -763,7 +777,7 @@ export function TableDataView({
                   ? (rows) => edits.deleteRows(rows.map(realRow).filter((row) => row >= 0))
                   : undefined
               }
-              onRefresh={refresh}
+              onRefresh={reload}
               formatValue={formatValue}
               // A key space is narrowed by the bar above rather than by the builder, so it
               // passes none: no panel, no button, and no Add Filter on a header's own menu.
@@ -1031,7 +1045,7 @@ export function TableDataView({
         }
         onApply={() => void edits.apply()}
         onDiscard={edits.discard}
-        onRefresh={refresh}
+        onRefresh={reload}
       >
         <GridPager
           page={page}

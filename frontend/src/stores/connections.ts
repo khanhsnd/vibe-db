@@ -129,6 +129,11 @@ interface ConnectionsState {
   loadAccounts: (profileId: string) => Promise<void>
   /** Re-reads it whether or not it is already cached, which Refresh and an applied change need. */
   refreshAccounts: (profileId: string) => Promise<void>
+  /**
+   * Re-reads a namespace and **everything already read beneath it**: its object lists, the shape of
+   * each table somebody opened, and what completion offers. A Refresh is asked for because something
+   * outside this app moved — a migration — and nothing here can know which level it moved at.
+   */
   refreshObjects: (profileId: string, ns: Namespace) => Promise<void>
   /** Re-reads a namespace's backup folder whether or not it is already cached. */
   refreshBackups: (profileId: string, ns: Namespace) => Promise<void>
@@ -138,8 +143,12 @@ interface ConnectionsState {
    * dialog, and a rejection belongs in the dialog rather than in the status bar.
    */
   changeBackups: (profileId: string, ns: Namespace, change: ChangeSchema) => Promise<void>
+  /** Re-reads a database's schema list, and every schema of it already opened. */
   refreshSchemas: (profileId: string, database: string) => Promise<void>
-  /** Re-reads the database list and forgets everything under a database it no longer carries. */
+  /**
+   * Re-reads the database list and every level already opened under it, and forgets everything
+   * under a database it no longer carries. What nobody has opened is still not read.
+   */
   refreshDatabases: (profileId: string) => Promise<void>
   /**
    * Runs one schema change and re-reads whatever it invalidated. The change itself is the
@@ -204,6 +213,95 @@ function revealTables(
     expanded: new Set(s.expanded).add(namespaceNodeId).add(folderNodeId('tables', profileId, ns)),
   }))
   void get().loadObjects(profileId, ns)
+}
+
+/** Whether anything under a namespace has been read, and so whether a Refresh above it owes it a read. */
+function isOpened(state: ConnectionsState, profileId: string, ns: Namespace): boolean {
+  const key = namespaceKey(profileId, ns)
+  return (
+    state.objects[key] !== undefined ||
+    state.tableSchemas[key] !== undefined ||
+    Object.keys(state.structures).some((held) => held.startsWith(`${key}:`))
+  )
+}
+
+/**
+ * Reads the object lists of one namespace, and what completion offers from it where an editor has
+ * asked, then forgets the shape of every table the fresh list no longer carries. Answers whether the
+ * read landed; a failure is in the bar and leaves what was held alone.
+ *
+ * Completion is re-read in place rather than dropped, because an editor already on the screen asks
+ * for it once and would be left offering nothing.
+ */
+async function readNamespace(
+  set: SetState,
+  get: GetState,
+  profileId: string,
+  ns: Namespace,
+): Promise<boolean> {
+  const session = get().sessions[profileId]
+  if (!session) return false
+
+  const key = namespaceKey(profileId, ns)
+  try {
+    const [objects, tables] = await Promise.all([
+      connections.loadObjects(session.id, ns),
+      get().tableSchemas[key] ? connections.loadTableSchemas(session.id, ns) : undefined,
+    ])
+
+    set((s) => {
+      const listed = new Set(
+        // Go spells an empty list as `null` where an adapter has nothing to put in one.
+        [objects.tables, objects.views, objects.materializedViews].flatMap((names) => names ?? []).map((name) =>
+          tableKey(profileId, ns, name),
+        ),
+      )
+      return {
+        objects: { ...s.objects, [key]: objects },
+        tableSchemas: tables ? { ...s.tableSchemas, [key]: tables } : s.tableSchemas,
+        structures: Object.fromEntries(
+          Object.entries(s.structures).filter(
+            ([held]) => !held.startsWith(`${key}:`) || listed.has(held),
+          ),
+        ),
+      }
+    })
+    return true
+  } catch (thrown) {
+    set({ error: toAppError(thrown) })
+    return false
+  }
+}
+
+/** Reads the database list alone, forgets what is under one that has gone, and answers the names. */
+async function readDatabases(set: SetState, get: GetState, profileId: string): Promise<string[]> {
+  const session = get().sessions[profileId]
+  if (!session) return []
+
+  try {
+    const names = await connections.listDatabases(session.id)
+    set((s) => {
+      // Every cache below a database is keyed `profileId:database:…`, so a database the fresh
+      // list no longer carries takes its schemas, tables and shapes with it.
+      const listed = new Set(names.map((database) => databaseKey(profileId, database)))
+      const held = (key: string) =>
+        !key.startsWith(`${profileId}:`) || listed.has(key.split(':').slice(0, 2).join(':'))
+      const keep = <T,>(source: Record<string, T>) =>
+        Object.fromEntries(Object.entries(source).filter(([key]) => held(key)))
+
+      return {
+        databases: { ...s.databases, [profileId]: names },
+        schemas: keep(s.schemas),
+        objects: keep(s.objects),
+        tableSchemas: keep(s.tableSchemas),
+        structures: keep(s.structures),
+      }
+    })
+    return names
+  } catch (thrown) {
+    set({ error: toAppError(thrown) })
+    return []
+  }
 }
 
 export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
@@ -515,18 +613,15 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
   },
 
   refreshObjects: async (profileId, ns) => {
-    const session = get().sessions[profileId]
-    if (!session) return
+    if (!(await readNamespace(set, get, profileId, ns))) return
 
-    try {
-      const objects = await connections.loadObjects(session.id, ns)
-      set((s) => ({
-        objects: { ...s.objects, [namespaceKey(profileId, ns)]: objects },
-        tableSchemas: without(s.tableSchemas, namespaceKey(profileId, ns)),
-      }))
-    } catch (thrown) {
-      set({ error: toAppError(thrown) })
-    }
+    // Only the shapes somebody has opened are held, so this costs one read per opened table and
+    // nothing for the rest — and a migration that added a column to one of them is seen.
+    const prefix = `${namespaceKey(profileId, ns)}:`
+    const opened = Object.keys(get().structures).filter((key) => key.startsWith(prefix))
+    await Promise.all(
+      opened.map((key) => get().refreshStructure(profileId, ns, key.slice(prefix.length))),
+    )
   },
 
   refreshBackups: async (profileId, ns) => {
@@ -561,38 +656,49 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
 
     try {
       const names = await connections.listSchemas(session.id, database)
-      set((s) => ({ schemas: { ...s.schemas, [databaseKey(profileId, database)]: names } }))
+      set((s) => {
+        // A schema the fresh list no longer carries takes everything read under it along.
+        const parent = `${databaseKey(profileId, database)}:`
+        const listed = names.map((name) => `${namespaceKey(profileId, namespaceOf(database, name))}:`)
+        const keep = <T,>(source: Record<string, T>) =>
+          Object.fromEntries(
+            Object.entries(source).filter(
+              ([key]) =>
+                !key.startsWith(parent) || listed.some((prefix) => `${key}:`.startsWith(prefix)),
+            ),
+          )
+
+        return {
+          schemas: { ...s.schemas, [databaseKey(profileId, database)]: names },
+          objects: keep(s.objects),
+          tableSchemas: keep(s.tableSchemas),
+          structures: keep(s.structures),
+        }
+      })
+
+      await Promise.all(
+        names
+          .map((name) => namespaceOf(database, name))
+          .filter((ns) => isOpened(get(), profileId, ns))
+          .map((ns) => get().refreshObjects(profileId, ns)),
+      )
     } catch (thrown) {
       set({ error: toAppError(thrown) })
     }
   },
 
   refreshDatabases: async (profileId) => {
-    const session = get().sessions[profileId]
-    if (!session) return
+    const names = await readDatabases(set, get, profileId)
 
-    try {
-      const names = await connections.listDatabases(session.id)
-      set((s) => {
-        // Every cache below a database is keyed `profileId:database:…`, so a database the fresh
-        // list no longer carries takes its schemas, tables and shapes with it.
-        const listed = new Set(names.map((database) => databaseKey(profileId, database)))
-        const held = (key: string) =>
-          !key.startsWith(`${profileId}:`) || listed.has(key.split(':').slice(0, 2).join(':'))
-        const keep = <T,>(source: Record<string, T>) =>
-          Object.fromEntries(Object.entries(source).filter(([key]) => held(key)))
-
-        return {
-          databases: { ...s.databases, [profileId]: names },
-          schemas: keep(s.schemas),
-          objects: keep(s.objects),
-          tableSchemas: keep(s.tableSchemas),
-          structures: keep(s.structures),
+    await Promise.all(
+      names.map((database) => {
+        if (get().schemas[databaseKey(profileId, database)]) {
+          return get().refreshSchemas(profileId, database)
         }
-      })
-    } catch (thrown) {
-      set({ error: toAppError(thrown) })
-    }
+        const ns = namespaceOf(database)
+        return isOpened(get(), profileId, ns) ? get().refreshObjects(profileId, ns) : undefined
+      }),
+    )
   },
 
   // The failure is re-thrown rather than parked in `error`, because a schema change is asked
@@ -602,25 +708,9 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
     if (!session) return
 
     await change(session.id)
-    await get().refreshObjects(profileId, target.namespace)
-
-    // Whatever the change did to the table list decides which shapes are still worth holding,
-    // so a dropped or renamed table needs no telling.
-    set((s) => {
-      const listed = new Set(
-        (s.objects[namespaceKey(profileId, target.namespace)]?.tables ?? []).map((table) =>
-          tableKey(profileId, target.namespace, table),
-        ),
-      )
-      const prefix = `${namespaceKey(profileId, target.namespace)}:`
-      const structures = Object.fromEntries(
-        Object.entries(s.structures).filter(
-          ([key]) => !key.startsWith(prefix) || listed.has(key),
-        ),
-      )
-      return { structures }
-    })
-
+    // This app made the change and knows which table it touched, so the other shapes are not
+    // re-read the way a Refresh, which knows nothing, re-reads them.
+    await readNamespace(set, get, profileId, target.namespace)
     if (target.table) await get().refreshStructure(profileId, target.namespace, target.table)
   },
 
@@ -629,7 +719,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
     if (!session) return
 
     await change(session.id)
-    await get().refreshDatabases(profileId)
+    await readDatabases(set, get, profileId)
   },
 
   dump: async (profileId, request) => {

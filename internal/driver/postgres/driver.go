@@ -176,6 +176,12 @@ func (s *session) pool(database string) (*sql.DB, error) {
 		verifyAs(config, name)
 	}
 
+	// pgx keeps a prepared statement per connection by default, and PostgreSQL refuses one whose
+	// columns have changed since: `SELECT *` run again after a migration fails with "cached plan
+	// must not change result type", once per pooled connection. Describing each statement as it is
+	// run costs a round trip and is never wrong about a table somebody else has just altered.
+	config.DefaultQueryExecMode = pgx.QueryExecModeDescribeExec
+
 	registered := stdlib.RegisterConnConfig(config)
 
 	db, err := sql.Open("pgx", registered)

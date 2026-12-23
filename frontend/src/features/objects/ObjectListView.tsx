@@ -36,6 +36,7 @@ export function ObjectListView({ sessionId, profileId, namespace }: ObjectListVi
 
   const ask = useSchemaStore((s) => s.ask)
   const changeSchema = useConnectionsStore((s) => s.changeSchema)
+  const refreshObjects = useConnectionsStore((s) => s.refreshObjects)
   const openTable = useTabsStore((s) => s.openTable)
   const openDesign = useTabsStore((s) => s.openDesign)
 
@@ -44,6 +45,12 @@ export function ObjectListView({ sessionId, profileId, namespace }: ObjectListVi
   )
   const info = engineInfo(engine)
   const words = engineWords(engine)
+
+  // The list and the tree beside it name the same tables, so one Refresh moves both.
+  const reload = () => {
+    refresh()
+    void refreshObjects(profileId, namespace)
+  }
 
   const nameAt = (row: number) => data?.rows[row]?.[0] ?? ''
   const focus = focusOf(selection)
@@ -138,7 +145,7 @@ export function ObjectListView({ sessionId, profileId, namespace }: ObjectListVi
             onRenameRow={() => {
               if (table !== '') on.rename()
             }}
-            onRefresh={refresh}
+            onRefresh={reload}
           />
         )}
       </div>
@@ -147,7 +154,7 @@ export function ObjectListView({ sessionId, profileId, namespace }: ObjectListVi
           is what the table view does with the same failure. */}
       {data !== null && error !== null ? <ErrorStrip error={error} /> : null}
 
-      <GridFooter editable={false} busy={loading} onRefresh={refresh}>
+      <GridFooter editable={false} busy={loading} onRefresh={reload}>
         <span>
           {data === null ? '' : `${data.rows.length} ${words.tables.toLowerCase()}`}
         </span>
