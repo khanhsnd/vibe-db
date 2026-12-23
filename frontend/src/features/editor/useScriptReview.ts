@@ -10,6 +10,13 @@ import { NO_REVIEW, queries, type ScriptReview } from '@/bridge/query'
  */
 const SETTLE_MS = 250
 
+/** A review and the text it is of. Its offsets mean nothing in any other. */
+export interface ReadScript extends ScriptReview {
+  of: string
+}
+
+const NOTHING_READ: ReadScript = { ...NO_REVIEW, of: '' }
+
 /**
  * What the script in the editor says about itself: which statements will have to be answered for,
  * and what the lexer can already prove is wrong with it.
@@ -19,12 +26,12 @@ const SETTLE_MS = 250
  * belongs to the connection. A tab with nothing dialled therefore reviews nothing, which is the
  * same tab whose Execute is already disabled.
  */
-export function useScriptReview(sessionId: string | null, sql: string): ScriptReview {
-  const [review, setReview] = useState<ScriptReview>(NO_REVIEW)
+export function useScriptReview(sessionId: string | null, sql: string): ReadScript {
+  const [review, setReview] = useState<ReadScript>(NOTHING_READ)
 
   useEffect(() => {
     if (sessionId === null || sql.trim() === '') {
-      setReview(NO_REVIEW)
+      setReview({ ...NO_REVIEW, of: sql })
       return
     }
 
@@ -32,10 +39,10 @@ export function useScriptReview(sessionId: string | null, sql: string): ScriptRe
     const timer = setTimeout(() => {
       void queries
         .review(sessionId, sql)
-        .then((read) => live && setReview(read))
+        .then((read) => live && setReview({ ...read, of: sql }))
         // A review that fails says nothing rather than saying something wrong: the marks are an
         // aid, and a stale one over text that has moved on is worse than none.
-        .catch(() => live && setReview(NO_REVIEW))
+        .catch(() => live && setReview({ ...NO_REVIEW, of: sql }))
     }, SETTLE_MS)
 
     return () => {

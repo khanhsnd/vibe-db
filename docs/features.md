@@ -96,6 +96,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | Query tabs, Explain, a MongoDB tab, a Redis tab, running a whole script | [features/query-tab.md](features/query-tab.md) |
 | `Format`, what the editor says before anything runs, and the log every statement is kept in | [features/script.md](features/script.md) |
 | A table or a column name the catalogue has not got, marked as it is written | [features/unknown-names.md](features/unknown-names.md) |
+| `Ctrl`+click to a definition, and renaming an alias or a `WITH` name | [features/editor-names.md](features/editor-names.md) |
 | The console, and Execute SQL File | [features/console.md](features/console.md) |
 | The snippet library: naming a statement, `${…}` fields, and reaching one by name | [features/snippets.md](features/snippets.md) |
 | The History Log: every statement the window has run, on one clock | [features/log.md](features/log.md) |

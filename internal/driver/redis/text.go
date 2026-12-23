@@ -166,3 +166,8 @@ var container = map[string]bool{
 	"function": true, "latency": true, "memory": true, "object": true, "pubsub": true,
 	"script": true, "slowlog": true, "xgroup": true, "xinfo": true,
 }
+
+// RenameLocal refuses: a command declares no name of its own.
+func (text) RenameLocal(string, int, string) driver.LocalRename {
+	return driver.LocalRename{Refusal: "A Redis command has no alias to rename."}
+}

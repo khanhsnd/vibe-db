@@ -442,3 +442,8 @@ func (w *writer) String() string {
 	w.flush()
 	return w.out.String()
 }
+
+// RenameLocal refuses: a command declares no name of its own.
+func (text) RenameLocal(string, int, string) driver.LocalRename {
+	return driver.LocalRename{Refusal: "A MongoDB command has no alias to rename."}
+}

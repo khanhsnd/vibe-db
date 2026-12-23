@@ -14,10 +14,14 @@ import { snippetsFor, useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore, type QueryTab } from '@/stores/tabs'
 
 import { EditorPane, type EditorHandle } from './EditorPane'
+import { linksOf, type NameLink } from './links'
+import { tableOf } from './names'
 import { QueryOutput } from './QueryOutput'
 import { QueryToolbar } from './QueryToolbar'
+import { RenameLocalDialog, type RenamingLocal } from './RenameLocalDialog'
 import { RunGuard } from './RunGuard'
 import { ScriptProblems } from './ScriptProblems'
+import { useOpenNamed } from './useOpenNamed'
 import { useNameWarnings } from './useNameWarnings'
 import { useQuerySchema } from './useQuerySchema'
 import { useScriptReview } from './useScriptReview'
@@ -88,6 +92,41 @@ export function QueryWorkspace({
     () => ({ statements: review.statements, problems: review.problems, names }),
     [review, names],
   )
+
+  const openTable = useOpenNamed(tab, engine, querySchema)
+  const links = useMemo(
+    () =>
+      linksOf(
+        review,
+        (name) => tableOf(name, querySchema, tab.namespace, hasSchemas) !== null,
+      ),
+    [review, querySchema, tab.namespace, hasSchemas],
+  )
+
+  const follow = ({ to }: NameLink) => {
+    if ('offset' in to) editor.current?.reveal(to.offset)
+    else openTable(to.table)
+  }
+
+  /**
+   * The alias or `WITH` name being renamed, and non-null exactly while its dialog is up. The buffer is
+   * read again here rather than off the debounced review, which may be a letter behind the caret.
+   */
+  const [renaming, setRenaming] = useState<RenamingLocal | null>(null)
+
+  const renameAt = (offset: number) => {
+    if (sessionId === null) return
+    const sql = tab.sql
+    void queries
+      .review(sessionId, sql)
+      .then(({ locals }) => {
+        const local = locals.find((one) =>
+          [one, ...one.uses].some((at) => at.start <= offset && offset <= at.end),
+        )
+        if (local !== undefined) setRenaming({ sessionId, sql, local })
+      })
+      .catch(() => {})
+  }
 
   /**
    * The run the guard is asking about, and non-null exactly while it is asking. It carries the text
@@ -293,6 +332,10 @@ export function QueryWorkspace({
             engine={engine}
             library={offered}
             review={marks}
+            links={links}
+            reviewed={review.of}
+            onFollow={follow}
+            onRename={renameAt}
             onChange={(sql) => editQuery(tab.id, { sql })}
             onSelectionChange={(selected) => {
               selection.current = selected
@@ -323,6 +366,14 @@ export function QueryWorkspace({
         onCancel={() => setAsking(null)}
         onConfirm={confirmRun}
       />
+
+      {renaming !== null ? (
+        <RenameLocalDialog
+          renaming={renaming}
+          onClose={() => setRenaming(null)}
+          onRename={(sql, edits) => editor.current?.apply(sql, edits)}
+        />
+      ) : null}
 
       {naming !== null ? (
         <SnippetDialog draft={naming} onClose={() => setNaming(null)} />

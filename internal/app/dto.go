@@ -769,6 +769,35 @@ type ScriptName struct {
 	Elsewhere bool   `json:"elsewhere"`
 }
 
+// ScriptSpan is a stretch of a script, in byte offsets.
+type ScriptSpan struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+
+// ScriptLocal is an alias or a WITH name where it is declared, and every place it is used.
+// `blocked` is why it cannot be renamed, and is empty where it can.
+type ScriptLocal struct {
+	Name    string       `json:"name"`
+	Start   int          `json:"start"`
+	End     int          `json:"end"`
+	Uses    []ScriptSpan `json:"uses"`
+	Blocked string       `json:"blocked"`
+}
+
+// ScriptEdit replaces a stretch of a script.
+type ScriptEdit struct {
+	Start int    `json:"start"`
+	End   int    `json:"end"`
+	Text  string `json:"text"`
+}
+
+// ScriptRename is the edits that rename a local name, or why there are none.
+type ScriptRename struct {
+	Edits   []ScriptEdit `json:"edits"`
+	Refusal string       `json:"refusal"`
+}
+
 // ScriptReview is everything a script says about itself before anything runs it. `environment` is
 // the connection's, so the editor can *say* which one it is about to run against without asking
 // a second question.
@@ -776,6 +805,7 @@ type ScriptReview struct {
 	Statements  []StatementReview `json:"statements"`
 	Problems    []ScriptProblem   `json:"problems"`
 	Names       []ScriptName      `json:"names"`
+	Locals      []ScriptLocal     `json:"locals"`
 	Environment string            `json:"environment"`
 }
 
@@ -1206,6 +1236,14 @@ func toPlanDTO(plan *driver.Plan) *QueryPlan {
 // toReviewDTO pairs what a script will do with where it will do it, which is the one place the
 // two meet: domain.Environment decides, and this carries the decision across the wire so the
 // editor has a `confirm` to act on rather than a rule to re-implement.
+func toRenameDTO(rename driver.LocalRename) ScriptRename {
+	edits := make([]ScriptEdit, 0, len(rename.Edits))
+	for _, edit := range rename.Edits {
+		edits = append(edits, ScriptEdit(edit))
+	}
+	return ScriptRename{Edits: edits, Refusal: rename.Refusal}
+}
+
 func toReviewDTO(review driver.Review, environment domain.Environment) ScriptReview {
 	statements := make([]StatementReview, 0, len(review.Statements))
 	for _, statement := range review.Statements {
@@ -1233,10 +1271,22 @@ func toReviewDTO(review driver.Review, environment domain.Environment) ScriptRev
 		names = append(names, ScriptName(name))
 	}
 
+	locals := make([]ScriptLocal, 0, len(review.Locals))
+	for _, local := range review.Locals {
+		uses := make([]ScriptSpan, 0, len(local.Uses))
+		for _, use := range local.Uses {
+			uses = append(uses, ScriptSpan(use))
+		}
+		locals = append(locals, ScriptLocal{
+			Name: local.Name, Start: local.Start, End: local.End, Uses: uses, Blocked: local.Blocked,
+		})
+	}
+
 	return ScriptReview{
 		Statements:  statements,
 		Problems:    problems,
 		Names:       names,
+		Locals:      locals,
 		Environment: string(environment),
 	}
 }

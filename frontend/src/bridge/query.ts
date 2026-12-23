@@ -143,10 +143,38 @@ export interface ScriptName {
   elsewhere: boolean
 }
 
+/** A stretch of the script, in byte offsets. */
+export interface ScriptSpan {
+  start: number
+  end: number
+}
+
+/**
+ * A name that exists only inside one statement, where it is declared and everywhere it is used: an
+ * alias, a `WITH` query's, or the table a `FROM` reads under its own name.
+ */
+export interface ScriptLocal extends ScriptSpan {
+  name: string
+  uses: ScriptSpan[]
+  /** Why it cannot be renamed, or empty where it can. */
+  blocked: string
+}
+
+export interface ScriptEdit extends ScriptSpan {
+  text: string
+}
+
+/** The edits that rename a local name, or the sentence saying why there are none. */
+export interface ScriptRename {
+  edits: ScriptEdit[]
+  refusal: string
+}
+
 export interface ScriptReview {
   statements: StatementReview[]
   problems: ScriptProblem[]
   names: ScriptName[]
+  locals: ScriptLocal[]
   /** The connection's own, so the editor can say which one it is about to run against. */
   environment: string
 }
@@ -156,6 +184,7 @@ export const NO_REVIEW: ScriptReview = {
   statements: [],
   problems: [],
   names: [],
+  locals: [],
   environment: '',
 }
 
@@ -216,6 +245,14 @@ export const queries = {
 
   review: (sessionId: string, sql: string): Promise<ScriptReview> =>
     call(() => api.Review(sessionId, sql)) as unknown as Promise<ScriptReview>,
+
+  renameLocal: (
+    sessionId: string,
+    sql: string,
+    offset: number,
+    name: string,
+  ): Promise<ScriptRename> =>
+    call(() => api.RenameLocal(sessionId, sql, offset, name)) as unknown as Promise<ScriptRename>,
 
   format: (sessionId: string, sql: string): Promise<string> =>
     call(() => api.Format(sessionId, sql)),

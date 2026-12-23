@@ -17,7 +17,17 @@ import (
 // what there is to name, all come back as nothing. A name missed costs the reader a hint; a name
 // accused wrongly costs them their trust in every other one.
 func (d Dialect) Names(script string) []driver.NameRef {
+	names, _ := d.readNames(script)
+	return names
+}
+
+// readNames reads every statement whose names can be read, and answers with what the catalogue can
+// be asked about beside the readings themselves, which is where the names a statement makes for
+// itself are kept.
+func (d Dialect) readNames(script string) ([]driver.NameRef, []*nameReader) {
 	found := []driver.NameRef{}
+	readers := []*nameReader{}
+	redefined := false
 
 	for _, span := range d.Spans(script) {
 		tokens := []Token{}
@@ -33,15 +43,21 @@ func (d Dialect) Names(script string) []driver.NameRef {
 		}
 
 		// What follows a CREATE, a USE or a SELECT … INTO names things the catalogue has not got yet,
-		// or reads them somewhere else, so nothing after one can be judged.
-		if redefines(tokens) {
-			break
+		// or reads them somewhere else, so nothing after one can be judged. An alias still can: it is
+		// the statement's own, whatever it stands for.
+		redefined = redefined || redefines(tokens)
+		if !whole || !readsRows[LeadingKeyword(script[span.Start:span.End])] {
+			continue
 		}
-		if whole && readsRows[LeadingKeyword(script[span.Start:span.End])] {
-			found = append(found, newNameReader(d, tokens).read()...)
+
+		reader := newNameReader(d, tokens)
+		names := reader.read()
+		readers = append(readers, reader)
+		if !redefined {
+			found = append(found, names...)
 		}
 	}
-	return found
+	return found, readers
 }
 
 func wordSet(words string) map[string]bool {
@@ -78,6 +94,12 @@ var (
 	// listEnds is every word a comma after which no longer separates two tables.
 	listEnds = wordSet(`where group order having limit offset fetch for union intersect except minus
 		window values returning qualify connect start output option duplicate conflict lock procedure`)
+
+	setOperators = wordSet("union intersect except minus")
+	setFollows   = wordSet("select all distinct values with table")
+
+	// queryLeads is what the body of a WITH query can start with.
+	queryLeads = wordSet("select with values table insert update delete merge")
 
 	insertFollows = wordSet("values value select with default set overriding output table")
 )
@@ -116,6 +138,9 @@ type nameSource struct {
 	namespace string
 	table     string
 	aliased   bool
+	// token is where the name was written, and local the token that declared it — an alias's own, a
+	// CTE's for one read by its own name, and -1 for a table's own name.
+	token, local int
 	// at is the table's own reference, so that one found to be an alias after all can be taken back.
 	at int
 }
@@ -147,12 +172,26 @@ type columnUse struct {
 	name      Token
 }
 
+// nameUse is a name written where only something the statement reads from can stand.
+type nameUse struct {
+	scope *nameScope
+	token int
+}
+
 type nameReader struct {
 	d       Dialect
 	tokens  []Token
 	closers map[int]int
-	// ctes is every name the statement gives a query of its own.
-	ctes map[string]bool
+	// within is the parenthesis each token is directly inside of, or -1.
+	within []int
+	// ctes is every name the statement gives a query of its own, and where it does.
+	ctes      map[string][]cteName
+	recursive bool
+	uses      []nameUse
+	// locals is every name the statement declares for itself, by the token that does, and settled is
+	// every token whose meaning is known.
+	locals  map[int]*localName
+	settled map[int]bool
 	// groups is every parenthesis around a join rather than around a query.
 	groups  map[int]bool
 	scopes  []*nameScope
@@ -163,12 +202,20 @@ type nameReader struct {
 
 func newNameReader(d Dialect, tokens []Token) *nameReader {
 	r := &nameReader{
-		d: d, tokens: tokens, closers: map[int]int{}, ctes: map[string]bool{},
+		d: d, tokens: tokens, closers: map[int]int{}, ctes: map[string][]cteName{},
+		within: make([]int, len(tokens)), recursive: d.ImplicitRecursion,
+		locals: map[int]*localName{}, settled: map[int]bool{},
 		groups: map[int]bool{}, dropped: map[int]bool{},
 	}
 
 	open := []int{}
 	for at, one := range tokens {
+		r.within[at] = -1
+		if len(open) > 0 {
+			r.within[at] = open[len(open)-1]
+		}
+		r.recursive = r.recursive || r.word(at) == "recursive"
+
 		switch {
 		case one.Kind != TokenPunct:
 		case one.Text == "(":
@@ -186,7 +233,8 @@ func newNameReader(d Dialect, tokens []Token) *nameReader {
 			continue
 		}
 		next := at + 1
-		if closer, ok := r.closers[next]; ok {
+		closer, listed := r.closers[next]
+		if listed {
 			next = closer + 1
 		}
 		if r.word(next) != "as" {
@@ -196,8 +244,14 @@ func newNameReader(d Dialect, tokens []Token) *nameReader {
 		for r.word(next) == "not" || r.word(next) == "materialized" {
 			next++
 		}
-		if r.punct(next, "(") {
-			r.ctes[r.name(at)] = true
+		// `f(1) AS (id int)` gives a function's columns their types, and names no query.
+		if r.punct(next, "(") && (!listed || r.punct(next+1, "(") || queryLeads[r.word(next+1)]) {
+			body, closed := r.closers[next]
+			if !closed {
+				body = len(tokens)
+			}
+			r.ctes[r.name(at)] = append(r.ctes[r.name(at)], cteName{token: at, body: body})
+			r.declare(at, false)
 		}
 	}
 	return r
@@ -301,6 +355,10 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 		if ok {
 			r.column(f.scope, parts, end)
 		}
+		// `billing.tax(…)` is a function of a schema, and three parts may start with one.
+		if len(parts) <= 2 && (!ok || !r.punct(end, "(")) {
+			r.uses = append(r.uses, nameUse{f.scope, at})
+		}
 		return max(end, at+1)
 
 	case word == "select":
@@ -308,6 +366,20 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 
 	case word == "delete" && leads:
 		f.reads = true
+		r.listed(f.scope, at+1)
+
+	// The halves of a UNION read from nothing of each other's.
+	case setOperators[word] && (setFollows[r.word(at+1)] || r.punct(at+1, "(")):
+		f.scope = r.scope(f.scope.parent)
+		f.listing, f.joining, f.setting = false, false, false
+
+	case word == "of" && (r.word(at-1) == "update" || r.word(at-1) == "share"):
+		r.listed(f.scope, at+1)
+
+	case word == "over" && r.isName(at+1):
+		if decls := r.ctes[r.name(at+1)]; len(decls) == 1 {
+			r.refer(decls[0].token, at+1)
+		}
 
 	case word == "update" && leads && r.sets(at):
 		f.reads, f.listing, f.joining, f.updates = true, true, true, true
@@ -349,6 +421,18 @@ func (r *nameReader) step(f *nameFrame, at int) int {
 	return at + 1
 }
 
+// listed reads `o, u`, the names a DELETE or a FOR UPDATE OF is told to act on.
+func (r *nameReader) listed(scope *nameScope, at int) {
+	for ; r.isName(at); at += 2 {
+		if !r.punct(at+1, ".") {
+			r.uses = append(r.uses, nameUse{scope, at})
+		}
+		if !r.punct(at+1, ",") {
+			return
+		}
+	}
+}
+
 // sets says an UPDATE has a SET at its own depth, which is what tells it from the statements that
 // only share its first word.
 func (r *nameReader) sets(at int) bool {
@@ -386,7 +470,7 @@ func (r *nameReader) source(scope *nameScope, at int) int {
 		case !closed || r.punct(at+1, "("):
 			scope.opaque = true
 		case next == "select" || next == "with" || next == "values" || next == "table":
-			r.unknown(scope, closer+1, "")
+			r.unknown(scope, closer+1, -1)
 		default:
 			r.groups[at] = true
 		}
@@ -399,9 +483,8 @@ func (r *nameReader) source(scope *nameScope, at int) int {
 		return at
 	}
 
-	last := r.name(parts[len(parts)-1])
 	if closer, call := r.closers[end]; call {
-		r.unknown(scope, closer+1, last)
+		r.unknown(scope, closer+1, parts[len(parts)-1])
 		return end
 	}
 
@@ -409,11 +492,14 @@ func (r *nameReader) source(scope *nameScope, at int) int {
 	switch {
 	case r.punct(next, "(") && alias != "":
 		// `t AS x (a, b)` gives the columns names of its own.
-		scope.sources = append(scope.sources, nameSource{name: alias, aliased: true})
+		scope.sources = append(scope.sources, nameSource{
+			name: alias, aliased: true, token: next - 1, local: next - 1, at: -1,
+		})
+		r.declare(next-1, false)
 	case !r.endsSource(next):
 		scope.opaque = true
 	default:
-		r.table(scope, parts, alias)
+		r.table(scope, parts, alias, next-1, true)
 	}
 	return end
 }
@@ -436,30 +522,51 @@ func (r *nameReader) endsSource(at int) bool {
 	return at >= len(r.tokens) || r.punct(at, ",") || r.punct(at, ")") || clauseWords[r.word(at)]
 }
 
-// unknown binds a source whose columns nobody here can say, under its alias or the name given.
-func (r *nameReader) unknown(scope *nameScope, at int, name string) {
-	alias, _ := r.alias(at)
-	if alias != "" {
-		name = alias
-	}
-	if name != "" {
-		scope.sources = append(scope.sources, nameSource{name: name, aliased: true})
+// unknown binds a source whose columns nobody here can say, under its alias or, for a function, the
+// token that names it.
+func (r *nameReader) unknown(scope *nameScope, at, called int) {
+	if alias, next := r.alias(at); alias != "" {
+		r.declare(next-1, called >= 0)
+		scope.sources = append(scope.sources, nameSource{
+			name: alias, aliased: true, token: next - 1, local: next - 1, at: -1,
+		})
+	} else if called >= 0 {
+		scope.sources = append(scope.sources, nameSource{
+			name: r.name(called), aliased: true, token: called, local: -1, at: -1,
+		})
 	}
 }
 
-// table binds a table and reports the name it was written by.
-func (r *nameReader) table(scope *nameScope, parts []int, alias string) {
+// table binds a table and reports the name it was written by. `named` is the alias's own token, and
+// queries says a WITH name can stand here.
+func (r *nameReader) table(scope *nameScope, parts []int, alias string, named int, queries bool) {
 	first, last := parts[0], parts[len(parts)-1]
-	bound := nameSource{name: alias, aliased: alias != "", at: -1}
+	bound := nameSource{name: alias, aliased: alias != "", at: -1, token: named, local: named}
 	if alias == "" {
-		bound.name = r.name(last)
+		bound.name, bound.token, bound.local = r.name(last), last, -1
+	} else {
+		r.declare(named, false)
+	}
+
+	// A name two queries of the statement share is read as neither.
+	query, shared := -1, false
+	if len(parts) == 1 && queries {
+		query, shared = r.query(last)
+	}
+	if query >= 0 {
+		r.refer(query, last)
+		if alias == "" {
+			bound.local = query
+		}
+	} else if !shared {
+		r.settled[last] = true
 	}
 
 	// Another database's schema, a variable, a table on another server, and the statement's own
 	// queries are all named here and none of them is in the catalogue under this name.
 	written := r.d.UnquoteIdent(r.tokens[last].Text)
 	outside := len(parts) > 2 || strings.Contains(written, "@") || strings.HasPrefix(written, "$") ||
-		(len(parts) == 1 && r.ctes[r.name(last)])
+		query >= 0 || shared
 
 	if !outside {
 		namespace := r.d.HomeSchema
@@ -497,7 +604,7 @@ func (r *nameReader) target(f *nameFrame, at int) int {
 		return end
 	}
 
-	r.table(f.scope, parts, alias)
+	r.table(f.scope, parts, alias, next-1, r.d.WritesThroughQuery)
 	f.updates = r.word(next) == "set"
 	if !listed || (closer+1 < len(r.tokens) && !insertFollows[r.word(closer+1)]) {
 		return end
@@ -561,10 +668,14 @@ func (r *nameReader) resolve() []driver.NameRef {
 				})
 			if alias && one.at >= 0 {
 				r.dropped[one.at] = true
+				delete(r.settled, one.token)
+				r.uses = append(r.uses, nameUse{scope, one.token})
 			}
 			return alias
 		})
 	}
+
+	r.resolveLocals()
 
 	found := []driver.NameRef{}
 	for at, one := range r.tables {

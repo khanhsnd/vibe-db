@@ -39,7 +39,7 @@ were a column.
 
 `sqlkit.Dialect.Names` reads what each name stands for, over `sqlkit.Lex` like everything else that
 reads a script, and answers on the same `Review` the faults come back on. What differs between the
-engines is a flag: `HomeSchema`, `Synonyms`, `SystemTables`, `HiddenColumns`. It knows no catalogue.
+engines is a flag: `HomeSchema`, `Synonyms`, `SystemTables`, `HiddenColumns`, `ImplicitRecursion`, `WritesThroughQuery`. It knows no catalogue.
 `features/editor/names.ts` looks the answer up in the one completion holds, and
 `useNameWarnings.ts` is when. MongoDB and Redis name no tables this way and report nothing.
 

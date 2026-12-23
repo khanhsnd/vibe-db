@@ -87,9 +87,12 @@ the statement was a `DELETE` or a `deleteMany`.
   counts it in UTF-16 units, so `position()` maps one to the other; a script that is entirely ASCII
   skips the scan, which is the common case. Without it every mark after the first non-ASCII
   character lands short of its text.
-- The editor answers exactly one question from outside — `EditorHandle.reveal(offset)`, which puts
-  the caret on a byte offset and scrolls to it. That is what makes the problems strip clickable, and
-  it is the whole of the imperative surface.
+- **A review is drawn only over the text it was read from** (`ReadScript.of`), since what a warning
+  waits on may resolve after the buffer has moved.
+- The editor is asked three things from outside, and `EditorHandle` is the whole of the imperative
+  surface: `reveal(offset)` puts the caret on a byte offset, which is what makes the problems strip
+  clickable; `insert(body)` puts a snippet in; and `apply(sql, edits)` makes a
+  [rename](features/editor-names.md) one step of the undo.
 
 ## Completion
 

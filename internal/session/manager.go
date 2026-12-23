@@ -439,6 +439,15 @@ func (m *Manager) Format(id, script string) (string, error) {
 	return text.Format(script), nil
 }
 
+// RenameLocal renames an alias or a WITH name of a script, and answers with the edits that do it.
+func (m *Manager) RenameLocal(id, script string, offset int, name string) (driver.LocalRename, error) {
+	text, err := m.Text(id)
+	if err != nil {
+		return driver.LocalRename{}, err
+	}
+	return text.RenameLocal(script, offset, name), nil
+}
+
 // Review reads what a script will do, and answers with the environment it would do it in — which
 // is what turns a hazard into a question the reader has to answer. Pairing the two is the app
 // layer's, through domain.Environment.NeedsConfirmation; this only hands over both halves.

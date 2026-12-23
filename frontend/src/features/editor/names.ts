@@ -1,4 +1,4 @@
-import type { Namespace } from '@/bridge/connections'
+import { namespaceOf, type Namespace, type TableSchema } from '@/bridge/connections'
 import type { ScriptName } from '@/bridge/query'
 
 import type { QuerySchema } from './sqlLanguage'
@@ -25,14 +25,11 @@ export function unknownNames(
   current: Namespace,
   hasSchemas: boolean,
 ): NameWarning[] {
-  const own = folded(hasSchemas ? current.schema : current.database)
-  const siblings = new Map(
-    Object.entries(schema.qualified).map(([name, tables]) => [folded(name), tables]),
-  )
+  const read = catalogue(schema, current, hasSchemas)
 
   return names.flatMap((name) => {
     const at = folded(name.namespace)
-    const tables = at === '' || at === own ? schema.tables : (siblings.get(at) ?? [])
+    const { tables } = read(name.namespace)
     if (tables.length === 0) return []
 
     const table = tables.find((one) => folded(one.name) === folded(name.table))
@@ -52,6 +49,38 @@ export function unknownNames(
     const near = nearest(name.column, table.columns)
     return [{ ...place, message: `No column “${name.column}” in ${table.name}.${hint(near)}` }]
   })
+}
+
+/** The table a name leads to, spelled as the catalogue spells it, or null where it holds none. */
+export function tableOf(
+  name: ScriptName,
+  schema: QuerySchema,
+  current: Namespace,
+  hasSchemas: boolean,
+): { namespace: Namespace; table: string } | null {
+  const { namespace, tables } = catalogue(schema, current, hasSchemas)(name.namespace)
+  const table = tables.find((one) => folded(one.name) === folded(name.table))
+  return table === undefined ? null : { namespace, table: table.name }
+}
+
+/** Reads a script's own word for a namespace, nothing meaning the one the tab is pointed at. */
+function catalogue(schema: QuerySchema, current: Namespace, hasSchemas: boolean) {
+  const own = folded(hasSchemas ? current.schema : current.database)
+  const siblings = new Map(
+    Object.entries(schema.qualified).map(([name, tables]) => [folded(name), { name, tables }]),
+  )
+
+  return (written: string): { namespace: Namespace; tables: readonly TableSchema[] } => {
+    const at = folded(written)
+    if (at === '' || at === own) return { namespace: current, tables: schema.tables }
+
+    const sibling = siblings.get(at)
+    if (sibling === undefined) return { namespace: current, tables: [] }
+    return {
+      namespace: hasSchemas ? namespaceOf(current.database, sibling.name) : namespaceOf(sibling.name),
+      tables: sibling.tables,
+    }
+  }
 }
 
 const hint = (near: string | null) => (near === null ? '' : ` Did you mean ${near}?`)

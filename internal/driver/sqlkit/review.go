@@ -36,7 +36,13 @@ func (d Dialect) Review(script string) driver.Review {
 		})
 	}
 
-	return driver.Review{Statements: statements, Problems: Problems(tokens), Names: d.Names(script)}
+	names, readers := d.readNames(script)
+	return driver.Review{
+		Statements: statements,
+		Problems:   Problems(tokens),
+		Names:      names,
+		Locals:     locals(script, readers),
+	}
 }
 
 // Words is every word of a statement in lower case, at any depth, in the order written — what

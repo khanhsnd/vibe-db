@@ -4,7 +4,7 @@ import {
   closeBracketsKeymap,
   snippet,
 } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands'
 import { bracketMatching, indentOnInput } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
@@ -19,10 +19,12 @@ import {
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 
 import type { Snippet } from '@/bridge/snippets'
+import type { ScriptEdit } from '@/bridge/query'
 import { useSettingsStore } from '@/stores/settings'
 
 import { diagnostics, position, showDiagnostics, type Diagnostics } from './diagnostics'
 import { editorTheme } from './editorTheme'
+import { nameLinks, showLinks, type NameLink } from './links'
 import { queryLanguage } from './queryLanguage'
 import type { QuerySchema } from './sqlLanguage'
 
@@ -73,7 +75,11 @@ export interface EditorHandle {
    * behave identically — fields and all.
    */
   insert: (body: string) => void
+  /** Puts edits in as one step of the undo, and only where the buffer still holds the text they are of. */
+  apply: (sql: string, edits: readonly ScriptEdit[]) => void
 }
+
+const NO_LINKS: readonly NameLink[] = []
 
 interface EditorPaneProps {
   value: string
@@ -85,6 +91,17 @@ interface EditorPaneProps {
   library: readonly Snippet[]
   /** What the last review found, marked in the text itself — see `diagnostics.ts`. */
   review: Diagnostics
+  /**
+   * The text `review` was read from, where the caller has it: marks are drawn over no other. A
+   * definition is never reviewed, so its editor leaves this and the three below it out.
+   */
+  reviewed?: string
+  /** The names that lead somewhere — see `links.ts`. */
+  links?: readonly NameLink[]
+  /** A name was followed: `Ctrl`+click, or `F12`. */
+  onFollow?: (link: NameLink) => void
+  /** `F2`, with the caret at this **byte** offset. */
+  onRename?: (offset: number) => void
   ref?: Ref<EditorHandle>
 }
 
@@ -96,6 +113,10 @@ export function EditorPane({
   engine,
   library,
   review,
+  reviewed,
+  links = NO_LINKS,
+  onFollow,
+  onRename,
   ref,
 }: EditorPaneProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -121,10 +142,22 @@ export function EditorPane({
       snippet(body)(instance, null, from, to)
       instance.focus()
     },
+
+    apply(sql, edits) {
+      const instance = view.current
+      if (!instance || instance.state.doc.toString() !== sql) return
+
+      const at = position(sql)
+      instance.dispatch({
+        changes: edits.map((one) => ({ from: at(one.start), to: at(one.end), insert: one.text })),
+        annotations: isolateHistory.of('full'),
+      })
+      instance.focus()
+    },
   }))
 
-  const emit = useRef({ onChange, onSelectionChange })
-  emit.current = { onChange, onSelectionChange }
+  const emit = useRef({ onChange, onSelectionChange, onFollow, onRename })
+  emit.current = { onChange, onSelectionChange, onFollow, onRename }
 
   const seed = useRef({ value, schema, engine, library, wordWrap })
 
@@ -138,6 +171,18 @@ export function EditorPane({
         doc: seed.current.value,
         extensions: [
           baseExtensions,
+          nameLinks((link) => emit.current.onFollow?.(link)),
+          keymap.of([
+            {
+              key: 'F2',
+              run: ({ state }) => {
+                if (emit.current.onRename === undefined) return false
+                const before = state.sliceDoc(0, state.selection.main.head)
+                emit.current.onRename(new TextEncoder().encode(before).length)
+                return true
+              },
+            },
+          ]),
           language.of(
             queryLanguage(seed.current.schema, seed.current.engine, seed.current.library),
           ),
@@ -173,8 +218,14 @@ export function EditorPane({
   }, [wordWrap])
 
   useEffect(() => {
-    showDiagnostics(view.current, review)
-  }, [review])
+    const text = view.current?.state.doc.toString()
+    if (reviewed === undefined || text === reviewed) showDiagnostics(view.current, review)
+  }, [review, reviewed])
+
+  useEffect(() => {
+    const instance = view.current
+    if (instance !== null && instance.state.doc.toString() === reviewed) showLinks(instance, links)
+  }, [links, reviewed])
 
   // The store owns the buffer, but echoing our own edits back would reset the caret,
   // so only a genuine divergence is written into the document.

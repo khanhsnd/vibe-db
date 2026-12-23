@@ -766,6 +766,40 @@ type Review struct {
 	// Names is what the script's names stand for, and is empty for an engine whose statements name
 	// no tables. It is a reading and not a verdict: whether one exists is the catalogue's to say.
 	Names []NameRef
+	// Locals is every name a statement makes for itself, and is empty where Names is.
+	Locals []LocalName
+}
+
+// TextSpan is a stretch of a script, in byte offsets.
+type TextSpan struct {
+	Start int
+	End   int
+}
+
+// LocalName is a name that exists only inside one statement — an alias, or a WITH query's — at the
+// place that declares it, with every place it is used. A table read under its own name is one too:
+// the FROM that names it is where `orders.total` leads back to.
+type LocalName struct {
+	Name  string
+	Start int
+	End   int
+	Uses  []TextSpan
+	// Blocked is why it cannot be renamed, or empty where it can.
+	Blocked string
+}
+
+// TextEdit replaces a stretch of a script.
+type TextEdit struct {
+	Start int
+	End   int
+	Text  string
+}
+
+// LocalRename is the edits that rename a local name, or the sentence saying why there are none. A
+// refusal is an answer and not a failure: nothing went wrong, and nothing was changed.
+type LocalRename struct {
+	Edits   []TextEdit
+	Refusal string
 }
 
 // NameRef is one name of a script and the table, or the column of a table, it stands for. Start and
@@ -795,6 +829,9 @@ type Text interface {
 	Format(script string) string
 	// Review reads what a script is going to do, and what is already wrong with it.
 	Review(script string) Review
+	// RenameLocal renames the local name at a byte offset, everywhere that one is used. It answers
+	// with the edits and changes nothing itself, and an engine with no such names refuses.
+	RenameLocal(script string, offset int, name string) LocalRename
 }
 
 type Driver interface {

@@ -24,6 +24,12 @@ type Dialect struct {
 	// it — SQL Server's `[name]`. Zero means the two are the same, which is every other engine.
 	IdentClose   byte
 	HashComments bool
+	// ImplicitRecursion says a WITH may read itself without the word RECURSIVE. Where it may not, the
+	// name inside its own query is a table's.
+	ImplicitRecursion bool
+	// WritesThroughQuery says an INSERT may name a WITH query and write to the table behind it. Where
+	// it may not, the name after INTO is always a table's.
+	WritesThroughQuery bool
 	// HomeSchema is where an unqualified name is looked for whatever the reader has picked — SQL
 	// Server's `dbo`, that engine having no statement that points a connection at a schema. Empty
 	// where a name resolves in the namespace the statement is run in, which is everywhere else.
@@ -630,6 +636,7 @@ var (
 	// word, and its search is spelled as an expression throughout — see MatchesByRegex, and the
 	// `regexp` function the adapter registers to answer it.
 	SQLite = Dialect{
+		ImplicitRecursion:      true,
 		SystemTables:           []string{"sqlite_", "pragma_"},
 		HiddenColumns:          []string{"rowid", "oid", "_rowid_"},
 		IdentQuote:             '"',
@@ -658,6 +665,8 @@ var (
 	// the whole server. A default there is a constraint rather than a fact of the column, so an
 	// altered column is two statements — see AlterColumn.
 	SQLServer = Dialect{
+		ImplicitRecursion:      true,
+		WritesThroughQuery:     true,
 		HomeSchema:             "dbo",
 		Synonyms:               true,
 		NationalStrings:        true,
@@ -746,6 +755,7 @@ var (
 	// what an engine older than the standard looks like: no LIMIT, no multi-row VALUES, no bare
 	// SELECT, and an insert that may already be there written as two ordinary statements.
 	Oracle = Dialect{
+		ImplicitRecursion:      true,
 		Synonyms:               true,
 		HiddenColumns:          []string{"rowid", "rownum", "level", "ora_rowscn", "nextval", "currval", "object_id", "object_value", "column_value"},
 		QQuotes:                true,

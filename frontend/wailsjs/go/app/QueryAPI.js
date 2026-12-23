@@ -38,6 +38,10 @@ export function ListSnippets() {
   return window['go']['app']['QueryAPI']['ListSnippets']();
 }
 
+export function RenameLocal(arg1, arg2, arg3, arg4) {
+  return window['go']['app']['QueryAPI']['RenameLocal'](arg1, arg2, arg3, arg4);
+}
+
 export function Review(arg1, arg2) {
   return window['go']['app']['QueryAPI']['Review'](arg1, arg2);
 }

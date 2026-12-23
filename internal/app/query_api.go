@@ -202,6 +202,17 @@ func (a *QueryAPI) Format(sessionID, sql string) (string, error) {
 	return formatted, nil
 }
 
+// RenameLocal renames the alias or the WITH name at a byte offset, everywhere it is used. It answers
+// with the edits and changes nothing: a name that cannot be renamed for certain comes back as a
+// refusal to show, which is an answer rather than an error.
+func (a *QueryAPI) RenameLocal(sessionID, sql string, offset int, name string) (ScriptRename, error) {
+	rename, err := a.sessions.RenameLocal(sessionID, sql, offset, name)
+	if err != nil {
+		return ScriptRename{}, wrapError(err)
+	}
+	return toRenameDTO(rename), nil
+}
+
 // ListHistory answers with the statements this app has run, newest first — one entry per statement
 // of a namespace, however many times it has been run. It is every connection's, because a log
 // filtered by the pane showing it can still say what a connection that has gone once did.

@@ -20,6 +20,8 @@ export function ListLog(arg1:number):Promise<Array<app.LogEntry>>;
 
 export function ListSnippets():Promise<Array<app.Snippet>>;
 
+export function RenameLocal(arg1:string,arg2:string,arg3:number,arg4:string):Promise<app.ScriptRename>;
+
 export function Review(arg1:string,arg2:string):Promise<app.ScriptReview>;
 
 export function Run(arg1:string,arg2:app.QueryInput):Promise<app.ScriptResult>;

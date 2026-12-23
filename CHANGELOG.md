@@ -12,6 +12,10 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 - The SQL editor marks a table or a column that does not exist, and suggests the name that was
   probably meant. It checks tables, columns behind a table or alias, and the columns an `INSERT` lists
   or a `SET` assigns; it is a warning and never stops a run.
+- `Ctrl`+click or `F12` on a name in the SQL editor opens the table or the view it stands for, or goes
+  to where an alias or a `WITH` name is declared.
+- `F2` in the SQL editor renames an alias or a `WITH` name everywhere its statement uses it, and
+  refuses where that could change what the statement means.
 
 ### Fixed
 - Refresh shows the tables and columns a migration added without reconnecting: it re-reads
