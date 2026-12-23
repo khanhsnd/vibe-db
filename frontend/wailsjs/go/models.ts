@@ -2651,6 +2651,28 @@ export namespace app {
 		    return a;
 		}
 	}
+	export class ScriptName {
+	    start: number;
+	    end: number;
+	    namespace: string;
+	    table: string;
+	    column: string;
+	    elsewhere: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ScriptName(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.start = source["start"];
+	        this.end = source["end"];
+	        this.namespace = source["namespace"];
+	        this.table = source["table"];
+	        this.column = source["column"];
+	        this.elsewhere = source["elsewhere"];
+	    }
+	}
 	export class ScriptProblem {
 	    start: number;
 	    end: number;
@@ -2740,6 +2762,7 @@ export namespace app {
 	export class ScriptReview {
 	    statements: StatementReview[];
 	    problems: ScriptProblem[];
+	    names: ScriptName[];
 	    environment: string;
 	
 	    static createFrom(source: any = {}) {
@@ -2750,6 +2773,7 @@ export namespace app {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.statements = this.convertValues(source["statements"], StatementReview);
 	        this.problems = this.convertValues(source["problems"], ScriptProblem);
+	        this.names = this.convertValues(source["names"], ScriptName);
 	        this.environment = source["environment"];
 	    }
 	

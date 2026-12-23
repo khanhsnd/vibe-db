@@ -77,9 +77,10 @@
   about where it is going. The rule is `domain.Environment.NeedsConfirmation` and the frontend
   receives its answer rather than re-deriving it.
 - **The reviewer is a lexer, not a parser.** It reports only what it can prove — an unclosed quote,
-  comment or bracket — and leaves every question about names, clause order and types to the server.
+  comment or bracket — and leaves every question about clause order and types to the server.
   A client that guessed at those would be wrong often enough that a reader learned to ignore it,
-  which costs more than the warning saved.
+  which costs more than the warning saved. Names are the one exception, and only as a
+  [warning that is silent wherever it is not certain](features/unknown-names.md).
 - **The formatter changes nothing a server would notice**, and hands back untouched any script it
   cannot lex. A formatted script that no longer runs is worse than an unformatted one, and a test
   compares the token stream before and after to keep that true.

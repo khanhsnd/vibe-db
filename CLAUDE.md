@@ -383,6 +383,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Touch a partition of a table | [docs/features/partitions.md](docs/features/partitions.md) |
 | Run a routine, or touch what one takes | [docs/features/routine-run.md](docs/features/routine-run.md) |
 | Change a query tab, a console or a file run | [docs/features/query-tab.md](docs/features/query-tab.md), [docs/features/script.md](docs/features/script.md), [docs/features/console.md](docs/features/console.md) |
+| Change which table or column names the editor marks as unknown | [docs/features/unknown-names.md](docs/features/unknown-names.md) |
 | Turn autocommit off, or touch Begin / Commit / Rollback | [docs/features/transaction.md](docs/features/transaction.md) |
 | Touch a user, a role or a privilege | [docs/architecture.md](docs/architecture.md#who-may-do-what), [docs/features/accounts.md](docs/features/accounts.md) |
 | Touch a process list, a kill, a server status or a variable | [docs/architecture.md](docs/architecture.md#what-a-server-is-doing), [docs/features/monitor.md](docs/features/monitor.md) |

@@ -8,6 +8,11 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- The SQL editor marks a table or a column that does not exist, and suggests the name that was
+  probably meant. It checks tables, columns behind a table or alias, and the columns an `INSERT` lists
+  or a `SET` assigns; it is a warning and never stops a run.
+
 ### Fixed
 - Refresh shows the tables and columns a migration added without reconnecting: it re-reads
   everything already opened beneath the row it was asked on, and the editor's completion with it.

@@ -3,14 +3,18 @@ import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 
 import type { ScriptProblem, StatementReview } from '@/bridge/query'
 
+import type { NameWarning } from './names'
+
 /**
  * What the editor marks in the text itself: the faults the lexer proved, and the statements that
  * will have to be answered for before they run. Both come from one `QueryAPI.Review` — see
  * `bridge/query.ts` — so what is underlined here and what the guard dialog lists cannot disagree.
+ * The names the catalogue has not got are the third, and are the one a server might yet accept.
  */
 export interface Diagnostics {
   problems: readonly ScriptProblem[]
   statements: readonly StatementReview[]
+  names?: readonly NameWarning[]
 }
 
 export const NO_DIAGNOSTICS: Diagnostics = { problems: [], statements: [] }
@@ -46,6 +50,11 @@ function build(text: string, diagnostics: Diagnostics): DecorationSet {
   const at = position(text)
 
   const ranges = [
+    ...(diagnostics.names ?? []).map((one) => ({
+      from: at(one.start),
+      to: at(one.end),
+      mark: Decoration.mark({ class: 'cm-unknown', attributes: { title: one.message } }),
+    })),
     ...diagnostics.statements
       .filter((statement) => statement.confirm)
       .map((statement) => ({
@@ -59,8 +68,8 @@ function build(text: string, diagnostics: Diagnostics): DecorationSet {
       mark: problemMark,
     })),
   ]
-    // A RangeSetBuilder takes its ranges in order and throws on one out of it, and the two lists
-    // above interleave: the review reports every statement first and then every fault.
+    // A RangeSetBuilder takes its ranges in order and throws on one out of it, and the lists
+    // above interleave: each is in its own order and they are laid end to end.
     .filter((range) => range.from < range.to && range.to <= text.length)
     .sort((a, b) => a.from - b.from || a.to - b.to)
 
@@ -120,6 +129,11 @@ export function showDiagnostics(view: EditorView | null, diagnostics: Diagnostic
 const diagnosticsTheme = EditorView.baseTheme({
   '.cm-problem': {
     textDecoration: 'underline wavy var(--danger)',
+    textDecorationSkipInk: 'none',
+    textUnderlineOffset: '3px',
+  },
+  '.cm-unknown': {
+    textDecoration: 'underline wavy var(--warn)',
     textDecorationSkipInk: 'none',
     textUnderlineOffset: '3px',
   },

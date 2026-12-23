@@ -757,12 +757,25 @@ type ScriptProblem struct {
 	Message string `json:"message"`
 }
 
+// ScriptName is one name of a script and the table, or the column of a table, it stands for. Whether
+// that exists is asked of the catalogue the editor already completes from, so no server is reached.
+// `elsewhere` says a table the catalogue does not list is not thereby missing.
+type ScriptName struct {
+	Start     int    `json:"start"`
+	End       int    `json:"end"`
+	Namespace string `json:"namespace"`
+	Table     string `json:"table"`
+	Column    string `json:"column"`
+	Elsewhere bool   `json:"elsewhere"`
+}
+
 // ScriptReview is everything a script says about itself before anything runs it. `environment` is
 // the connection's, so the editor can *say* which one it is about to run against without asking
 // a second question.
 type ScriptReview struct {
 	Statements  []StatementReview `json:"statements"`
 	Problems    []ScriptProblem   `json:"problems"`
+	Names       []ScriptName      `json:"names"`
 	Environment string            `json:"environment"`
 }
 
@@ -1215,9 +1228,15 @@ func toReviewDTO(review driver.Review, environment domain.Environment) ScriptRev
 		})
 	}
 
+	names := make([]ScriptName, 0, len(review.Names))
+	for _, name := range review.Names {
+		names = append(names, ScriptName(name))
+	}
+
 	return ScriptReview{
 		Statements:  statements,
 		Problems:    problems,
+		Names:       names,
 		Environment: string(environment),
 	}
 }

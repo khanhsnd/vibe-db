@@ -24,6 +24,18 @@ type Dialect struct {
 	// it — SQL Server's `[name]`. Zero means the two are the same, which is every other engine.
 	IdentClose   byte
 	HashComments bool
+	// HomeSchema is where an unqualified name is looked for whatever the reader has picked — SQL
+	// Server's `dbo`, that engine having no statement that points a connection at a schema. Empty
+	// where a name resolves in the namespace the statement is run in, which is everywhere else.
+	HomeSchema string
+	// Synonyms says a name may stand for a table kept somewhere else under another one, so a table
+	// the catalogue has not listed is not thereby missing.
+	Synonyms bool
+	// SystemTables is how the names of the engine's own tables start: they are reached by a bare name
+	// and no listing holds them.
+	SystemTables []string
+	// HiddenColumns is every column a table has without its catalogue saying so.
+	HiddenColumns []string
 	// SlashComments says `//` starts a line comment, which is what a shell script uses and
 	// neither SQL engine has.
 	SlashComments bool
@@ -428,6 +440,7 @@ func (d Dialect) PatternIgnoresCase() bool {
 
 var (
 	MySQL = Dialect{
+		SystemTables:      []string{"dual"},
 		IdentQuote:        '`',
 		HashComments:      true,
 		BackslashEscapes:  true,
@@ -504,6 +517,8 @@ var (
 		EnterDatabaseSQL:          "USE %s;",
 	}
 	Postgres = Dialect{
+		SystemTables:           []string{"pg_"},
+		HiddenColumns:          []string{"ctid", "xmin", "xmax", "cmin", "cmax", "tableoid", "oid"},
 		IdentQuote:             '"',
 		DropSchemaSQL:          "DROP SCHEMA %s CASCADE",
 		NamespaceIsSchema:      true,
@@ -615,6 +630,8 @@ var (
 	// word, and its search is spelled as an expression throughout — see MatchesByRegex, and the
 	// `regexp` function the adapter registers to answer it.
 	SQLite = Dialect{
+		SystemTables:           []string{"sqlite_", "pragma_"},
+		HiddenColumns:          []string{"rowid", "oid", "_rowid_"},
 		IdentQuote:             '"',
 		MultiRowValues:         true,
 		EmptyInsert:            " DEFAULT VALUES",
@@ -641,6 +658,8 @@ var (
 	// the whole server. A default there is a constraint rather than a fact of the column, so an
 	// altered column is two statements — see AlterColumn.
 	SQLServer = Dialect{
+		HomeSchema:             "dbo",
+		Synonyms:               true,
 		NationalStrings:        true,
 		DropSchemaSQL:          "DROP SCHEMA %s",
 		IdentQuote:             '[',
@@ -727,6 +746,8 @@ var (
 	// what an engine older than the standard looks like: no LIMIT, no multi-row VALUES, no bare
 	// SELECT, and an insert that may already be there written as two ordinary statements.
 	Oracle = Dialect{
+		Synonyms:               true,
+		HiddenColumns:          []string{"rowid", "rownum", "level", "ora_rowscn", "nextval", "currval", "object_id", "object_value", "column_value"},
 		QQuotes:                true,
 		EmptyStringIsNull:      true,
 		IdentQuote:             '"',

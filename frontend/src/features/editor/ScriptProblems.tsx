@@ -1,11 +1,13 @@
-import { AlertTriangle, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, SearchX, ShieldAlert } from 'lucide-react'
 
 import { environmentInfo } from '@/bridge/connections'
 import { needsConfirming, type ScriptReview } from '@/bridge/query'
 
+import type { NameWarning } from './names'
+
 /**
- * The strip between the toolbar and the editor. It says two things and only when there is
- * something to say: what is **wrong** with the script, and what running it would **do** that the
+ * The strip between the toolbar and the editor. It says three things and only when there
+ * is something to say: what is **wrong** with the script, which name the catalogue has not got, and what running it would **do** that the
  * connection's environment says has to be answered for.
  *
  * It is one line each and it never grows: the text itself is where a fault is located — the review
@@ -14,16 +16,19 @@ import { needsConfirming, type ScriptReview } from '@/bridge/query'
  */
 export function ScriptProblems({
   review,
+  names,
   onReveal,
 }: {
   review: ScriptReview
+  names: readonly NameWarning[]
   /** Puts the caret on a statement or a fault, which is what makes the strip worth clicking. */
   onReveal: (offset: number) => void
 }) {
   const [problem] = review.problems
+  const [unknown] = names
   const guarded = needsConfirming(review)
 
-  if (!problem && guarded.length === 0) return null
+  if (!problem && !unknown && guarded.length === 0) return null
 
   const environment = environmentInfo(review.environment)
 
@@ -39,6 +44,20 @@ export function ScriptProblems({
           <span className="truncate">{problem.message}</span>
           {review.problems.length > 1 ? (
             <span className="shrink-0 text-faint">+{review.problems.length - 1} more</span>
+          ) : null}
+        </button>
+      ) : null}
+
+      {unknown ? (
+        <button
+          type="button"
+          onClick={() => onReveal(unknown.start)}
+          className="flex items-center gap-1.5 px-2 py-1 text-left text-xs text-warn hover:bg-hover"
+        >
+          <SearchX size={12} className="shrink-0" />
+          <span className="truncate">{unknown.message}</span>
+          {names.length > 1 ? (
+            <span className="shrink-0 text-faint">+{names.length - 1} more</span>
           ) : null}
         </button>
       ) : null}

@@ -10,11 +10,12 @@ import (
 // Review reads what a script is going to do, and what is already wrong with it, without sending
 // any of it anywhere.
 //
-// **It is a lexer and not a parser, deliberately.** Everything it reports it can prove: a quote
-// the script ends inside of, a parenthesis with no partner, a statement whose first word says it
-// writes. Whether a column exists, whether a clause is in the right order, whether a type will
-// take that value — those are the server's answers, and a client that guessed at them would be
-// wrong often enough that a reader learned to ignore it, which costs more than the warning saved.
+// **It is a lexer and not a parser, deliberately.** Everything it reports as a problem it can prove:
+// a quote the script ends inside of, a parenthesis with no partner, a statement whose first word says
+// it writes. Whether a clause is in the right order, whether a type will take that value — those are
+// the server's answers, and a client that guessed at them would be wrong often enough that a reader
+// learned to ignore it, which costs more than the warning saved. What it says of a *name* is only
+// which table or column the name stands for, and nothing where that is not certain — see Names.
 func (d Dialect) Review(script string) driver.Review {
 	tokens := d.Lex(script)
 	spans := d.Spans(script)
@@ -35,7 +36,7 @@ func (d Dialect) Review(script string) driver.Review {
 		})
 	}
 
-	return driver.Review{Statements: statements, Problems: Problems(tokens)}
+	return driver.Review{Statements: statements, Problems: Problems(tokens), Names: d.Names(script)}
 }
 
 // Words is every word of a statement in lower case, at any depth, in the order written — what

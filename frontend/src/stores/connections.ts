@@ -54,6 +54,8 @@ interface ConnectionsState {
   /** Both keyed by connection and namespace, since a table name only means something there. */
   objects: Record<string, Objects>
   tableSchemas: Record<string, TableSchema[]>
+  /** When each of them was read, which is what says whether one may still be believed. */
+  tableSchemasAt: Record<string, number>
   /** Keyed by connection, namespace and table: the fields, indexes and keys of one table. */
   structures: Record<string, TableStructure>
   /**
@@ -121,6 +123,11 @@ interface ConnectionsState {
   revealLoneSchema: (profileId: string, database: string) => Promise<void>
   loadObjects: (profileId: string, ns: Namespace) => Promise<void>
   loadTableSchemas: (profileId: string, ns: Namespace) => Promise<void>
+  /**
+   * Re-reads what an editor completes from where it is older than `within` milliseconds, and does
+   * nothing for a namespace no editor has asked about.
+   */
+  freshenTableSchemas: (profileId: string, ns: Namespace, within: number) => Promise<void>
   loadStructure: (profileId: string, ns: Namespace, table: string) => Promise<void>
   /** Re-reads a table's shape whether or not it is already cached, which Refresh needs. */
   refreshStructure: (profileId: string, ns: Namespace, table: string) => Promise<void>
@@ -259,6 +266,7 @@ async function readNamespace(
       return {
         objects: { ...s.objects, [key]: objects },
         tableSchemas: tables ? { ...s.tableSchemas, [key]: tables } : s.tableSchemas,
+        tableSchemasAt: tables ? { ...s.tableSchemasAt, [key]: Date.now() } : s.tableSchemasAt,
         structures: Object.fromEntries(
           Object.entries(s.structures).filter(
             ([held]) => !held.startsWith(`${key}:`) || listed.has(held),
@@ -314,6 +322,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
   backups: {},
   accounts: {},
   tableSchemas: {},
+  tableSchemasAt: {},
   structures: {},
   activeNamespace: {},
   databaseFilters: loadDatabaseFilters(),
@@ -585,9 +594,30 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
 
     try {
       const tables = await connections.loadTableSchemas(session.id, ns)
-      set((s) => ({ tableSchemas: { ...s.tableSchemas, [key]: tables } }))
+      set((s) => ({
+        tableSchemas: { ...s.tableSchemas, [key]: tables },
+        tableSchemasAt: { ...s.tableSchemasAt, [key]: Date.now() },
+      }))
     } catch (thrown) {
       set({ error: toAppError(thrown) })
+    }
+  },
+
+  freshenTableSchemas: async (profileId, ns, within) => {
+    const session = get().sessions[profileId]
+    const key = namespaceKey(profileId, ns)
+    if (!session || !get().tableSchemas[key]) return
+    if (Date.now() - (get().tableSchemasAt[key] ?? 0) < within) return
+
+    try {
+      const tables = await connections.loadTableSchemas(session.id, ns)
+      set((s) => ({
+        tableSchemas: { ...s.tableSchemas, [key]: tables },
+        tableSchemasAt: { ...s.tableSchemasAt, [key]: Date.now() },
+      }))
+    } catch {
+      // Nobody asked for this read, so its failure is not one to interrupt them with: what was held
+      // still stands, and the next statement they run is what will say the server has gone.
     }
   },
 

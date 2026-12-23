@@ -36,8 +36,8 @@ guard dialog lists cannot disagree. It runs on a **250 ms debounce** after a key
 local, so that is pacing the render and not the network.
 
 **It is a lexer and not a parser, deliberately.** Everything it reports it can prove: a quote, a
-comment or a `$tag$` body the script ends inside of, and a bracket with no partner. Whether a column
-exists, whether a clause is in the right order, whether a type will take that value — those are the
+comment or a `$tag$` body the script ends inside of, and a bracket with no partner. Whether a clause
+is in the right order, whether a type will take that value — those are the
 server's answers to give, and a client that guessed at them would be wrong often enough that a
 reader learned to ignore it, which costs more than the warning saved.
 
@@ -58,6 +58,8 @@ reader learned to ignore it, which costs more than the warning saved.
 - The offsets a review carries are **byte** offsets, because Go counts bytes; the editor translates
   them before they are positions in the document. Without that every mark after the first
   non-ASCII character — a Vietnamese column name, a comment, a string — would land short of its text.
+
+See also [names the catalogue has not got](unknown-names.md), which is the same call's other half.
 
 ## Every statement run is kept
 

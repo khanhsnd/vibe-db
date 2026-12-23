@@ -118,8 +118,7 @@ export interface StatementReview {
 
 /**
  * Something wrong with the script that could be proved without a server: a quote or a comment the
- * text ends inside of, a bracket with no partner. It is deliberately not a parser — whether a
- * column exists is the server's answer to give.
+ * text ends inside of, a bracket with no partner. It is deliberately not a parser.
  */
 export interface ScriptProblem {
   start: number
@@ -127,15 +126,38 @@ export interface ScriptProblem {
   message: string
 }
 
+/**
+ * One name of the script and the table, or the column of a table, it stands for — the driver's own
+ * reading, and only where it is certain. Whether that exists is `features/editor/names.ts`'s to look up.
+ */
+export interface ScriptName {
+  /** Byte offsets of the name alone, without whatever qualifies it. */
+  start: number
+  end: number
+  /** What the table was qualified by, or empty for one in the namespace the tab is pointed at. */
+  namespace: string
+  table: string
+  /** Empty for a name that is the table's own. */
+  column: string
+  /** The engine may find this table where no listing shows it, so one not listed is not missing. */
+  elsewhere: boolean
+}
+
 export interface ScriptReview {
   statements: StatementReview[]
   problems: ScriptProblem[]
+  names: ScriptName[]
   /** The connection's own, so the editor can say which one it is about to run against. */
   environment: string
 }
 
 /** A review of nothing, which is what a tab with no connection or no text has to show. */
-export const NO_REVIEW: ScriptReview = { statements: [], problems: [], environment: '' }
+export const NO_REVIEW: ScriptReview = {
+  statements: [],
+  problems: [],
+  names: [],
+  environment: '',
+}
 
 /** The statements Execute has to ask about first, in the order they would run. */
 export function needsConfirming(review: ScriptReview): StatementReview[] {

@@ -751,7 +751,7 @@ type ReviewedStatement struct {
 
 // Problem is something wrong with a script that the lexer can *prove* without a server: a quote
 // or a comment the text ends inside of, a parenthesis with no partner. It is deliberately not a
-// parser — anything needing to know whether a name exists or a clause is in the right order is
+// parser — anything needing to know whether a type fits or a clause is in the right order is
 // the server's answer to give, and guessing at it would cost the reader more than it saved.
 type Problem struct {
 	Start   int
@@ -763,6 +763,24 @@ type Problem struct {
 type Review struct {
 	Statements []ReviewedStatement
 	Problems   []Problem
+	// Names is what the script's names stand for, and is empty for an engine whose statements name
+	// no tables. It is a reading and not a verdict: whether one exists is the catalogue's to say.
+	Names []NameRef
+}
+
+// NameRef is one name of a script and the table, or the column of a table, it stands for. Start and
+// End are byte offsets of the name alone, without whatever qualifies it.
+type NameRef struct {
+	Start int
+	End   int
+	// Namespace is what the table was qualified by, or empty for one read where the statement runs.
+	Namespace string
+	Table     string
+	// Column is empty for a name that is the table's own.
+	Column string
+	// Elsewhere says the engine may find this table where no listing would show it, so that one not
+	// listed is not thereby missing.
+	Elsewhere bool
 }
 
 // Text is the half of an engine that is purely lexical: where a statement ends, how a script is

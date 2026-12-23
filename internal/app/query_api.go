@@ -179,9 +179,9 @@ func wireFields(err error) (string, string) {
 // have to be confirmed before Execute may run them, and where the lexer can already prove
 // something is wrong — an unclosed quote, a bracket with no partner.
 //
-// It is deliberately not a parser. Whether a column exists or a clause is in the right order is
-// the server's answer to give, and a client that guessed would be wrong often enough that a reader
-// learned to ignore it — see sqlkit.Review.
+// It is deliberately not a parser. Whether a clause is in the right order is the server's answer to
+// give, and a client that guessed would be wrong often enough that a reader learned to ignore it —
+// see sqlkit.Review. What each name stands for comes back too, and only where that is certain.
 func (a *QueryAPI) Review(sessionID, sql string) (ScriptReview, error) {
 	review, environment, err := a.sessions.Review(sessionID, sql)
 	if err != nil {

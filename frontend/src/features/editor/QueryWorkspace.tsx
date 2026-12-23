@@ -8,6 +8,7 @@ import { inDialog, useClaimF5 } from '@/features/results/refreshKeys'
 import { SnippetDialog } from '@/features/snippets/SnippetDialog'
 import { BusyBar } from '@/shared/ui/BusyBar'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
+import { useConnectionsStore } from '@/stores/connections'
 import { IDLE_RUN, useQueriesStore } from '@/stores/queries'
 import { snippetsFor, useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore, type QueryTab } from '@/stores/tabs'
@@ -17,8 +18,12 @@ import { QueryOutput } from './QueryOutput'
 import { QueryToolbar } from './QueryToolbar'
 import { RunGuard } from './RunGuard'
 import { ScriptProblems } from './ScriptProblems'
+import { useNameWarnings } from './useNameWarnings'
 import { useQuerySchema } from './useQuerySchema'
 import { useScriptReview } from './useScriptReview'
+
+/** The statements that may leave a namespace holding other tables, or other columns, than it did. */
+const RESHAPES = new Set(['create', 'alter', 'drop', 'rename', 'call', 'exec', 'execute', 'do'])
 
 interface QueryWorkspaceProps {
   tab: QueryTab
@@ -38,6 +43,7 @@ export function QueryWorkspace({
   const run = useQueriesStore((s) => s.runs[tab.id] ?? IDLE_RUN)
   const execute = useQueriesStore((s) => s.execute)
   const rerun = useQueriesStore((s) => s.rerun)
+  const freshen = useConnectionsStore((s) => s.freshenTableSchemas)
   const cancel = useQueriesStore((s) => s.cancel)
   const editQuery = useTabsStore((s) => s.editQuery)
   const retarget = useTabsStore((s) => s.retarget)
@@ -70,6 +76,18 @@ export function QueryWorkspace({
   // and what the strip above it reports, and it follows the buffer rather than the selection so
   // the reader is warned about a statement before they think to select it.
   const review = useScriptReview(sessionId, tab.sql)
+  const names = useNameWarnings(
+    sessionId,
+    tab.profileId,
+    tab.namespace,
+    hasSchemas,
+    review.names,
+    querySchema,
+  )
+  const marks = useMemo(
+    () => ({ statements: review.statements, problems: review.problems, names }),
+    [review, names],
+  )
 
   /**
    * The run the guard is asking about, and non-null exactly while it is asking. It carries the text
@@ -91,6 +109,12 @@ export function QueryWorkspace({
       sql,
       maxRows: tab.rowLimit,
       explain,
+    }).then(() => {
+      // A script may have made or dropped what completion offers and what a name is checked
+      // against, and only the server knows which.
+      if (review.statements.some((one) => RESHAPES.has(one.keyword))) {
+        void freshen(tab.profileId, tab.namespace, 0)
+      }
     })
   }
 
@@ -253,7 +277,7 @@ export function QueryWorkspace({
           one watching the grid. */}
       {run.running ? <BusyBar label="Running…" /> : null}
 
-      <ScriptProblems review={review} onReveal={(offset) => editor.current?.reveal(offset)} />
+      <ScriptProblems review={review} names={names} onReveal={(offset) => editor.current?.reveal(offset)} />
 
       <Split
         id="vibe-db.workarea"
@@ -268,7 +292,7 @@ export function QueryWorkspace({
             schema={querySchema}
             engine={engine}
             library={offered}
-            review={review}
+            review={marks}
             onChange={(sql) => editQuery(tab.id, { sql })}
             onSelectionChange={(selected) => {
               selection.current = selected
