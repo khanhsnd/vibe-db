@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
 //go:embed all:frontend/dist
@@ -43,6 +44,10 @@ func main() {
 		MinHeight:        560,
 		AssetServer:      &assetserver.Options{Assets: assets},
 		BackgroundColour: &options.RGBA{R: 0x0F, G: 0x11, B: 0x15, A: 1},
+		// The title bar opens dark for the reason the background does: it is what index.html starts in.
+		// The frontend sets it to the reader's theme once the settings are read — bridge/window.ts.
+		// Naming any option here turns zooming off unless it is asked for, so it is asked for.
+		Windows: &windows.Options{Theme: windows.Dark, IsZoomControlEnabled: true},
 		// A file dropped on a bucket is uploaded, so the window has to hand over the **paths** of what
 		// was let go rather than a `File` the webview would have to read: that is the whole reason a
 		// drop can be an upload at all, an object's bytes never crossing the bridge. Registering the

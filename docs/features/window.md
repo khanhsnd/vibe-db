@@ -59,6 +59,10 @@ foreground. A glyph in `muted` grey next to a label in `fg` was the weakest thin
 needs, and the label beside each is still `fg`. Those buttons are `Button`'s `toolbar` variant: the
 `subtle` one draws its text `muted`, and a class added on top cannot be relied on to win.
 
+**The title bar follows the app's theme, not the system's.** It is the one strip the host draws, so
+`applyTheme` hands it the theme through `bridge/window.ts` each time one is put in force. That is
+Windows' alone: on macOS Wails has no such call, and the bar keeps the system's appearance.
+
 **The app's mark is `AppMark`**: the database glyph, white and heavier, on `--brand-mark` — a step
 deeper than the accent, since white on the dark theme's accent is 3.2:1 and on `--brand-mark` is
 better than 5:1 — with a lighter ring (`--brand-mark-ring`) so the tile holds its edge against a dark

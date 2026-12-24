@@ -11,6 +11,7 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 ### Fixed
 - The SQL editor no longer jumps up and down while a statement with a mistake in it is being typed: the
   messages have a line of their own under the editor, which is always there.
+- On Windows the title bar is dark when the app is, instead of following the system's theme.
 
 ## [1.13.0] - 2026-12-23
 

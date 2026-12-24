@@ -1,3 +1,5 @@
+import { setTitleBarTheme } from '@/bridge/window'
+
 export type Theme = 'dark' | 'light'
 
 /** The font data is drawn in: a family the machine has, at the size and weight the reader set. */
@@ -33,8 +35,10 @@ export const FALLBACK_FAMILIES = [
 /** Mirrors the `--font-data*` block in `tokens.css`, which is what draws until a pick is made. */
 export const DEFAULT_DATA_FONT: DataFont = { family: 'Cascadia Mono', size: 13, weight: 300 }
 
+/** Puts a theme in force on the page and on the title bar over it, which the page does not draw. */
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
+  setTitleBarTheme(theme)
 }
 
 /**
