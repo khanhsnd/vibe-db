@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-24
+
 ### Fixed
 - The SQL editor no longer jumps up and down while a statement with a mistake in it is being typed: the
   messages have a line of their own under the editor, which is always there.
