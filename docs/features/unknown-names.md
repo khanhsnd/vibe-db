@@ -4,7 +4,7 @@
 
 A table or a column a script names that is not there is marked while it is being written: a wavy
 `--warn` underline under the name alone, the sentence in its tooltip, and the first of them in the
-strip above the editor — `No column “totl” in orders. Did you mean total?` **It is a warning and
+strip under the editor — `No column “totl” in orders. Did you mean total?` **It is a warning and
 never an error**: it is another colour from a fault the lexer proved, and it stops no run.
 
 ## What is checked

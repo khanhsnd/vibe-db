@@ -77,7 +77,7 @@ export function QueryWorkspace({
   const canRun = sessionId !== null && hasText
 
   // What the whole buffer says about itself, on its own clock: it is what the editor underlines
-  // and what the strip above it reports, and it follows the buffer rather than the selection so
+  // and what the strip under it reports, and it follows the buffer rather than the selection so
   // the reader is warned about a statement before they think to select it.
   const review = useScriptReview(sessionId, tab.sql)
   const names = useNameWarnings(
@@ -317,8 +317,6 @@ export function QueryWorkspace({
           one watching the grid. */}
       {run.running ? <BusyBar label="Running…" /> : null}
 
-      <ScriptProblems review={review} names={names} onReveal={(offset) => editor.current?.reveal(offset)} />
-
       <Split
         id="vibe-db.workarea"
         orientation="vertical"
@@ -326,22 +324,31 @@ export function QueryWorkspace({
         className="min-h-0 flex-1"
       >
         <SplitPanel id="editor" defaultSize="38%" minSize="15%">
-          <EditorPane
-            ref={editor}
-            value={tab.sql}
-            schema={querySchema}
-            engine={engine}
-            library={offered}
-            review={marks}
-            links={links}
-            reviewed={review.of}
-            onFollow={follow}
-            onRename={renameAt}
-            onChange={(sql) => editQuery(tab.id, { sql })}
-            onSelectionChange={(selected) => {
-              selection.current = selected
-            }}
-          />
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1">
+              <EditorPane
+                ref={editor}
+                value={tab.sql}
+                schema={querySchema}
+                engine={engine}
+                library={offered}
+                review={marks}
+                links={links}
+                reviewed={review.of}
+                onFollow={follow}
+                onRename={renameAt}
+                onChange={(sql) => editQuery(tab.id, { sql })}
+                onSelectionChange={(selected) => {
+                  selection.current = selected
+                }}
+              />
+            </div>
+            <ScriptProblems
+              review={review}
+              names={names}
+              onReveal={(offset) => editor.current?.reveal(offset)}
+            />
+          </div>
         </SplitPanel>
 
         <SplitHandle orientation="vertical" />

@@ -1,18 +1,20 @@
-import { AlertTriangle, SearchX, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, SearchX, ShieldAlert, type LucideIcon } from 'lucide-react'
 
 import { environmentInfo } from '@/bridge/connections'
 import { needsConfirming, type ScriptReview } from '@/bridge/query'
+import { cn } from '@/lib/cn'
 
 import type { NameWarning } from './names'
 
 /**
- * The strip between the toolbar and the editor. It says three things and only when there
- * is something to say: what is **wrong** with the script, which name the catalogue has not got, and what running it would **do** that the
- * connection's environment says has to be answered for.
+ * The strip under the editor. It says three things: what is **wrong** with the script, which name the
+ * catalogue has not got, and what running it would **do** that the connection's environment says has
+ * to be answered for.
  *
- * It is one line each and it never grows: the text itself is where a fault is located — the review
- * underlines it — and a list of twenty repeated messages above the editor would push the editor
- * off the screen at exactly the moment the reader wants to look at it.
+ * **It is always drawn and always one line high.** What it says comes and goes while a statement is
+ * being typed, and a strip that came and went with it moved the text under the reader's caret on
+ * every fault. So the three share the line, and an editor with nothing to report keeps an empty one —
+ * empty rather than "no problems", because a check that was not made says nothing either.
  */
 export function ScriptProblems({
   review,
@@ -27,55 +29,72 @@ export function ScriptProblems({
   const [problem] = review.problems
   const [unknown] = names
   const guarded = needsConfirming(review)
-
-  if (!problem && !unknown && guarded.length === 0) return null
+  const [first] = guarded
 
   const environment = environmentInfo(review.environment)
 
   return (
-    <div className="flex shrink-0 flex-col border-b border-line bg-bar">
+    <div className="flex h-6 shrink-0 items-stretch overflow-hidden border-t border-line bg-bar">
       {problem ? (
-        <button
-          type="button"
+        <Finding
+          icon={AlertTriangle}
+          tone="text-danger"
+          text={problem.message}
+          more={review.problems.length - 1}
           onClick={() => onReveal(problem.start)}
-          className="flex items-center gap-1.5 px-2 py-1 text-left text-xs text-danger hover:bg-hover"
-        >
-          <AlertTriangle size={12} className="shrink-0" />
-          <span className="truncate">{problem.message}</span>
-          {review.problems.length > 1 ? (
-            <span className="shrink-0 text-faint">+{review.problems.length - 1} more</span>
-          ) : null}
-        </button>
+        />
       ) : null}
 
       {unknown ? (
-        <button
-          type="button"
+        <Finding
+          icon={SearchX}
+          tone="text-warn"
+          text={unknown.message}
+          more={names.length - 1}
           onClick={() => onReveal(unknown.start)}
-          className="flex items-center gap-1.5 px-2 py-1 text-left text-xs text-warn hover:bg-hover"
-        >
-          <SearchX size={12} className="shrink-0" />
-          <span className="truncate">{unknown.message}</span>
-          {names.length > 1 ? (
-            <span className="shrink-0 text-faint">+{names.length - 1} more</span>
-          ) : null}
-        </button>
+        />
       ) : null}
 
-      {guarded.length > 0 ? (
-        <button
-          type="button"
-          onClick={() => guarded[0] && onReveal(guarded[0].start)}
-          className="flex items-center gap-1.5 px-2 py-1 text-left text-xs text-warn hover:bg-hover"
-        >
-          <ShieldAlert size={12} className="shrink-0" />
-          <span className="truncate">
-            {summarise(guarded.length)}
-            {environment.value === '' ? '' : ` on ${environment.label}`}. Execute will ask first.
-          </span>
-        </button>
+      {first ? (
+        <Finding
+          icon={ShieldAlert}
+          tone="text-warn"
+          text={`${summarise(guarded.length)}${
+            environment.value === '' ? '' : ` on ${environment.label}`
+          }. Execute will ask first.`}
+          onClick={() => onReveal(first.start)}
+        />
       ) : null}
     </div>
+  )
+}
+
+/** One thing the strip says. It gives up its own width before the line gives up its height. */
+function Finding({
+  icon: Icon,
+  tone,
+  text,
+  more = 0,
+  onClick,
+}: {
+  icon: LucideIcon
+  tone: string
+  text: string
+  /** How many others of the same kind stand behind this one. */
+  more?: number
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      title={text}
+      onClick={onClick}
+      className={cn('flex min-w-0 items-center gap-1.5 px-2 text-left text-xs hover:bg-hover', tone)}
+    >
+      <Icon size={12} className="shrink-0" />
+      <span className="truncate">{text}</span>
+      {more > 0 ? <span className="shrink-0 text-faint">+{more} more</span> : null}
+    </button>
   )
 }
 

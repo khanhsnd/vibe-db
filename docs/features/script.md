@@ -16,7 +16,7 @@ quote only on MySQL. A tab with nothing dialled cannot format, exactly as it can
   that true.
 - **A script the lexer cannot make sense of comes back untouched** — one ending inside a quote or a
   block comment. The one thing worse than an unformatted script is a formatted one that no longer
-  runs, and the strip above the editor is already saying what is wrong with it.
+  runs, and the strip under the editor is already saying what is wrong with it.
 - **It is the whole buffer, never the selection**: a statement pulled out of its script,
   re-indented and put back would be indented against nothing.
 - **Formatting twice is the same as formatting once.** Every rule that decides a line break counts
@@ -51,10 +51,11 @@ reader learned to ignore it, which costs more than the warning saved.
   and a flat `--warn` one under the **first line** of a statement that will have to be confirmed. A
   twenty-line `DELETE` underlined end to end is a wall of colour that says nothing more and makes
   the statement harder to read at the moment the reader is checking it.
-- **The strip between the toolbar and the editor is one line each and never grows**: the first
-  fault, and a count of the statements that change data. Clicking either puts the caret on it. A
-  list of twenty repeated messages would push the editor off the screen exactly when the reader
-  wants to look at it.
+- **The strip under the editor is always there and always one line high**: the first fault, the first
+  [unknown name](unknown-names.md) and a count of the statements that change data share it, and
+  clicking one puts the caret on it. What it says comes and goes while a statement is being typed; a
+  strip that came and went too, above the text, moved the line being typed each time. With nothing to
+  report it is empty, and does not claim there are no problems.
 - The offsets a review carries are **byte** offsets, because Go counts bytes; the editor translates
   them before they are positions in the document. Without that every mark after the first
   non-ASCII character — a Vietnamese column name, a comment, a string — would land short of its text.

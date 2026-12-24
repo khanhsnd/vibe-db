@@ -212,7 +212,7 @@ for two different reasons:
 - **The rule lives in `domain.Environment.NeedsConfirmation`**, and the *answer* crosses the wire as
   `confirm` on each statement. Nothing in the frontend re-derives what is dangerous: the guard
   dialog lists exactly the statements the Go side flagged, and the editor underlines the same ones.
-- **What is asked about is reviewed at the moment Execute is pressed**, not read off the strip above
+- **What is asked about is reviewed at the moment Execute is pressed**, not read off the strip under
   the editor — the strip follows the whole buffer on a debounce, and what runs may be a selection
   made since.
 - **Explain is guarded exactly as Execute is**, because Explain *runs* the statement and reads a plan
