@@ -24,6 +24,15 @@ var rowReturning = map[string]bool{
 	"with":    true,
 }
 
+// rowChanging lists the statements whose affected-row count is their own. SQLite answers with the
+// count of the *last* write until the next one, so after an UPDATE a COMMIT would repeat it.
+var rowChanging = map[string]bool{
+	"delete":  true,
+	"insert":  true,
+	"replace": true,
+	"update":  true,
+}
+
 func (s *session) Query(
 	ctx context.Context,
 	query dbdriver.Query,
@@ -62,6 +71,9 @@ func (s *session) execute(
 		result, err := sqlkit.Exec(ctx, on, statement)
 		if err != nil {
 			return dbdriver.QueryResult{}, translateError(err)
+		}
+		if !rowChanging[sqlkit.LeadingKeyword(statement)] {
+			result.RowsAffected = 0
 		}
 		return result, nil
 	}

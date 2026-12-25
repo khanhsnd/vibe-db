@@ -193,6 +193,10 @@ the server rejects.
   **empty** result rather than a missing one: `columns` and `rows` are lists on the wire and never
   null, so `Messages` is the whole of what there is to read and `Result` is empty rather than the
   frontend having nothing to draw.
+- **`rows affected` is the whole script's**: the counts of every statement added up, so an `UPDATE`
+  between a `BEGIN` and a `COMMIT` reports the rows it changed. `Messages` says which statement
+  changed how many. A statement that changes no row counts for nothing — SQLite repeats the last
+  write's count for one, which its adapter drops.
 - **A `Messages` pane appears beside `Result` for a script**, listing every statement with its row
   count, its affected count, its time and either `OK` or the server's own wording. It is a
   `ResultGrid`, because it is rows and columns.

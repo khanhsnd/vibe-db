@@ -572,3 +572,29 @@ func TestNewTriggerSkeletonIsAStatementTheFileAccepts(t *testing.T) {
 		t.Fatalf("Source after declaring: %v", err)
 	}
 }
+
+// SQLite keeps the count of the last write until the next one, so a statement that changes no row
+// would otherwise answer with the count of the one before it.
+func TestOnlyAWriteReportsRowsAffected(t *testing.T) {
+	opened, ns := openTestFile(t)
+
+	for _, step := range []struct {
+		statement string
+		want      int64
+	}{
+		{"BEGIN", 0},
+		{"UPDATE users SET note = 'x'", 2},
+		{"COMMIT", 0},
+		{"CREATE TABLE other (id INTEGER)", 0},
+		{"REPLACE INTO users (id, email) VALUES (1, 'a')", 1},
+		{"DELETE FROM users WHERE id = 1", 1},
+	} {
+		result, err := opened.Query(t.Context(), dbdriver.Query{Namespace: ns, SQL: step.statement})
+		if err != nil {
+			t.Fatalf("%s: %v", step.statement, err)
+		}
+		if result.RowsAffected != step.want {
+			t.Errorf("%s: want %d rows affected, got %d", step.statement, step.want, result.RowsAffected)
+		}
+	}
+}

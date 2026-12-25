@@ -103,6 +103,7 @@ func (a *QueryAPI) runScript(
 ) (ScriptResult, error) {
 	script := newScriptResult(len(statements))
 	noting := newStatementLog(a.log, a.sessions, sessionID, input.Namespace)
+	var affected int64
 
 	for _, statement := range statements {
 		query := input.toDriver()
@@ -131,6 +132,10 @@ func (a *QueryAPI) runScript(
 			held := script.Statements
 			script = ScriptResult{QueryResult: toQueryResultDTO(result, elapsed), Statements: held}
 		}
+		// The rows are one statement's and the count is the whole script's: a script that ends in a
+		// COMMIT changed what the statements above it did.
+		affected += result.RowsAffected
+		script.RowsAffected = affected
 	}
 
 	return script, nil

@@ -8,6 +8,10 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Fixed
+- A script of several statements reports the rows all of them changed, instead of "0 rows affected"
+  for one such as `BEGIN; UPDATE …; COMMIT;`.
+
 ## [1.13.1] - 2026-12-24
 
 ### Fixed
