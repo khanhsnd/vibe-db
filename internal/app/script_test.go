@@ -44,3 +44,42 @@ func TestAScriptAddsUpTheRowsItsStatementsChanged(t *testing.T) {
 		})
 	}
 }
+
+// A typed BEGIN has to be the transaction every statement after it runs in: sent to a pooled
+// connection of its own, the ROLLBACK at the end would undo nothing.
+func TestATypedRollbackUndoesTheScript(t *testing.T) {
+	got := runShop(t, `BEGIN;
+		DELETE FROM users;
+		ROLLBACK;
+		SELECT count(*) FROM users;`)
+
+	if count := *got.Rows[0][0]; count != "2" {
+		t.Errorf("want both rows back, got %s", count)
+	}
+}
+
+// A script that stops inside a transaction leaves it open, for the reader to end with the button.
+func TestAScriptThatStopsLeavesItsTransactionOpen(t *testing.T) {
+	app := agentApp(t)
+	t.Cleanup(app.sessions.CloseAll)
+	opened, err := app.Connections.Connect("a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	script := QueryInput{SQL: `BEGIN; DELETE FROM users; UPDATE nope SET a = 1; COMMIT;`, MaxRows: 10}
+	if _, err := app.Queries.Run(opened.ID, script); err != nil {
+		t.Fatal(err)
+	}
+	if !app.Connections.InTransaction(opened.ID) {
+		t.Fatal("want the transaction still open")
+	}
+	if _, err := app.Connections.RollbackTransaction(opened.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	left, err := app.Queries.Run(opened.ID, QueryInput{SQL: `SELECT * FROM users`, MaxRows: 10})
+	if err != nil || len(left.Rows) != 2 {
+		t.Errorf("want both rows back, got %d (%v)", len(left.Rows), err)
+	}
+}

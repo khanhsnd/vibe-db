@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 import { toAppError, type AppError } from '@/bridge/errors'
 import { queries, type QueryRequest, type QueryResult } from '@/bridge/query'
+import { useTransactionsStore } from '@/stores/transactions'
 
 export interface QueryRun {
   running: boolean
@@ -90,6 +91,7 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
         },
       }))
     } finally {
+      void useTransactionsStore.getState().sync(sessionId)
       if (current()) set((s) => ({ pending: omit(s.pending, tabId) }))
     }
   },

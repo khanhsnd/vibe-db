@@ -25,6 +25,10 @@ func (s *session) Query(ctx context.Context, query driver.Query) (driver.QueryRe
 	if statement == "" {
 		return driver.QueryResult{}, domain.ErrEmptyStatement
 	}
+	// A typed BEGIN, COMMIT or ROLLBACK is the session's transaction and not a pooled connection's.
+	if result, ran, err := s.Typed(ctx, query.Namespace, statement); ran {
+		return result, err
+	}
 
 	// A pooled connection is pinned for the call so USE applies to the statement.
 	conn, release, err := s.Pinned(ctx, query.Namespace)

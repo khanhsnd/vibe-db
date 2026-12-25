@@ -24,6 +24,8 @@ import (
 // Every method is safe on a nil receiver, so a Data or a DDL built without one — which is every
 // test of the spelling — simply never has a transaction.
 type Txn struct {
+	// Dialect is read for one thing alone: which typed statements are a transaction's — see Typed.
+	Dialect Dialect
 	// Pin takes one pooled connection and puts it inside a namespace, exactly as DDL.Pin does; it
 	// is the adapter's own `pinned` in all five. An engine with nothing to pin still supplies it,
 	// because a transaction needs the connection whether or not there is a namespace to be in.
@@ -57,6 +59,10 @@ type Txn struct {
 // the one the reader is looking at, so an unqualified name inside the transaction resolves where
 // they expect — the same reason a definition is run inside its namespace rather than named into one.
 func (t *Txn) Begin(ctx context.Context, ns driver.Namespace) error {
+	return t.begin(ctx, ns, nil)
+}
+
+func (t *Txn) begin(ctx context.Context, ns driver.Namespace, options *sql.TxOptions) error {
 	t.mu.Lock()
 	if t.tx != nil || t.beginning {
 		t.mu.Unlock()
@@ -65,7 +71,7 @@ func (t *Txn) Begin(ctx context.Context, ns driver.Namespace) error {
 	t.beginning = true
 	t.mu.Unlock()
 
-	conn, tx, err := t.open(ctx, ns)
+	conn, tx, err := t.open(ctx, ns, options)
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -77,7 +83,11 @@ func (t *Txn) Begin(ctx context.Context, ns driver.Namespace) error {
 	return nil
 }
 
-func (t *Txn) open(ctx context.Context, ns driver.Namespace) (*sql.Conn, *sql.Tx, error) {
+func (t *Txn) open(
+	ctx context.Context,
+	ns driver.Namespace,
+	options *sql.TxOptions,
+) (*sql.Conn, *sql.Tx, error) {
 	conn, err := t.Pin(ctx, ns)
 	if err != nil {
 		return nil, nil, err
@@ -87,7 +97,7 @@ func (t *Txn) open(ctx context.Context, ns driver.Namespace) (*sql.Conn, *sql.Tx
 	// rolls a transaction back the moment the context it was begun on ends. So it is begun on one
 	// that never does: the press's deadline still bounds taking the connection, above, and the
 	// transaction lives until Commit or Rollback, which is the whole of what one is.
-	tx, err := conn.BeginTx(context.WithoutCancel(ctx), nil)
+	tx, err := conn.BeginTx(context.WithoutCancel(ctx), options)
 	if err != nil {
 		conn.Close()
 		return nil, nil, t.fail(err)

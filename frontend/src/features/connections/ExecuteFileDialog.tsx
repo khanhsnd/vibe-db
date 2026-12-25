@@ -22,6 +22,7 @@ import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { Checkbox, Field, SelectInput, TextInput } from '@/shared/ui/Field'
 import { databaseKey, useConnectionsStore } from '@/stores/connections'
+import { useTransactionsStore } from '@/stores/transactions'
 
 const NO_NAMES: string[] = []
 
@@ -128,6 +129,7 @@ export function ExecuteFileDialog({
     } catch (thrown) {
       setError(toAppError(thrown))
     } finally {
+      void useTransactionsStore.getState().sync(sessionId)
       setRunId('')
     }
   }

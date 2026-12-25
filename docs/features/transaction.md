@@ -33,6 +33,26 @@ An engine with no such notion is offered nothing at all: the menu draws `null`, 
 `EngineInfo.hasTransactions` and never from a comparison against an engine's name. See
 [engines.md](engines.md#what-a-transaction-is-worth).
 
+## Typing it instead
+
+**A typed `BEGIN`, `COMMIT` or `ROLLBACK` is the button.** In a query tab, a console, a file being
+executed or a backup being restored, `BEGIN` opens this same transaction and the statement that ends
+one ends it, so a script reads as one transaction and the button says `Open` while it is. Sent to the
+server like any other statement it would open a transaction on a pooled connection the next statement
+may not get, and the `ROLLBACK` at the end would undo nothing.
+
+- **Each engine's own spellings are read** — `START TRANSACTION`, `BEGIN TRAN`, PostgreSQL's `END` and
+  `ABORT`. A T-SQL or PL/SQL `BEGIN … END` block is not one of them.
+- **A script that stops half way leaves its transaction open**, for the reader to commit or roll back.
+  Running it again before that is refused with `TRANSACTION_ACTIVE`, on MySQL as well, where the
+  server would have committed the first one without a word.
+- **An isolation level and `READ ONLY` are kept.** Anything else asked of a transaction — `BEGIN
+  IMMEDIATE`, `WITH CONSISTENT SNAPSHOT`, a T-SQL name — is refused rather than quietly dropped.
+- **A savepoint is an ordinary statement** and runs inside the transaction, `ROLLBACK TO` included.
+- **A `COMMIT` with nothing open goes to the server**, which has its own answer for one.
+- A read-only connection still refuses a typed `BEGIN`, as [it does](read-only.md) every statement it
+  does not know to be a read.
+
 ## It belongs to the connection, not to the tab
 
 **A transaction is one connection, held open.** That is not an implementation detail, it is the
@@ -88,7 +108,8 @@ Two refusals are this app's own, and both are about the state rather than about 
 | `NO_TRANSACTION` | `Commit` or `Rollback` with none open |
 | `TRANSACTION_ELSEWHERE` | On PostgreSQL, a statement aimed at another database than the one the transaction was begun in — nothing is sent |
 
-Neither is reachable through the menu, which greys out whatever does not apply; they exist because
+None is reachable through the menu, which greys out whatever does not apply, though a typed `BEGIN`
+can reach the first; they exist because
 the state is real and a bound method that guessed would be worse than one that refuses. See
 [errors.md](../errors.md).
 
@@ -112,12 +133,14 @@ server would hold every lock of until the connection died, so `Close` ends it be
 |---|---|
 | `internal/driver/driver.go` | `driver.Transaction`, embedded in `Session` — four methods |
 | `internal/driver/sqlkit/txn.go` | `sqlkit.Txn`: the whole of it for the five SQL engines |
+| `internal/driver/sqlkit/typed.go` | `Txn.Typed`: a typed statement that opens or ends one, which every adapter's `Query` asks first |
 | `internal/driver/sqlkit/{ddl,table}.go` | `DDL.exec` and `Data.queryer` — the two seams that ask the transaction before reaching for a pool |
 | `internal/app/transaction_api.go` | Four bound methods, each answering with whether one is now open |
 | `frontend/src/stores/transactions.ts` | What is open per session, and what the last call failed with |
 | `frontend/src/features/results/TransactionMenu.tsx` | The button, in both toolbars |
 
 Nothing in `sqlkit.Txn` spells a statement: `BEGIN`, `COMMIT` and `ROLLBACK` are `database/sql`'s to
-send, which is why there is no `Dialect` flag here and no adapter override. What an adapter supplies
+send, which is why there is no adapter override. The one `Dialect` flag, `Transactions`, is for *reading*
+one a reader typed. What an adapter supplies
 is the same `pinned` that a definition is run on — [rule 17](../../CLAUDE.md#rules-that-must-not-be-broken)
 — and nothing else.

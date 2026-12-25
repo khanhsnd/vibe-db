@@ -459,3 +459,36 @@ func TestLiveRoutineCall(t *testing.T) {
 }
 
 func text(value string) *string { return &value }
+
+// TestLiveTypedTransaction is a transaction typed as statements, each of them a Query of its own the
+// way a script is run: the rows are written inside it, and its ROLLBACK takes them back.
+func TestLiveTypedTransaction(t *testing.T) {
+	session := openLive(t)
+	run := func(statement string) driver.QueryResult {
+		t.Helper()
+		result, err := session.Query(t.Context(), driver.Query{Namespace: driver.Namespace{Database: "mysql"}, SQL: statement, MaxRows: 10})
+		if err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+		return result
+	}
+
+	run("DROP TABLE IF EXISTS vibe_db_typed")
+	run("CREATE TABLE vibe_db_typed (id INT PRIMARY KEY, v INT)")
+	defer run("DROP TABLE vibe_db_typed")
+	run("INSERT INTO vibe_db_typed VALUES (1, 0), (2, 0)")
+
+	for _, end := range []struct{ statement, want string }{{"ROLLBACK", "0"}, {"COMMIT", "2"}} {
+		run("BEGIN")
+		if got := run("UPDATE vibe_db_typed SET v = 1").RowsAffected; got != 2 {
+			t.Errorf("want 2 rows affected, got %d", got)
+		}
+		run(end.statement)
+		if session.InTransaction() {
+			t.Errorf("%s left the transaction open", end.statement)
+		}
+		if got := *run("SELECT count(*) FROM vibe_db_typed WHERE v = 1").Rows[0][0]; got != end.want {
+			t.Errorf("after %s: want %s rows changed, got %s", end.statement, end.want, got)
+		}
+	}
+}

@@ -20,6 +20,8 @@ import (
 // own for the lexer alone — see `Shell` — and nothing else in this file has anything to say to it.
 type Dialect struct {
 	IdentQuote byte
+	// Transactions is which typed statements open and end a transaction — see Txn.Typed.
+	Transactions TransactionWords
 	// IdentClose is the character that *ends* a quoted name where it is not the one that opened
 	// it — SQL Server's `[name]`. Zero means the two are the same, which is every other engine.
 	IdentClose   byte
@@ -451,6 +453,11 @@ func (d Dialect) PatternIgnoresCase() bool {
 
 var (
 	MySQL = Dialect{
+		Transactions: TransactionWords{
+			Begin:    []string{"begin", "begin work", "start transaction"},
+			Commit:   []string{"commit", "commit work"},
+			Rollback: []string{"rollback", "rollback work"},
+		},
 		SystemTables:      []string{"dual"},
 		IdentQuote:        '`',
 		HashComments:      true,
@@ -528,6 +535,11 @@ var (
 		EnterDatabaseSQL:          "USE %s;",
 	}
 	Postgres = Dialect{
+		Transactions: TransactionWords{
+			Begin:    []string{"begin", "begin work", "begin transaction", "start transaction"},
+			Commit:   []string{"commit", "commit work", "commit transaction", "end", "end work", "end transaction"},
+			Rollback: []string{"rollback", "rollback work", "rollback transaction", "abort", "abort work", "abort transaction"},
+		},
 		SystemTables:           []string{"pg_"},
 		HiddenColumns:          []string{"ctid", "xmin", "xmax", "cmin", "cmax", "tableoid", "oid"},
 		IdentQuote:             '"',
@@ -641,6 +653,11 @@ var (
 	// word, and its search is spelled as an expression throughout — see MatchesByRegex, and the
 	// `regexp` function the adapter registers to answer it.
 	SQLite = Dialect{
+		Transactions: TransactionWords{
+			Begin:    []string{"begin", "begin transaction", "begin deferred", "begin deferred transaction"},
+			Commit:   []string{"commit", "commit transaction", "end", "end transaction"},
+			Rollback: []string{"rollback", "rollback transaction"},
+		},
 		QuotedMayBeText:        true,
 		ImplicitRecursion:      true,
 		SystemTables:           []string{"sqlite_", "pragma_"},
@@ -671,6 +688,11 @@ var (
 	// the whole server. A default there is a constraint rather than a fact of the column, so an
 	// altered column is two statements — see AlterColumn.
 	SQLServer = Dialect{
+		Transactions: TransactionWords{
+			Begin:    []string{"begin tran", "begin transaction"},
+			Commit:   []string{"commit", "commit work", "commit tran", "commit transaction"},
+			Rollback: []string{"rollback", "rollback work", "rollback tran", "rollback transaction"},
+		},
 		ImplicitRecursion:      true,
 		WritesThroughQuery:     true,
 		HomeSchema:             "dbo",
@@ -761,6 +783,10 @@ var (
 	// what an engine older than the standard looks like: no LIMIT, no multi-row VALUES, no bare
 	// SELECT, and an insert that may already be there written as two ordinary statements.
 	Oracle = Dialect{
+		Transactions: TransactionWords{
+			Commit:   []string{"commit", "commit work"},
+			Rollback: []string{"rollback", "rollback work"},
+		},
 		BareCalls:              true,
 		ImplicitRecursion:      true,
 		Synonyms:               true,

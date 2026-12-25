@@ -11,6 +11,7 @@ import { Dialog } from '@/shared/ui/Dialog'
 import { ICON } from '@/shared/ui/menuIcons'
 import { useBackupsStore, type RestoreTarget } from '@/stores/backups'
 import { namespaceKey, useConnectionsStore } from '@/stores/connections'
+import { useTransactionsStore } from '@/stores/transactions'
 
 import { ObjectPicker, useObjectPicker } from './ObjectPicker'
 
@@ -97,7 +98,7 @@ function RestoreForm({ target, onClose }: { target: RestoreTarget; onClose: () =
           name,
           tables: picked.wire,
           runId: `restore-${name}`,
-        })
+        }).finally(() => void useTransactionsStore.getState().sync(sessionId))
         // A restore that stopped part way is not an exception on the wire — the Go side answers
         // with the log and lets the caller read it — so what the server refused is *shown* rather
         // than raised. The reader sees every rejection, not the first one wrapped in a banner.

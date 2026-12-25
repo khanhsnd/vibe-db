@@ -41,6 +41,10 @@ func (s *session) Query(
 	if statement == "" {
 		return dbdriver.QueryResult{}, domain.ErrEmptyStatement
 	}
+	// A typed BEGIN, COMMIT or ROLLBACK is the session's transaction and not a pooled connection's.
+	if result, ran, err := s.Typed(ctx, query.Namespace, statement); ran {
+		return result, err
+	}
 
 	// A plan is read **before** the statement runs, for the reason it is on every other engine:
 	// what `DELETE FROM t` was going to do is not what the planner says once the rows are gone.

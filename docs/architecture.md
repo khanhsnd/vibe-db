@@ -152,8 +152,8 @@ free.
 the whole of it: `sqlkit.DDL` supplies the schema changes, `sqlkit.Data` supplies the reads and
 writes of rows, and `sqlkit.Txn` supplies the whole of `driver.Transaction` — none of them is
 overridden except where an engine genuinely differs in *shape* rather than in spelling. A
-transaction has no spelling at all here, `BEGIN` being `database/sql`'s to send, which is why it
-needs no `Dialect` flag — see [transaction.md](features/transaction.md#where-it-lives).
+transaction has no spelling at all here, `BEGIN` being `database/sql`'s to send, and its
+one `Dialect` flag only *recognises* a typed one — see [transaction.md](features/transaction.md#where-it-lives).
 
 | Part | What varies |
 |---|---|

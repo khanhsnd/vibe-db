@@ -158,8 +158,10 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
     connection and is the whole of `driver.Transaction` for the five SQL engines; the two seams that
     ask it before reaching for a pool are `sqlkit.DDL.exec` and `sqlkit.Data.queryer`, and a
     statement that went round either would be one `Rollback` could not undo. Nothing here spells
-    `BEGIN` — it is `database/sql`'s to send — so there is no `Dialect` flag and no adapter
-    override, only the same `pinned` a definition is run on. What an engine has not got is
+    `BEGIN` — it is `database/sql`'s to send — so there is no adapter override, and a **typed**
+    `BEGIN`, `COMMIT` or `ROLLBACK` is this same transaction and never a statement sent to a pooled
+    connection (`sqlkit.Txn.Typed`, whose spellings are the one flag, `Dialect.Transactions`),
+    only the same `pinned` a definition is run on. What an engine has not got is
     `domain.Unsupported` naming it and `EngineInfo.hasTransactions` saying so to the frontend.
 
 21. **An account is the server's, and one speller grants everything.** `driver.Security` is the third

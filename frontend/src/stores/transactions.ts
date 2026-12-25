@@ -23,6 +23,11 @@ interface TransactionState {
   begin: (sessionId: string, namespace: Namespace) => Promise<void>
   commit: (sessionId: string) => Promise<void>
   rollback: (sessionId: string) => Promise<void>
+  /**
+   * Asks what is held now, after statements the reader typed have run: a `BEGIN` in a script opens
+   * the same transaction the button does, and only the Go side knows that one did.
+   */
+  sync: (sessionId: string) => Promise<void>
   /** Forgets a connection that has been closed, so a session id reused later starts clean. */
   forget: (sessionId: string) => void
 }
@@ -33,7 +38,7 @@ interface TransactionState {
  * failure**: a commit the server refused has still ended the transaction, and a menu that went on
  * offering Rollback would be offering something that is no longer there.
  */
-export const useTransactionsStore = create<TransactionState>((set) => {
+export const useTransactionsStore = create<TransactionState>((set, get) => {
   const settle = async (sessionId: string, action: () => Promise<boolean>) => {
     set((s) => ({ busy: { ...s.busy, [sessionId]: true } }))
 
@@ -62,6 +67,12 @@ export const useTransactionsStore = create<TransactionState>((set) => {
       settle(sessionId, () => transactions.begin(sessionId, namespace)),
     commit: (sessionId) => settle(sessionId, () => transactions.commit(sessionId)),
     rollback: (sessionId) => settle(sessionId, () => transactions.rollback(sessionId)),
+
+    sync: async (sessionId) => {
+      const open = await stillOpen(sessionId)
+      if ((get().open[sessionId] ?? false) === open) return
+      set((s) => ({ open: { ...s.open, [sessionId]: open } }))
+    },
 
     forget: (sessionId) =>
       set((s) => ({

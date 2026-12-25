@@ -11,6 +11,9 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 ### Fixed
 - A script of several statements reports the rows all of them changed, instead of "0 rows affected"
   for one such as `BEGIN; UPDATE …; COMMIT;`.
+- A typed `BEGIN`, `COMMIT` or `ROLLBACK` is now a real transaction, the same one the Transaction
+  button opens. On PostgreSQL each statement after a typed `BEGIN` used to commit on its own, so
+  `ROLLBACK` undid nothing.
 
 ## [1.13.1] - 2026-12-24
 

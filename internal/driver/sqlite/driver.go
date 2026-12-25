@@ -91,6 +91,7 @@ func (*Driver) Open(
 	// A SQLite session has one namespace to be in, so pinning is taking a connection and nothing
 	// more — which is still what a transaction needs, a transaction being one connection.
 	s.Txn = sqlkit.Txn{
+		Dialect: dialect,
 		Pin: func(ctx context.Context, _ driver.Namespace) (*sql.Conn, error) {
 			conn, err := db.Conn(ctx)
 			return conn, translateError(err)

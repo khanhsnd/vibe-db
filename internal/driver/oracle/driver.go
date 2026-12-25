@@ -82,7 +82,7 @@ func (*Driver) Open(
 	}
 
 	s := &session{db: db}
-	s.Txn = sqlkit.Txn{Pin: s.pinned, Translate: translateError}
+	s.Txn = sqlkit.Txn{Dialect: dialect, Pin: s.pinned, Translate: translateError}
 	s.DDL = sqlkit.DDL{
 		Dialect:   dialect,
 		Run:       s.run,
