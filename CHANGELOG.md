@@ -8,6 +8,21 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-29
+
+### Changed
+- New User fills the whole tab, with a title, `Cancel` and `Create User`, instead of appearing in the
+  panel under the user list where it was easy to miss.
+- A new MongoDB database no longer comes with a `data` collection nobody asked for. The first
+  collection is optional; left blank, the database is kept in the tree until you add one or close the
+  connection, because MongoDB does not store an empty database.
+
+### Fixed
+- A MongoDB connection that names a secondary of a replica set no longer refuses every write with
+  `not primary`: it moves to the primary when it opens. Where the primary cannot be reached it still
+  reads, and a write says what is wrong. A read-only connection stays on the secondary.
+- `New User…` in the tree opens the form for a new user, not just the list.
+
 ## [1.14.0] - 2026-12-29
 
 ### Fixed
