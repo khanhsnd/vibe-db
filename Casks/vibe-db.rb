@@ -1,6 +1,6 @@
 cask 'vibe-db' do
-  version '1.13.2'
-  sha256 '816e72dba93d90f5365668c5218a84edd58de2ef97e16b98a0f102a62e4d872f'
+  version '1.13.3'
+  sha256 'd4d19bb6fed87ff4ca921239e896191540f2fdfc236519f7f8f9f46ce6a9d420'
 
   url "https://github.com/khanhsnd/vibe-db/releases/download/v#{version}/vibe-db-#{version}-macos-universal.zip"
   name 'Vibe DB'
