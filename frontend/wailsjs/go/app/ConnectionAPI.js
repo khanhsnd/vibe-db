@@ -302,6 +302,10 @@ export function LoadToolkit(arg1) {
   return window['go']['app']['ConnectionAPI']['LoadToolkit'](arg1);
 }
 
+export function LoadWholeValues(arg1) {
+  return window['go']['app']['ConnectionAPI']['LoadWholeValues'](arg1);
+}
+
 export function NewSource(arg1, arg2, arg3) {
   return window['go']['app']['ConnectionAPI']['NewSource'](arg1, arg2, arg3);
 }
@@ -348,6 +352,10 @@ export function PreviewTableChanges(arg1, arg2, arg3, arg4) {
 
 export function RefreshMaterializedView(arg1, arg2, arg3) {
   return window['go']['app']['ConnectionAPI']['RefreshMaterializedView'](arg1, arg2, arg3);
+}
+
+export function ReleaseValues(arg1) {
+  return window['go']['app']['ConnectionAPI']['ReleaseValues'](arg1);
 }
 
 export function RememberPassword(arg1, arg2) {

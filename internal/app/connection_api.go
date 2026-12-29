@@ -10,6 +10,7 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/dbtool"
 	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/driver"
+	"github.com/khanhsnd/vibe-db/internal/longvalue"
 	"github.com/khanhsnd/vibe-db/internal/profile"
 	"github.com/khanhsnd/vibe-db/internal/schedule"
 	"github.com/khanhsnd/vibe-db/internal/secret"
@@ -48,6 +49,8 @@ type ConnectionAPI struct {
 	tasks     *schedule.Store
 	scheduler *scheduler
 	runs      *runRegistry
+	// values holds what a page was too long to carry — see values.go.
+	values *longvalue.Store
 }
 
 func NewConnectionAPI(
@@ -57,6 +60,7 @@ func NewConnectionAPI(
 	backups *backup.Store,
 	tools *dbtool.Locator,
 	tasks *schedule.Store,
+	values *longvalue.Store,
 ) *ConnectionAPI {
 	api := &ConnectionAPI{
 		apiContext: newAPIContext(),
@@ -67,6 +71,7 @@ func NewConnectionAPI(
 		tools:      tools,
 		tasks:      tasks,
 		runs:       newRunRegistry(),
+		values:     values,
 	}
 	api.scheduler = newScheduler(api)
 	return api
@@ -316,8 +321,14 @@ func (a *ConnectionAPI) LoadTableRows(sessionID string, page TablePageInput) (Ta
 	target := page.toDriver()
 
 	streamed := target.Limit <= 0 && page.RunID != ""
+	shelf := shelfFor(page.Shorten, page.RunID)
+	if shelf != nil {
+		target.Keep = shelf
+		// However the read ends: a stopped one leaves the rows that did arrive on screen.
+		defer a.values.Put(shelf)
+	}
 	if streamed {
-		target.Stream = a.streamRows(page.RunID)
+		target.Stream = a.streamRows(page.RunID, shelf)
 	}
 
 	ctx, release := a.runs.begin(a.ctx, page.RunID, rowsTimeout(streamed))
@@ -326,6 +337,9 @@ func (a *ConnectionAPI) LoadTableRows(sessionID string, page TablePageInput) (Ta
 	rows, err := a.sessions.TableRows(ctx, sessionID, target)
 	if err != nil {
 		return TableRows{}, wrapError(stopped(ctx, err))
+	}
+	if shelf != nil {
+		shelf.KeepRows(rows.Rows)
 	}
 	return toTableRowsDTO(rows, target), nil
 }
@@ -368,9 +382,12 @@ func rowsTimeout(streamed bool) time.Duration {
 // streamRows pushes a read to the frontend as it goes: its rows batch by batch, and its count on
 // its own clock. Emitting is all either half does — both run on the goroutine doing the scan, so
 // anything slower here is time the read spends waiting.
-func (a *ConnectionAPI) streamRows(runID string) *driver.RowStream {
+func (a *ConnectionAPI) streamRows(runID string, shelf *longvalue.Shelf) *driver.RowStream {
 	return &driver.RowStream{
 		Rows: func(batch [][]*string) {
+			if shelf != nil {
+				shelf.KeepRows(batch)
+			}
 			wailsruntime.EventsEmit(a.ctx, EventRows, RowsBatch{RunID: runID, Rows: batch})
 		},
 		Counted: func(fetched int) {
@@ -386,21 +403,36 @@ func (a *ConnectionAPI) UpdateCell(sessionID string, edit CellEditInput) error {
 	ctx, cancel := a.withTimeout(queryTimeout)
 	defer cancel()
 
-	return wrapError(a.sessions.UpdateCell(ctx, sessionID, edit.toDriver()))
+	write := edit.toDriver()
+	if err := errors.Join(a.wholeValue(&write.Value), a.wholeKey(write.Key)); err != nil {
+		return wrapError(err)
+	}
+	return wrapError(a.sessions.UpdateCell(ctx, sessionID, write))
 }
 
 func (a *ConnectionAPI) InsertRow(sessionID string, insert RowInsertInput) error {
 	ctx, cancel := a.withTimeout(queryTimeout)
 	defer cancel()
 
-	return wrapError(a.sessions.InsertRow(ctx, sessionID, insert.toDriver()))
+	write := insert.toDriver()
+	for column, value := range write.Values {
+		if err := a.wholeValue(&value); err != nil {
+			return wrapError(err)
+		}
+		write.Values[column] = value
+	}
+	return wrapError(a.sessions.InsertRow(ctx, sessionID, write))
 }
 
 func (a *ConnectionAPI) DeleteRow(sessionID string, removal RowDeleteInput) error {
 	ctx, cancel := a.withTimeout(queryTimeout)
 	defer cancel()
 
-	return wrapError(a.sessions.DeleteRow(ctx, sessionID, removal.toDriver()))
+	write := removal.toDriver()
+	if err := a.wholeKey(write.Key); err != nil {
+		return wrapError(err)
+	}
+	return wrapError(a.sessions.DeleteRow(ctx, sessionID, write))
 }
 
 // openTimeout is how long a connection is given to come up, and it is a *sum of hops*: a proxy is

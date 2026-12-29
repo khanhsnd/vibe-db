@@ -1,9 +1,11 @@
 import { copyText } from '@/bridge/clipboard'
 import { EXPORT_FORMATS, type ExportFormat } from '@/bridge/export'
+import { longValues } from '@/bridge/values'
 import type { MenuItem } from '@/shared/ui/ContextMenu'
 import { ICON } from '@/shared/ui/menuIcons'
 
 import { COPY_FORMATS, copyAsText } from './copyAs'
+import { copyCells } from './copyCells'
 import {
   arityOf,
   FILTER_OPS,
@@ -187,7 +189,7 @@ function clipboardItems(context: CellMenuContext, target: Target): MenuItem[] {
       label: 'Copy',
       icon: ICON.copy,
       separatorBefore: true,
-      onSelect: () => void copyText(toTSV(selection, data)),
+      onSelect: () => void copyCells(selection, data, toTSV),
     },
     { label: 'Copy Field Name', icon: ICON.copy, onSelect: () => void copyText(target.column) },
     {
@@ -195,7 +197,9 @@ function clipboardItems(context: CellMenuContext, target: Target): MenuItem[] {
       icon: ICON.copy,
       items: COPY_FORMATS.map((format) => ({
         label: format.label,
-        onSelect: () => void copyText(copyAsText(format.value, selection, data)),
+        onSelect: () => void copyCells(selection, data, (picked, read) =>
+          copyAsText(format.value, picked, read),
+        ),
       })),
     },
     ...(onEditCell ? [{ label: 'Paste', icon: ICON.paste, onSelect: () => onPaste(at) }] : []),
@@ -262,11 +266,18 @@ function narrowItems(context: CellMenuContext, target: Target): MenuItem[] {
       // by, and applies at once — it was picked whole, so there is nothing left to fill in.
       items: FILTER_OPS.map((one) => ({
         label: operatorLabel(one.operator, target.value),
-        onSelect: () =>
-          filtering.onChange({
-            ...root,
-            children: [...root.children, conditionOn(one.operator, target)],
-          }),
+        onSelect: () => {
+          const narrow = (value: Cell) =>
+            filtering.onChange({
+              ...root,
+              children: [...root.children, conditionOn(one.operator, { ...target, value })],
+            })
+
+          // A condition compares against the whole value, and the grid may hold only its front.
+          void longValues
+            .load([target.value])
+            .then((whole) => narrow(whole.get(target.value ?? '') ?? target.value))
+        },
       })),
     },
     ...sorting,

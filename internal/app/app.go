@@ -17,6 +17,7 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/driver/sqlserver"
 	"github.com/khanhsnd/vibe-db/internal/history"
 	historyfile "github.com/khanhsnd/vibe-db/internal/history/jsonfile"
+	"github.com/khanhsnd/vibe-db/internal/longvalue"
 	"github.com/khanhsnd/vibe-db/internal/objectstore"
 	"github.com/khanhsnd/vibe-db/internal/objectstore/s3"
 	"github.com/khanhsnd/vibe-db/internal/prefs"
@@ -85,6 +86,7 @@ func New(version ...string) (*App, error) {
 	}
 
 	sessions := session.NewManager(engines())
+	values := longvalue.NewStore()
 	stores := session.NewStoreManager(openStore)
 	currentVersion := "dev"
 	if len(version) > 0 {
@@ -99,12 +101,14 @@ func New(version ...string) (*App, error) {
 			backup.New(backupRoot),
 			dbtool.New(toolPath),
 			schedule.New(schedulePath),
+			values,
 		),
 		Queries: NewQueryAPI(
 			sessions,
 			historyfile.New(historyPath),
 			snippetfile.New(snippetPath),
 			history.NewLog(),
+			values,
 		),
 		Stores:   NewStoreAPI(profilefile.NewStores(storePath), keyring.New(), stores),
 		System:   NewSystemAPI(prefs.New(prefsPath)),

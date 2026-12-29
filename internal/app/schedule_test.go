@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/khanhsnd/vibe-db/internal/longvalue"
 	"github.com/khanhsnd/vibe-db/internal/schedule"
 )
 
@@ -14,7 +15,7 @@ import (
 func tasksAPI(t *testing.T) *ConnectionAPI {
 	t.Helper()
 	return NewConnectionAPI(nil, nil, nil, nil, nil,
-		schedule.New(filepath.Join(t.TempDir(), "schedules.json")))
+		schedule.New(filepath.Join(t.TempDir(), "schedules.json")), longvalue.NewStore())
 }
 
 // Every answer the dialog gives has to survive the trip out to the file and back, or a reader edits

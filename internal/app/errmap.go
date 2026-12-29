@@ -25,7 +25,9 @@ const (
 	CodeTableNotEditable ErrorCode = "TABLE_NOT_EDITABLE"
 	// CodeRowGone is a write whose key named no stored row. It is its own code because the answer is
 	// to refresh and look again, not to retry the write — see domain.ErrRowGone.
-	CodeRowGone        ErrorCode = "ROW_GONE"
+	CodeRowGone ErrorCode = "ROW_GONE"
+	// CodeValueGone is a long value whose read is no longer on screen — see domain.ErrValueGone.
+	CodeValueGone      ErrorCode = "VALUE_GONE"
 	CodeEmptyStatement ErrorCode = "EMPTY_STATEMENT"
 	// CodeEmptySnippet is a library entry saved with no body. It is its own code rather than
 	// EMPTY_STATEMENT because nothing was being run — see docs/features/snippets.md.
@@ -127,6 +129,7 @@ var sentinelToWire = []struct {
 	{domain.ErrUnknownAccount, CodeUnknownAccount, "That user no longer exists on this server. Refresh the list."},
 	{domain.ErrTableNotEditable, CodeTableNotEditable, "This table has no primary key, so a single row cannot be identified for editing."},
 	{domain.ErrRowGone, CodeRowGone, "That row is no longer there. Refresh the table and make the change again."},
+	{domain.ErrValueGone, CodeValueGone, "That value is no longer held. Refresh the rows and try again."},
 	{domain.ErrEmptyStatement, CodeEmptyStatement, "There is no statement to run."},
 	{domain.ErrEmptySnippet, CodeEmptySnippet, "A snippet needs a statement in it."},
 	{domain.ErrTransactionActive, CodeTransactionActive, "A transaction is already open on this connection. Commit or roll it back first."},

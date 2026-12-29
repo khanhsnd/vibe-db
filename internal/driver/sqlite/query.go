@@ -82,7 +82,10 @@ func (s *session) execute(
 		return result, nil
 	}
 
-	result, err := sqlkit.Read(ctx, on, statement, query.MaxRows, nil)
+	result, err := sqlkit.ReadAs(ctx, on, statement, sqlkit.Reading{
+		MaxRows: query.MaxRows,
+		Keep:    query.Keep,
+	})
 	if err != nil {
 		return dbdriver.QueryResult{}, translateError(err)
 	}

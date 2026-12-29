@@ -2258,6 +2258,7 @@ export namespace app {
 	    sql: string;
 	    maxRows: number;
 	    explain: boolean;
+	    shorten: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new QueryInput(source);
@@ -2271,6 +2272,7 @@ export namespace app {
 	        this.sql = source["sql"];
 	        this.maxRows = source["maxRows"];
 	        this.explain = source["explain"];
+	        this.shorten = source["shorten"];
 	    }
 	}
 	export class QueryPlan {
@@ -3684,6 +3686,7 @@ export namespace app {
 	    sort: TableSortInput[];
 	    filter: TableCriterionInput;
 	    whole: boolean;
+	    shorten: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new TablePageInput(source);
@@ -3700,6 +3703,7 @@ export namespace app {
 	        this.sort = this.convertValues(source["sort"], TableSortInput);
 	        this.filter = this.convertValues(source["filter"], TableCriterionInput);
 	        this.whole = source["whole"];
+	        this.shorten = source["shorten"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

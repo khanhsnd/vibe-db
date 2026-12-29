@@ -14,6 +14,7 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/history"
 	historyfile "github.com/khanhsnd/vibe-db/internal/history/jsonfile"
+	"github.com/khanhsnd/vibe-db/internal/longvalue"
 	profilefile "github.com/khanhsnd/vibe-db/internal/profile/jsonfile"
 	"github.com/khanhsnd/vibe-db/internal/session"
 )
@@ -50,10 +51,11 @@ func agentApp(t *testing.T) *App {
 	}
 
 	sessions := session.NewManager(engines())
+	values := longvalue.NewStore()
 	return &App{
-		Connections: NewConnectionAPI(profiles, nil, sessions, nil, nil, nil),
+		Connections: NewConnectionAPI(profiles, nil, sessions, nil, nil, nil, values),
 		Queries: NewQueryAPI(sessions, historyfile.New(filepath.Join(dir, "history.json")), nil,
-			history.NewLog()),
+			history.NewLog(), values),
 		sessions: sessions,
 	}
 }

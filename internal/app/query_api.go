@@ -8,6 +8,7 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/domain"
 	"github.com/khanhsnd/vibe-db/internal/driver"
 	"github.com/khanhsnd/vibe-db/internal/history"
+	"github.com/khanhsnd/vibe-db/internal/longvalue"
 	"github.com/khanhsnd/vibe-db/internal/session"
 	"github.com/khanhsnd/vibe-db/internal/snippet"
 )
@@ -47,6 +48,8 @@ type QueryAPI struct {
 	snippets snippet.Repository
 	log      *history.Log
 	runs     *runRegistry
+	// values holds what a result was too long to carry — see values.go.
+	values *longvalue.Store
 }
 
 func NewQueryAPI(
@@ -54,6 +57,7 @@ func NewQueryAPI(
 	kept history.Repository,
 	named snippet.Repository,
 	log *history.Log,
+	values *longvalue.Store,
 ) *QueryAPI {
 	return &QueryAPI{
 		apiContext: newAPIContext(),
@@ -62,6 +66,7 @@ func NewQueryAPI(
 		snippets:   named,
 		log:        log,
 		runs:       newRunRegistry(),
+		values:     values,
 	}
 }
 
@@ -108,6 +113,11 @@ func (a *QueryAPI) runScript(
 	for _, statement := range statements {
 		query := input.toDriver()
 		query.SQL = statement
+		// A shelf to a statement, because only the rows that end up shown are worth holding on to.
+		shelf := shelfFor(input.Shorten, input.RunID)
+		if shelf != nil {
+			query.Keep = shelf
+		}
 
 		started := time.Now()
 		result, err := a.sessions.Query(ctx, sessionID, query)
@@ -130,6 +140,10 @@ func (a *QueryAPI) runScript(
 		// SELECT shows it and one that ends in an UPDATE keeps the last set it did return.
 		if len(result.Columns) > 0 || len(statements) == 1 {
 			held := script.Statements
+			if shelf != nil {
+				shelf.KeepRows(result.Rows)
+				a.values.Put(shelf)
+			}
 			script = ScriptResult{QueryResult: toQueryResultDTO(result, elapsed), Statements: held}
 		}
 		// The rows are one statement's and the count is the whole script's: a script that ends in a

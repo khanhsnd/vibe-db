@@ -78,7 +78,7 @@ func (t Data) TableRows(ctx context.Context, page driver.TablePage) (driver.Tabl
 	// The statement itself bounds the read — either through its page clause or because the caller
 	// asked for every row — so no cap is applied here. A page carrying a stream takes its rows as
 	// they arrive and the result then carries none.
-	result, err := Read(ctx, db, query, 0, page.Stream)
+	result, err := ReadAs(ctx, db, query, Reading{Stream: page.Stream, Keep: page.Keep})
 	if err != nil {
 		return driver.TableRows{}, t.Fail(err)
 	}

@@ -2,6 +2,7 @@ import { copyText } from '@/bridge/clipboard'
 import { EXPORT_FORMATS } from '@/bridge/export'
 import type { CellMenuContext } from '@/features/results/cellMenu'
 import { COPY_FORMATS, copyAsText } from '@/features/results/copyAs'
+import { copyCells } from '@/features/results/copyCells'
 import { selectedRows, toTSV } from '@/features/results/resultSet'
 import type { MenuItem } from '@/shared/ui/ContextMenu'
 import { ICON } from '@/shared/ui/menuIcons'
@@ -67,7 +68,7 @@ export function keyMenuItems(context: CellMenuContext, on: KeyActions): MenuItem
     {
       label: 'Copy',
       icon: ICON.copy,
-      onSelect: () => void copyText(toTSV(selection, data)),
+      onSelect: () => void copyCells(selection, data, toTSV),
     },
     ...(column
       ? [
@@ -83,7 +84,9 @@ export function keyMenuItems(context: CellMenuContext, on: KeyActions): MenuItem
       icon: ICON.copy,
       items: COPY_FORMATS.map((format) => ({
         label: format.label,
-        onSelect: () => void copyText(copyAsText(format.value, selection, data)),
+        onSelect: () => void copyCells(selection, data, (picked, read) =>
+          copyAsText(format.value, picked, read),
+        ),
       })),
     },
     ...(onExport

@@ -152,6 +152,8 @@ export function LoadTableStructure(arg1:string,arg2:app.Namespace,arg3:string):P
 
 export function LoadToolkit(arg1:string):Promise<app.Toolkit>;
 
+export function LoadWholeValues(arg1:Array<string>):Promise<Array<string>>;
+
 export function NewSource(arg1:string,arg2:app.Namespace,arg3:app.SourceRef):Promise<string>;
 
 export function OpenBackupFolder(arg1:string,arg2:app.Namespace):Promise<void>;
@@ -175,6 +177,8 @@ export function PreviewSource(arg1:string,arg2:app.Namespace,arg3:app.SourceSave
 export function PreviewTableChanges(arg1:string,arg2:app.Namespace,arg3:string,arg4:Array<app.TableChangeInput>):Promise<Array<string>>;
 
 export function RefreshMaterializedView(arg1:string,arg2:app.Namespace,arg3:string):Promise<void>;
+
+export function ReleaseValues(arg1:string):Promise<void>;
 
 export function RememberPassword(arg1:string,arg2:string):Promise<app.Profile>;
 

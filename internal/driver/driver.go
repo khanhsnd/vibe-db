@@ -77,6 +77,14 @@ type RowStream struct {
 	Counted func(fetched int)
 }
 
+// ValueKeeper takes the values too long to be worth carrying to whoever asked for the rows, and
+// answers with what the row is to hold instead. A driver that can hands each value over **as it is
+// scanned**, so a page of long ones is never held whole; one that ignores it answers with whole
+// values and the caller shortens them. Nil keeps every value as it is. See internal/longvalue.
+type ValueKeeper interface {
+	Keep(text string) string
+}
+
 // TableFilterOp is one comparison a filter makes, named by a fixed token rather than spelled
 // as the operator itself: nothing a reader typed then reaches the statement as SQL, and an
 // operator this side does not know is refused instead of pasted in.
@@ -173,6 +181,8 @@ type TablePage struct {
 	// Stream, when set, takes the rows as they are read and the read then answers with none of
 	// them. A page that leaves it nil is answered whole, which is what every bounded read is.
 	Stream *RowStream
+	// Keep, when set, takes the values too long for a row to carry — see ValueKeeper.
+	Keep ValueKeeper
 	// Whole asks for values as they *are* rather than for as much of one as a row can carry. It
 	// means nothing on an engine that never samples a value, which is every engine but the key-value
 	// one — a Redis container is drawn as its first fifty members precisely so that a page of a
@@ -612,6 +622,8 @@ type Query struct {
 	SQL     string
 	MaxRows int
 	Explain bool
+	// Keep, when set, takes the values too long for a row to carry — see ValueKeeper.
+	Keep ValueKeeper
 }
 
 // QueryResult carries its Namespace and Table only when its rows map one-to-one onto the

@@ -13,9 +13,12 @@ import {
 import { DocumentView } from '@/features/results/DocumentView'
 import { layJSON } from '@/features/results/jsonLayout'
 import type { ResultColumn } from '@/features/results/resultSet'
+import { useWholeCells } from '@/features/results/useWholeCells'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { Empty } from '@/shared/ui/Empty'
+import { ErrorStrip } from '@/shared/ui/ErrorStrip'
+import { Loading } from '@/shared/ui/Loading'
 
 import { changes, readRecord, spellRecord } from './recordJson'
 
@@ -72,7 +75,18 @@ interface RecordPanelProps {
  * ✓) and **Discard** puts this row's cells back to what the server holds. The one exception is JSON
  * text that does not parse yet: it stays in the box, says why, and stages nothing until it does.
  */
-export function RecordPanel({
+export function RecordPanel(props: RecordPanelProps) {
+  // The grid holds only the front of a long value, and this panel writes back what it shows.
+  const { cells, error } = useWholeCells(props.row ?? NO_CELLS)
+
+  if (error !== null) return <ErrorStrip error={error} />
+  if (cells === null) return <Loading />
+  return <RecordPanelBody {...props} row={props.row === null ? null : cells} />
+}
+
+const NO_CELLS: readonly Cell[] = []
+
+function RecordPanelBody({
   columns,
   row,
   original,

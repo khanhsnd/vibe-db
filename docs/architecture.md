@@ -31,6 +31,8 @@ objects](#buckets-full-of-objects).
   A port with `List` / `Append` / `Clear` and a `jsonfile` adapter, exactly as `profile` is. `Append`
   is its only write besides `Clear`, because what a log holds after one more statement — newest
   first, one entry per statement, capped — is `domain.Remember`'s rule and not a caller's.
+- **`internal/longvalue`** — the values too long to cross the bridge, held packed for as long as
+  their rows are on screen — see [features/long-values.md](features/long-values.md).
 - **`internal/snippet`** — the statements the reader has **named**, which is `history`'s opposite
   number: history is a record of what ran, and this is a library somebody built. Same shape — a port
   with `List` / `Save` / `Delete` and a `jsonfile` adapter — and the same division of labour: which

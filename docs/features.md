@@ -87,6 +87,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | What a server is doing, its status and its variables, and ending a process | [features/monitor.md](features/monitor.md) |
 | The four **live charts**: sessions, traffic, queries, throughput | [features/metrics.md](features/metrics.md) |
 | What a server already ran **slowly**, and turning that recording on or off | [features/profiler.md](features/profiler.md) |
+| A value too long to send to the grid: what is kept back, and what reads the whole of it | [features/long-values.md](features/long-values.md) |
 | Dumping a table or a schema, and the Import and Export wizards | [features/transfer.md](features/transfer.md) |
 | Backing a namespace up, the list of backups, and restoring one | [features/backup.md](features/backup.md) |
 | Running a backup, an export, a dump or a comparison on a clock | [features/automation.md](features/automation.md) |

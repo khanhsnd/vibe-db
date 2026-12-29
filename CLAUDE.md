@@ -18,7 +18,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 
 1. **The dependency rule is one-way:**
    `internal/app` →
-   `session / profile / secret / prefs / history / snippet / transfer / compare / backup / dbtool / schedule` →
+   `session / profile / secret / prefs / history / snippet / longvalue / transfer / compare / backup / dbtool / schedule` →
    `internal/driver` → `internal/domain`.
    Business rules live in `domain`, not in the API layer. `internal/app` speaks `dto.go` wire types,
    never domain types. `frontend/src/bridge` is the only frontend directory allowed to import
@@ -394,6 +394,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Touch a slow query list, or what a server records about one | [docs/architecture.md](docs/architecture.md#what-a-server-already-ran-slowly), [docs/features/profiler.md](docs/features/profiler.md) |
 | Change what is kept about a statement that has run | [docs/features/log.md](docs/features/log.md), [docs/features/results.md](docs/features/results.md#the-history-pane) |
 | Touch a named snippet, the library file, or what completion offers by name | [docs/features/snippets.md](docs/features/snippets.md), [docs/editor.md](docs/editor.md#what-completion-offers) |
+| Change how a long value crosses the bridge, or a surface that reads a cell whole | [docs/features/long-values.md](docs/features/long-values.md) |
 | Change a table tab, its paging, filtering or values | [docs/features/table-tab.md](docs/features/table-tab.md), [docs/features/row-limit.md](docs/features/row-limit.md), [docs/features/filter-sort.md](docs/features/filter-sort.md), [docs/features/value-viewer.md](docs/features/value-viewer.md) |
 | Touch a file format, an import or an export | [docs/architecture.md](docs/architecture.md#carrying-a-table-to-a-file), [docs/features/transfer.md](docs/features/transfer.md) |
 | Touch a backup or a restore | [docs/architecture.md](docs/architecture.md#backing-a-database-up), [docs/features/backup.md](docs/features/backup.md) |

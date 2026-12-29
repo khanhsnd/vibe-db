@@ -26,6 +26,7 @@ import {
 
 import { copyText, readText } from '@/bridge/clipboard'
 import type { ExportFormat } from '@/bridge/export'
+import { isShortened } from '@/bridge/values'
 import { cn } from '@/lib/cn'
 import {
   DENSE_GUTTER_WIDTH,
@@ -44,6 +45,7 @@ import { CellPicker } from './CellPicker'
 import { ExportMenu } from './ExportMenu'
 import { FilterSortButton } from './FilterSortButton'
 import { FilterSortPanel } from './FilterSortPanel'
+import { copyCells } from './copyCells'
 import { cellMenuItems, type CellMenuContext } from './cellMenu'
 import { ValueDialog } from './ValueDialog'
 import { ColumnTypeIcon, isNumeric, temporalPicker, type TemporalPicker } from './columnType'
@@ -710,7 +712,7 @@ export function ResultGrid({
         separatorBefore: sorting.length + narrowing.length > 0,
         disabled: result.rows.length === 0,
         onSelect: () =>
-          void copyText(toTSV(oneRange(columnRange(index, result.rows.length)), result)),
+          void copyCells(oneRange(columnRange(index, result.rows.length)), result, toTSV),
       },
       { label: 'Copy field name', icon: ICON.copy, onSelect: () => void copyText(column.name) },
       ...(onEditCell
@@ -914,6 +916,14 @@ export function ResultGrid({
     return true
   }
 
+  /**
+   * Whether the grid holds only the front of this cell. Such a value is never typed over in place: a
+   * one-line box is no place for thousands of characters, so a click only selects it and `Enter`
+   * opens the cell editor, which reads the whole of it.
+   */
+  const isLong = (ref: CellRef): boolean =>
+    isShortened(result.rows[ref.row]?.[ref.column] ?? null)
+
   /** Whether this column takes an edit at all — see `ResultColumn.readOnly`. */
   const writable = (column: number) => result.columns[column]?.readOnly !== true
 
@@ -927,7 +937,7 @@ export function ResultGrid({
     const hit = lastHit.current
     if (!onEditCell || !hit || hit.wholeRow || hit.moved || hit.extending) return
     if (!writable(hit.ref.column)) return
-    if (!toggle(hit.ref)) setEditing(hit.ref)
+    if (!toggle(hit.ref) && !isLong(hit.ref)) setEditing(hit.ref)
   }
 
   /** Read off the press for the reason a click is: the row under the pointer moved with it. */
@@ -956,7 +966,8 @@ export function ResultGrid({
 
     if (event.key === 'Enter' && onEditCell && focus && writable(focus.column)) {
       event.preventDefault()
-      if (!toggle(focus)) setEditing(focus)
+      if (isLong(focus)) onEditInPanel?.(focus)
+      else if (!toggle(focus)) setEditing(focus)
       return
     }
     if (!(event.ctrlKey || event.metaKey)) return
@@ -966,7 +977,7 @@ export function ResultGrid({
 
     if (key === 'c') {
       event.preventDefault()
-      void copyText(toTSV(current, result))
+      void copyCells(current, result, toTSV)
     } else if (key === 'v' && onEditCell && origin) {
       event.preventDefault()
       void paste(origin)

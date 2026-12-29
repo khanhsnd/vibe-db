@@ -11,6 +11,8 @@ export interface QueryRequest {
   sql: string
   maxRows: number
   explain: boolean
+  /** Sends the front of a long value and keeps the rest — see `bridge/values`. */
+  shorten?: boolean
 }
 
 /**

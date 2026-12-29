@@ -38,7 +38,11 @@ var (
 	// is there and the *row* is not, and it exists because a write that matched nothing is otherwise
 	// indistinguishable from one that worked: a document store reports no error for it, so the edit
 	// would be discarded, the page read again, and the reader shown their change quietly undone.
-	ErrRowGone         = errors.New("row is no longer there")
+	ErrRowGone = errors.New("row is no longer there")
+	// ErrValueGone is a long value asked for after the rows it belonged to were let go of. It is an
+	// error rather than the shortened text because that text is the *front* of a value: written back,
+	// it would cut the stored one short without a word.
+	ErrValueGone       = errors.New("long value is no longer held")
 	ErrEmptyStatement  = errors.New("no statement to run")
 	ErrStatementFailed = errors.New("statement rejected by the server")
 	ErrQueryCancelled  = errors.New("query cancelled")

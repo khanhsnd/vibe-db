@@ -2,9 +2,12 @@ import { useState, type ReactNode } from 'react'
 
 import type { Cell } from '@/bridge/tables'
 import { Button } from '@/shared/ui/Button'
+import { ErrorStrip } from '@/shared/ui/ErrorStrip'
+import { Loading } from '@/shared/ui/Loading'
 
 import { APPLY_HINT, onApplyKey } from './applyShortcut'
 import type { ResultColumn } from './resultSet'
+import { useWholeCell } from './useWholeCells'
 import { ValueViewer } from './ValueViewer'
 
 /**
@@ -48,7 +51,19 @@ interface CellEditorProps {
   dock?: ReactNode
 }
 
-export function CellEditor({
+/**
+ * The panel over the cell's **whole** value. The grid holds only the front of a long one, so that is
+ * read first: typing over the front would write a value cut short.
+ */
+export function CellEditor(props: CellEditorProps) {
+  const { value, error } = useWholeCell(props.value)
+
+  if (error !== null) return <ErrorStrip error={error} />
+  if (value === undefined) return <Loading />
+  return <CellEditorPanel {...props} value={value} dirty={props.value !== props.original} />
+}
+
+function CellEditorPanel({
   column,
   value,
   original,
@@ -59,7 +74,11 @@ export function CellEditor({
   onApply,
   formatValue,
   dock,
-}: CellEditorProps) {
+  dirty: changed,
+}: CellEditorProps & {
+  /** Whether the cell differs from what the server holds, which only the unread cell can say. */
+  dirty: boolean
+}) {
   const editable = readOnly === undefined && onChange !== undefined
   const isNull = value === null
 
@@ -68,7 +87,7 @@ export function CellEditor({
   const [text, setText] = useState(value ?? '')
   if (value !== null && value !== text) setText(value)
 
-  const dirty = original !== undefined && value !== original
+  const dirty = original !== undefined && changed
 
   const discard = dirty && editable && !busy ? () => onChange?.(original) : undefined
 

@@ -66,6 +66,8 @@ export interface TablePageRequest {
    * grid answerable at all.
    */
   whole?: boolean
+  /** Sends the front of a long value and keeps the rest — see `bridge/values`. */
+  shorten?: boolean
 }
 
 /** Which column a filter's values are picked from, rather than typed into. */

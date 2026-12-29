@@ -110,6 +110,19 @@ export function TableDataView({
   table,
   tabId,
 }: TableDataViewProps) {
+  /**
+   * Whether this namespace is a **key space**, which changes four things about the surface: the rows
+   * group into a tree, the builder is replaced by a search, the panel below is always open and holds
+   * the key rather than one cell, and the cell menu is the short one. It is `EngineInfo.keys` and
+   * never a comparison against an engine's name.
+   */
+  const engine = useConnectionsStore(
+    (s) => s.profiles.find((profile) => profile.id === profileId)?.engine ?? '',
+  )
+  const keySpace = engineInfo(engine).keys
+
+  // A key space's panel reads its value — and the mark saying it is a sample — off the row itself, so
+  // its values cross as the driver spelled them.
   const {
     data,
     loadedAt,
@@ -126,18 +139,7 @@ export function TableDataView({
     changeCriteria,
     refresh,
     stopFetch,
-  } = useTableData(sessionId, namespace, table, tabId)
-
-  /**
-   * Whether this namespace is a **key space**, which changes four things about the surface: the rows
-   * group into a tree, the builder is replaced by a search, the panel below is always open and holds
-   * the key rather than one cell, and the cell menu is the short one. It is `EngineInfo.keys` and
-   * never a comparison against an engine's name.
-   */
-  const engine = useConnectionsStore(
-    (s) => s.profiles.find((profile) => profile.id === profileId)?.engine ?? '',
-  )
-  const keySpace = engineInfo(engine).keys
+  } = useTableData(sessionId, namespace, table, tabId, !keySpace)
 
   // A transaction belongs to the connection, so what it failed with is read per session and shown
   // in this tab's own strip — see `stores/transactions.ts`.

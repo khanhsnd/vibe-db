@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/khanhsnd/vibe-db/internal/domain"
+	"github.com/khanhsnd/vibe-db/internal/longvalue"
 	profilefile "github.com/khanhsnd/vibe-db/internal/profile/jsonfile"
 	"github.com/khanhsnd/vibe-db/internal/session"
 )
@@ -31,7 +32,7 @@ func TestRememberPasswordKeepsWhatThePromptWasGiven(t *testing.T) {
 		t.Fatal(err)
 	}
 	secrets := memorySecrets{}
-	api := NewConnectionAPI(profiles, secrets, session.NewManager(engines()), nil, nil, nil)
+	api := NewConnectionAPI(profiles, secrets, session.NewManager(engines()), nil, nil, nil, longvalue.NewStore())
 
 	got, err := api.RememberPassword("p", "s3cret")
 	if err != nil {

@@ -47,6 +47,11 @@ func (a *ConnectionAPI) ExportRows(sessionID string, input ExportInput) (string,
 		return "", wrapError(err)
 	}
 
+	// What the grid holds of a long value is the front of it, and a file is given the whole.
+	if err := a.wholeRows(input.Rows); err != nil {
+		return "", wrapError(err)
+	}
+
 	body, err := a.render(sessionID, format, input)
 	if err != nil {
 		return "", wrapError(err)

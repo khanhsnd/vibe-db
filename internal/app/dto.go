@@ -187,6 +187,8 @@ type TablePageInput struct {
 	// Whole asks for values as they are rather than for as much of one as a row can carry, and is set
 	// by a read of one row that is going to be looked at whole — see driver.TablePage.Whole.
 	Whole bool `json:"whole"`
+	// Shorten keeps the long values on this side and sends the front of each — see values.go.
+	Shorten bool `json:"shorten"`
 }
 
 // ColumnValuesInput names the column a filter's value is picked from. The cap on the answer is
@@ -663,6 +665,9 @@ type QueryInput struct {
 	SQL     string `json:"sql"`
 	MaxRows int    `json:"maxRows"`
 	Explain bool   `json:"explain"`
+	// Shorten keeps the long values on this side and sends the front of each — see values.go. It is
+	// asked for, so a caller that knows nothing about it is always answered with whole values.
+	Shorten bool `json:"shorten"`
 }
 
 // QueryResult carries both shapes of outcome: a statement that returns rows fills

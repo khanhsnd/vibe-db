@@ -46,14 +46,34 @@ const (
 	CountEvery = 50 * time.Millisecond
 )
 
-// Read runs a row-returning statement. A maxRows of zero or less reads every row, and a non-nil
-// stream takes the rows as they arrive instead of the result carrying them — see ScanRows.
+// Reading is how a read hands its rows over. A MaxRows of zero or less reads every row, a non-nil
+// Stream takes the rows as they arrive instead of the result carrying them, and a non-nil Keep takes
+// the values too long for a row to carry — see ScanRows.
+type Reading struct {
+	MaxRows int
+	Stream  *driver.RowStream
+	Keep    driver.ValueKeeper
+}
+
+// Read runs a row-returning statement and answers with its values whole, which is what every read
+// this app makes for itself wants.
 func Read(
 	ctx context.Context,
 	q Queryer,
 	statement string,
 	maxRows int,
 	stream *driver.RowStream,
+	args ...any,
+) (driver.QueryResult, error) {
+	return ReadAs(ctx, q, statement, Reading{MaxRows: maxRows, Stream: stream}, args...)
+}
+
+// ReadAs is Read for rows on their way to a screen, which may ask for its long values to be kept.
+func ReadAs(
+	ctx context.Context,
+	q Queryer,
+	statement string,
+	how Reading,
 	args ...any,
 ) (driver.QueryResult, error) {
 	rows, err := q.QueryContext(ctx, statement, args...)
@@ -67,7 +87,7 @@ func Read(
 		return driver.QueryResult{}, err
 	}
 
-	values, truncated, err := ScanRows(rows, len(columns), maxRows, stream)
+	values, truncated, err := ScanRows(rows, len(columns), how)
 	if err != nil {
 		return driver.QueryResult{}, err
 	}
@@ -98,7 +118,7 @@ func ResultColumns(rows *sql.Rows) ([]driver.Column, error) {
 	return columns, nil
 }
 
-// ScanRows reads every column as text so one grid renders any type. A maxRows of
+// ScanRows reads every column as text so one grid renders any type. A MaxRows of
 // zero or less reads to the end; otherwise it stops at the cap and reports that
 // the server had more to give.
 //
@@ -113,9 +133,11 @@ func ResultColumns(rows *sql.Rows) ([]driver.Column, error) {
 // batch happened to end on.
 func ScanRows(
 	rows *sql.Rows,
-	width, maxRows int,
-	stream *driver.RowStream,
+	width int,
+	how Reading,
 ) ([][]*string, bool, error) {
+	maxRows, stream := how.MaxRows, how.Stream
+
 	holders := make([]sql.NullString, width)
 	targets := make([]any, width)
 	for i := range holders {
@@ -160,6 +182,10 @@ func ScanRows(
 		row := make([]*string, width)
 		for i, holder := range holders {
 			row[i] = TextOrNil(holder)
+			if how.Keep != nil && row[i] != nil {
+				kept := how.Keep.Keep(*row[i])
+				row[i] = &kept
+			}
 		}
 		out = append(out, row)
 		fetched++

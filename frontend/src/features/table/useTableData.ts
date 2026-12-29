@@ -4,6 +4,7 @@ import type { Namespace } from '@/bridge/connections'
 import { toAppError, type AppError } from '@/bridge/errors'
 import { ALL_ROWS } from '@/bridge/rows'
 import { onRowsStreamed, tables, type Cell } from '@/bridge/tables'
+import { longValues } from '@/bridge/values'
 import { activeFilter, type Group } from '@/features/results/filter'
 import type { SortKey } from '@/features/results/resultSet'
 import { useTableRowsStore } from '@/stores/tableRows'
@@ -35,6 +36,8 @@ export function useTableData(
   namespace: Namespace,
   table: string,
   tabId: string,
+  /** Whether long values cross as their front alone, which a surface that reads them whole refuses. */
+  shorten: boolean,
 ) {
   const { database, schema } = namespace
 
@@ -103,18 +106,26 @@ export function useTableData(
         // Only what actually narrows crosses the wire: an unticked condition and one still short
         // of a value are the builder's business, not the server's.
         filter: activeFilter(criteria),
+        shorten,
       })
       .then((next) => {
-        if (!active) return
+        if (!active) {
+          longValues.release(runId)
+          return
+        }
         hold(tabId, {
           request,
+          runId,
           data: streamed ? { ...next, rows: streaming } : next,
           loadedAt: Date.now(),
         })
         setError(null)
       })
       .catch((thrown: unknown) => {
-        if (!active) return
+        if (!active) {
+          longValues.release(runId)
+          return
+        }
 
         // Stopping is a choice rather than a failure, so the rows that did arrive are kept and
         // the total becomes what is actually held. The columns are the ones already on screen: a
@@ -125,15 +136,20 @@ export function useTableData(
         // A read whose statement this side never learned says so instead of naming the wrong one.
         const failure = toAppError(thrown)
         if (failure.code !== 'QUERY_CANCELLED') {
+          longValues.release(runId)
           setError(failure)
           return
         }
 
         const stopped = useTableRowsStore.getState().pages[tabId]
-        if (stopped === undefined) return
+        if (stopped === undefined) {
+          longValues.release(runId)
+          return
+        }
 
         hold(tabId, {
           request,
+          runId,
           data: { ...stopped.data, rows: streaming, total: streaming.length, statement: '' },
           loadedAt: Date.now(),
         })
@@ -151,7 +167,7 @@ export function useTableData(
       // must not go on scanning a million rows and emitting them at a listener that has gone.
       if (streamed) void tables.stopRows(runId)
     }
-  }, [sessionId, tabId, database, schema, table, limit, page, sort, criteria, request, hold, nonce])
+  }, [sessionId, tabId, database, schema, table, limit, page, sort, criteria, request, hold, nonce, shorten])
 
   /**
    * Sends for the rows again. The page in hand stays on screen — a re-read must not blink — but it

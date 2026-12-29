@@ -29,6 +29,14 @@ Re-measure after each milestone and record it here, so a regression is visible:
 Treat differences under ~30 MB as noise: the shared-page total moves with how much Edge/WebView2 is
 already running, so runs are not directly comparable at that resolution.
 
+A page of long values is the one thing that ever broke this, and it is measured apart: 1 000 rows of a
+200 KB JSON column, on Linux, the Go side against SQLite and the page in headless Chromium.
+
+| 1 000 × 200 KB | Go, peak | Renderer |
+|---|---|---|
+| Every value crossing whole (the bridge's own steps, replayed) | ~3 000 MB | crashed at half that size |
+| [Long values](features/long-values.md) kept back | 115 MB | 186 MB |
+
 One thing added since is worth knowing rather than measuring: **a value that is not valid UTF-8 is
 carried as hex, so it costs a little over twice its own size** on the wire and in the grid. It is
 not a choice — bytes that are not text cannot cross a JSON string intact — but it means a page of

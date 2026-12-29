@@ -2,7 +2,10 @@ import { Eye } from 'lucide-react'
 
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
+import { ErrorStrip } from '@/shared/ui/ErrorStrip'
+import { Loading } from '@/shared/ui/Loading'
 
+import { useWholeCell } from './useWholeCells'
 import type { CellRef, GridData } from './resultSet'
 import { ValueViewer } from './ValueViewer'
 
@@ -32,7 +35,8 @@ export function ValueDialog({
   onClose: () => void
 }) {
   const column = at ? data.columns[at.column] : undefined
-  const value = at ? (data.rows[at.row]?.[at.column] ?? null) : null
+  const held = at ? (data.rows[at.row]?.[at.column] ?? null) : null
+  const { value, error } = useWholeCell(held)
 
   return (
     <Dialog
@@ -55,12 +59,18 @@ export function ValueDialog({
       }
     >
       <div style={{ height: HEIGHT }}>
-        <ValueViewer
-          className="h-full"
-          value={value}
-          columnType={column?.fullType || column?.type}
-          formatValue={formatValue}
-        />
+        {error !== null ? (
+          <ErrorStrip error={error} />
+        ) : value === undefined ? (
+          <Loading />
+        ) : (
+          <ValueViewer
+            className="h-full"
+            value={value}
+            columnType={column?.fullType || column?.type}
+            formatValue={formatValue}
+          />
+        )}
       </div>
     </Dialog>
   )

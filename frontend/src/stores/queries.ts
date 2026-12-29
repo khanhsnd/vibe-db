@@ -2,11 +2,14 @@ import { create } from 'zustand'
 
 import { toAppError, type AppError } from '@/bridge/errors'
 import { queries, type QueryRequest, type QueryResult } from '@/bridge/query'
+import { longValues } from '@/bridge/values'
 import { useTransactionsStore } from '@/stores/transactions'
 
 export interface QueryRun {
   running: boolean
   result: QueryResult | null
+  /** Which run those rows came from, and so whose long values are held for them. */
+  resultRun: string
   error: AppError | null
   /** What produced this run, so Refresh replays it instead of whatever the editor now holds. */
   request: RunRequest | null
@@ -18,6 +21,7 @@ export interface QueryRun {
 export const IDLE_RUN: QueryRun = {
   running: false,
   result: null,
+  resultRun: '',
   error: null,
   request: null,
   loadedAt: null,
@@ -55,6 +59,7 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
         [tabId]: {
           running: true,
           result: s.runs[tabId]?.result ?? null,
+          resultRun: s.runs[tabId]?.resultRun ?? '',
           error: null,
           request,
           loadedAt: s.runs[tabId]?.loadedAt ?? null,
@@ -68,22 +73,35 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
     const current = () => get().pending[tabId] === runId
 
     try {
-      const result = await queries.run(sessionId, { ...request, runId })
-      if (!current()) return
+      const result = await queries.run(sessionId, { ...request, runId, shorten: true })
+      if (!current()) {
+        longValues.release(runId)
+        return
+      }
+      longValues.release(get().runs[tabId]?.resultRun ?? '')
       set((s) => ({
         runs: {
           ...s.runs,
-          [tabId]: { running: false, result, error: null, request, loadedAt: Date.now() },
+          [tabId]: {
+            running: false,
+            result,
+            resultRun: runId,
+            error: null,
+            request,
+            loadedAt: Date.now(),
+          },
         },
       }))
     } catch (thrown) {
       if (!current()) return
+      longValues.release(get().runs[tabId]?.resultRun ?? '')
       set((s) => ({
         runs: {
           ...s.runs,
           [tabId]: {
             running: false,
             result: null,
+            resultRun: '',
             error: toAppError(thrown),
             request,
             loadedAt: null,
@@ -113,6 +131,7 @@ export const useQueriesStore = create<QueriesState>((set, get) => ({
   discard: (tabId) => {
     const runId = get().pending[tabId]
     if (runId) void queries.cancel(runId)
+    longValues.release(get().runs[tabId]?.resultRun ?? '')
     set((s) => ({ runs: omit(s.runs, tabId), pending: omit(s.pending, tabId) }))
   },
 }))
