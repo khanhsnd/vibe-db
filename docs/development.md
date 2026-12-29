@@ -25,6 +25,7 @@ wails doctor
 | MySQL against a real server | `VIBE_MYSQL_DSN=root:mysql@127.0.0.1:3306 go test ./internal/driver/mysql -run TestLive -v` |
 | PostgreSQL against a real server | `VIBE_POSTGRES_DSN=postgres:postgres@127.0.0.1:5432/postgres go test ./internal/driver/postgres -run TestLive -v` |
 | MongoDB against a real server | `VIBE_MONGO_DSN=root:mongodb@127.0.0.1:27017 go test ./internal/driver/mongo -run TestLive -v` |
+| MongoDB against a replica set's secondary | `VIBE_MONGO_SECONDARY=127.0.0.1:27102 go test ./internal/driver/mongo -run TestSecondary -v` — by hand, CI having one server |
 | Redis against a real server | `VIBE_REDIS_DSN=127.0.0.1:6379 go test ./internal/driver/redis -run TestLive -v` |
 | An object store against a real service | `VIBE_S3_ENDPOINT=http://127.0.0.1:9000 VIBE_S3_KEY=minioadmin VIBE_S3_SECRET=minioadmin go test ./internal/objectstore/s3 -run TestLive -v` |
 | Go vet + format | `go vet ./...` and `gofmt -l internal main.go` |

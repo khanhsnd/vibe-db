@@ -384,9 +384,9 @@ export interface EngineInfo {
   // declared, so both answer `domain.Unsupported` and neither is offered a New or a Design that
   // could only fail.
   hasSource: boolean
-  // Whether a new database of this engine has to be given its first collection. MongoDB has no
-  // CREATE DATABASE — a database exists exactly as long as it holds a collection — so making one
-  // is making that collection, and the dialog asks which.
+  // Whether a new database of this engine exists only once it holds a collection. MongoDB has no
+  // CREATE DATABASE, so the dialog offers to make the first one with it — and a reader who names
+  // none gets a database the session remembers until they do.
   databaseNeedsCollection: boolean
   // Whether a table of this engine can carry referential constraints. MongoDB has none of any
   // kind, so the designer does not offer a tab for declaring one it could never enforce.

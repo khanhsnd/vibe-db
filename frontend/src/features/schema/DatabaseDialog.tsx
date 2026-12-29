@@ -29,8 +29,8 @@ const PANE_HEIGHT = 320
  *
  * How much of it there is to fill in is the engine's: PostgreSQL's database is an object with an
  * owner, a locale and a connection limit, and can carry extensions and a comment; MySQL's is a
- * namespace with a character set; MongoDB's is neither, and is made by making its first collection —
- * a document store has no way to hold an empty database. **What the statement will be is never
+ * namespace with a character set; MongoDB's is neither, and exists on the server only once it holds a
+ * collection — which can be made here with it, or later from the tree. **What the statement will be is never
  * written here** — the preview pane asks the driver for the statements it would run, so what is
  * shown and what runs are the same list.
  */
@@ -118,7 +118,7 @@ export function DatabaseDialog({
             <Field
               inline
               label="First Collection"
-              hint="a database exists only while it holds one"
+              hint="the server keeps a database only once it holds a collection"
               error={fieldError('collection')}
             >
               {(id, invalid) => (
@@ -126,7 +126,7 @@ export function DatabaseDialog({
                   id={id}
                   invalid={invalid}
                   value={spec.firstCollection}
-                  placeholder="data"
+                  placeholder="optional"
                   onChange={(e) => set('firstCollection', e.target.value)}
                 />
               )}
@@ -250,7 +250,11 @@ export function DatabaseDialog({
     content: (
       <div className="scroll-thin h-full overflow-auto py-3">
         {sql.length === 0 ? (
-          <p className="text-sm text-faint">Name the database to see the statement.</p>
+          <p className="text-sm text-faint">
+            {needsCollection && spec.name !== ''
+              ? 'Nothing is sent to the server until the database is given its first collection.'
+              : 'Name the database to see the statement.'}
+          </p>
         ) : (
           <pre className="selectable font-mono text-xs leading-relaxed text-fg">
             {sql.map((statement) => `${statement};`).join('\n\n')}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -668,6 +669,46 @@ func TestLiveAgainstARealServer(t *testing.T) {
 
 		if err := live.DropTable(ctx, ns, "humans"); err != nil {
 			t.Fatalf("DropTable() error = %v", err)
+		}
+	})
+
+	t.Run("a declared database is made by its first collection", func(t *testing.T) {
+		ctx := context.Background()
+		const third = liveDatabase + "_3"
+
+		has := func() bool {
+			names, err := live.Databases(ctx)
+			if err != nil {
+				t.Fatalf("Databases() error = %v", err)
+			}
+			return slices.Contains(names, third)
+		}
+
+		if err := live.CreateDatabase(ctx, driver.DatabaseSpec{Name: third}); err != nil {
+			t.Fatalf("CreateDatabase() error = %v", err)
+		}
+		if !has() {
+			t.Error("a declared database is not listed")
+		}
+		if err := live.DropDatabase(ctx, third); err != nil {
+			t.Fatalf("DropDatabase() error = %v", err)
+		}
+		if has() {
+			t.Error("a declared database is still listed after its drop")
+		}
+
+		if err := live.CreateDatabase(ctx, driver.DatabaseSpec{Name: third}); err != nil {
+			t.Fatalf("CreateDatabase() error = %v", err)
+		}
+		spec := driver.TableSpec{Namespace: driver.Namespace{Database: third}, Table: "orders"}
+		if err := live.CreateTable(ctx, spec); err != nil {
+			t.Fatalf("CreateTable() error = %v", err)
+		}
+		if err := live.DropDatabase(ctx, third); err != nil {
+			t.Fatalf("DropDatabase() error = %v", err)
+		}
+		if has() {
+			t.Error("the database is still listed after its drop")
 		}
 	})
 

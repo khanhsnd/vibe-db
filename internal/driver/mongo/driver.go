@@ -61,6 +61,24 @@ func (*Driver) Open(
 	creds driver.Credentials,
 	tunnel driver.Dialer,
 ) (driver.Session, error) {
+	client, err := connect(ctx, profile, creds, tunnel)
+	if err != nil {
+		return nil, err
+	}
+	if primary := primaryOf(ctx, client, profile, creds, tunnel); primary != nil {
+		disconnect(client)
+		client = primary
+	}
+	return &session{client: client, home: profile.Database}, nil
+}
+
+// connect is a client on the one server a profile names, and one that has answered.
+func connect(
+	ctx context.Context,
+	profile domain.ConnectionProfile,
+	creds driver.Credentials,
+	tunnel driver.Dialer,
+) (*mgo.Client, error) {
 	opts, err := clientOptions(profile, creds, tunnel)
 	if err != nil {
 		return nil, err
@@ -75,11 +93,18 @@ func (*Driver) Open(
 	// until something is asked of it. A profile with the wrong host would otherwise open cleanly
 	// and fail on the first read.
 	if err := client.Ping(ctx, nil); err != nil {
-		_ = client.Disconnect(ctx)
+		disconnect(client)
 		return nil, translateError(err)
 	}
+	return client, nil
+}
 
-	return &session{client: client, home: profile.Database}, nil
+// disconnect lets go of a client nothing will be asked of. It has a clock of its own because the
+// one the dial was given may be what ran out.
+func disconnect(client *mgo.Client) {
+	ctx, cancel := context.WithTimeout(context.Background(), closeWait)
+	defer cancel()
+	_ = client.Disconnect(ctx)
 }
 
 type session struct {
@@ -89,6 +114,8 @@ type session struct {
 	// every database on the server, which is why this adapter needs one pool and not one per
 	// database.
 	home string
+	// declared is the databases this reader has named that hold nothing yet — see declared.go.
+	declared declared
 }
 
 func (s *session) Ping(ctx context.Context) error {
@@ -117,8 +144,7 @@ func (s *session) Databases(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, translateError(err)
 	}
-	sort.Strings(names)
-	return names, nil
+	return s.declared.with(names), nil
 }
 
 // Schemas has nothing to answer with: a MongoDB database holds collections directly, so the tree

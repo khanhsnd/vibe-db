@@ -423,7 +423,8 @@ type TableSpecInput struct {
 type DatabaseSpecInput struct {
 	Name string `json:"name"`
 	// FirstCollection is the collection a new MongoDB database is made with, a document store
-	// having no way to hold an empty one. Every other engine leaves it blank and ignores it.
+	// having no way to hold an empty one. Blank there is a database the session only remembers until
+	// it is given one; every other engine leaves it blank and ignores it.
 	FirstCollection  string   `json:"firstCollection"`
 	Owner            string   `json:"owner"`
 	Template         string   `json:"template"`

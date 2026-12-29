@@ -17,7 +17,10 @@ var (
 	// "did what I just sent run" — and the honest answer is that nobody on this side can say: the
 	// statement may have been cut off before the server read it or after it committed. What *is*
 	// certain is that a transaction the connection held has been rolled back by the server.
-	ErrConnectionLost   = errors.New("connection to the server was lost")
+	ErrConnectionLost = errors.New("connection to the server was lost")
+	// ErrNotPrimary is a write sent to a replica set's secondary. It is not ErrReadOnly, which is this
+	// app refusing: here the server did, and the answer is another server rather than another setting.
+	ErrNotPrimary       = errors.New("server is not the primary of its replica set")
 	ErrTLSUnsupported   = errors.New("server does not support TLS")
 	ErrTLSNotVerified   = errors.New("server TLS certificate could not be verified")
 	ErrPasswordNotFound = errors.New("no stored password for profile")

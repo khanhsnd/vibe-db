@@ -816,6 +816,7 @@ grammar for the same answer.
 |---|---|
 | a DSN | none: `options.go` builds the driver's own options, so nothing is written as text only to be parsed back |
 | a dialler and a TLS configuration | values on those options, so there is no global registration and nothing to release with the session. Every connection is pinned `Direct`: a profile names one host, and topology discovery could only replace it with the addresses the *server* names — which, through a bastion, a forwarded port or a published container port, resolve on that side and nowhere here |
+| `primary.go` | a profile that names a **secondary** — see [replica-set.md](features/replica-set.md) |
 | `errors.go` | server code → sentinel, the shape MySQL's is in. Plus a text read for a handshake failure, which carries no code — see [errors.md](errors.md) |
 | catalogue reads | the documents themselves, plus `listCollections` and `$collStats`. `TableList` is one read per collection, there being no catalogue table to join against; a `system.` name is the server's own bookkeeping and is not listed |
 | a row total | the collection's metadata where the page is **unfiltered**, and a count through the filter where it is not. Walking ten million documents to say how many there are is the read a large collection is given up on, and a page number is not read to the document — see `count` |
@@ -823,7 +824,7 @@ grammar for the same answer.
 | the lexer's dialect | `sqlkit.Shell`: `//` comments, both quotes open a string, no identifier quote to take one of them, and a backslash escapes — the notation is JavaScript and `quote` writes JavaScript's escapes |
 | levels above a collection | one pool for the server; a single connection reads every database on it |
 | `ddl.go` | a field is not a column, so a change to one is a change to the documents that carry it: `$set` to add, `$rename`, `$unset`, and a pipeline `$convert` to alter. `CreateTable` creates the collection and *only* the collection — see [decisions.md](decisions.md) for why a `$jsonSchema` validator built from the declared fields is a trap |
-| `database.go` | there is no `CREATE DATABASE`. A database exists exactly as long as it holds a collection, so making one is making its first — which is why `DatabaseSpec.FirstCollection` exists and why the dialog asks |
+| `database.go` | there is no `CREATE DATABASE`. A database exists exactly as long as it holds a collection, so making one is making its first — `DatabaseSpec.FirstCollection` — and one made without is a name the session remembers (`declared.go`) until it is given one |
 | what it has not got | a foreign key, a primary key other than `_id`, a stored routine, a trigger — a change stream is a *client* watching, not a program the server keeps — a truncate distinct from an empty. Each says so through `domain.Unsupported` rather than being approximated or left to the server to refuse |
 
 ## The key-value store

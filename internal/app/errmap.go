@@ -51,6 +51,8 @@ const (
 	CodeTimeout         ErrorCode = "TIMEOUT"
 	// CodeConnectionLost is a connection that was open and was cut — see domain.ErrConnectionLost.
 	CodeConnectionLost ErrorCode = "CONNECTION_LOST"
+	// CodeNotPrimary is a write a replica set's secondary would not take — see domain.ErrNotPrimary.
+	CodeNotPrimary ErrorCode = "NOT_PRIMARY"
 	// CodeRunDeadline is this app's clock rather than the server's silence, which is why it is not
 	// CodeTimeout: the run may still be going on the far side. See domain.ErrRunDeadline.
 	CodeRunDeadline      ErrorCode = "RUN_DEADLINE"
@@ -137,6 +139,7 @@ var sentinelToWire = []struct {
 	{domain.ErrTransactionElsewhere, CodeTransactionElsewhere, "A transaction is open in another database on this connection. Commit or roll it back before working in this one."},
 	{domain.ErrQueryCancelled, CodeQueryCancelled, "The query was cancelled."},
 	{domain.ErrFileUnreadable, CodeFileUnreadable, "That file could not be read. Check it is still there and that this account can open it."},
+	{domain.ErrNotPrimary, CodeNotPrimary, "This server is a secondary of its replica set, and only the primary takes writes. Reconnect, or point the connection at the primary."},
 	{domain.ErrHostUnreachable, CodeHostUnreachable, "Could not reach the server. Check the host and port."},
 	{domain.ErrConnectionTimeout, CodeTimeout, "The server did not respond in time."},
 	{domain.ErrConnectionLost, CodeConnectionLost, "The connection to the server was lost. The statement may or may not have run, so check before running it again. Any open transaction has been rolled back by the server."},

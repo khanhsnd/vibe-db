@@ -578,8 +578,8 @@ type DatabaseSpec struct {
 	Name string
 	// FirstCollection is the collection a new database is made with, and is MongoDB's alone.
 	// A document store has no CREATE DATABASE: a database exists exactly as long as it holds a
-	// collection, so making one *is* making its first collection — which is why the one engine that
-	// needs this asks for it rather than inventing a name the reader would then have to find.
+	// collection, so making one *is* making its first collection. Blank is a database the session
+	// only remembers until it is given one, and never a collection invented on the reader's behalf.
 	FirstCollection  string
 	Owner            string
 	Template         string

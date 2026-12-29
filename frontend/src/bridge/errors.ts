@@ -21,6 +21,8 @@ export type ErrorCode =
   | 'UNSUPPORTED'
   | 'QUERY_CANCELLED'
   | 'HOST_UNREACHABLE'
+  /** A write a replica set's secondary would not take. The connection itself is fine. */
+  | 'NOT_PRIMARY'
   | 'TIMEOUT'
   /**
    * A connection that was open and was cut — the server closed it, the network dropped it. Not

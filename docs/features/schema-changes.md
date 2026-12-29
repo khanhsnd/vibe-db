@@ -66,12 +66,16 @@ what the server has to offer; and `Comment` is free text. **MySQL's database is 
 character set**, so `General` asks for a name, a Character Set and a Collation — and the other two
 tabs are not drawn, because MySQL has neither.
 
-**MongoDB has no `CREATE DATABASE` at all.** A database exists exactly as long as it holds a
-collection, and no command makes an empty one — so `General` asks for a Database Name and a **First
-Collection**, and creating the database *is* creating that collection. A blank answer takes `data`
-rather than failing: a reader who only wanted the database is better served by a collection they can
-rename than by an error about a field they did not know was required. The preview pane is labelled
-`Command Preview` there, because what it shows is not SQL.
+**MongoDB has no `CREATE DATABASE` at all.** A database exists on the server exactly as long as it
+holds a collection, and no command makes an empty one. So `General` asks for a Database Name and
+offers a **First Collection**, which is optional:
+
+- **Named**, creating the database *is* creating that collection.
+- **Left blank**, nothing is sent and no collection is invented. The database is drawn in the tree so
+  that `New Table` can be used in it, and the server learns of it with its first collection — the
+  shell's own `use shop`. Until then it belongs to this session and is gone when the connection closes.
+
+The preview pane is labelled `Command Preview` there, because what it shows is not SQL.
 
 - **Every list is the server's own**, read in one call when the dialog opens: the roles, the
   templates, the encodings, the tablespaces, the available extensions. A blank entry reads

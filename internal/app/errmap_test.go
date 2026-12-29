@@ -36,6 +36,7 @@ func TestWrapErrorMapsSentinels(t *testing.T) {
 		{domain.ErrUnknownTable, CodeUnknownTable},
 		{domain.ErrTableNotEditable, CodeTableNotEditable},
 		{domain.ErrHostUnreachable, CodeHostUnreachable},
+		{domain.ErrNotPrimary, CodeNotPrimary},
 		{domain.ErrConnectionTimeout, CodeTimeout},
 		{domain.ErrTLSUnsupported, CodeTLSUnsupported},
 		{domain.ErrPasswordNotFound, CodePasswordNotFound},

@@ -19,6 +19,10 @@ const (
 	errUserNotFound       = 11
 	errAuthenticationFail = 18
 	errNamespaceNotFound  = 26
+	// The two ways a server that is not the primary refuses: a write sent to a secondary, and a
+	// read of one that did not say a secondary would do.
+	errNotWritablePrimary    = 10107
+	errNotPrimaryNoSecondary = 13435
 	// errAtlasError is what a hosted cluster reports a refused *connection* as, credentials
 	// included, because it never reaches the wire protocol's own authentication.
 	errAtlasError = 8000
@@ -29,6 +33,9 @@ var codeToDomain = map[int]error{
 	errAuthenticationFail: domain.ErrBadCredentials,
 	errAtlasError:         domain.ErrBadCredentials,
 	errNamespaceNotFound:  domain.ErrUnknownTable,
+
+	errNotWritablePrimary:    domain.ErrNotPrimary,
+	errNotPrimaryNoSecondary: domain.ErrNotPrimary,
 }
 
 // authWordings are the texts a handshake failure arrives as when it arrives as no code at all: the

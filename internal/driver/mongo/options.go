@@ -54,6 +54,9 @@ func clientOptions(
 	// which resolve nowhere on this machine. That is a replica set that connects and then cannot be
 	// read — a spinner until server selection gives up — and it is worth more than the failover
 	// discovery would have bought a client that is one reader looking at one server.
+	//
+	// The one thing that costs is a profile naming a **secondary**, which takes no writes. That is
+	// answered after this server has opened and never instead of it — see primaryOf.
 	opts := options.Client().
 		SetAppName(driver.ClientName).
 		SetHosts([]string{profile.Address()}).
