@@ -4,7 +4,7 @@ import { Eraser, Square } from 'lucide-react'
 import { engineInfo } from '@/bridge/connections'
 import { NamespacePicker } from '@/features/connections/NamespacePicker'
 import { ResultPane } from '@/features/results/ResultPane'
-import { BusyBar } from '@/shared/ui/BusyBar'
+import { RunStrip } from '@/features/results/RunStrip'
 import { Button } from '@/shared/ui/Button'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { entriesOf, useConsoleStore } from '@/stores/console'
@@ -54,13 +54,6 @@ export function ConsoleView({
     if (sessionId !== null) void rerun(tab.id, sessionId)
   }, [rerun, tab.id, sessionId])
 
-  const fetchRows = useCallback(
-    (maxRows: number) => {
-      if (sessionId !== null) void rerun(tab.id, sessionId, maxRows)
-    },
-    [rerun, tab.id, sessionId],
-  )
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
@@ -98,7 +91,7 @@ export function ConsoleView({
         </Button>
       </div>
 
-      {run.running ? <BusyBar label="Running…" /> : null}
+      <RunStrip tabId={tab.id} />
 
       <Split
         id="vibe-db.console"
@@ -127,7 +120,6 @@ export function ConsoleView({
             run={run}
             sessionId={sessionId}
             onRefresh={refresh}
-            onFetch={fetchRows}
             onStop={() => cancel(tab.id)}
           />
         </SplitPanel>

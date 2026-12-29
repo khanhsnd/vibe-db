@@ -70,6 +70,7 @@ func (s *session) execute(
 
 	result, err := sqlkit.ReadAs(ctx, conn, statement, sqlkit.Reading{
 		MaxRows: query.MaxRows,
+		Stream:  query.Stream,
 		Keep:    query.Keep,
 	})
 	if err != nil {

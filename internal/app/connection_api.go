@@ -15,7 +15,6 @@ import (
 	"github.com/khanhsnd/vibe-db/internal/schedule"
 	"github.com/khanhsnd/vibe-db/internal/secret"
 	"github.com/khanhsnd/vibe-db/internal/session"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 const (
@@ -325,7 +324,10 @@ func (a *ConnectionAPI) LoadTableRows(sessionID string, page TablePageInput) (Ta
 	if shelf != nil {
 		target.Keep = shelf
 		// However the read ends: a stopped one leaves the rows that did arrive on screen.
-		defer a.values.Put(shelf)
+		defer func() {
+			a.values.Put(shelf)
+			a.values.Settle(shelf)
+		}()
 	}
 	if streamed {
 		target.Stream = a.streamRows(page.RunID, shelf)
@@ -377,26 +379,6 @@ func rowsTimeout(streamed bool) time.Duration {
 		return noDeadline
 	}
 	return queryTimeout
-}
-
-// streamRows pushes a read to the frontend as it goes: its rows batch by batch, and its count on
-// its own clock. Emitting is all either half does — both run on the goroutine doing the scan, so
-// anything slower here is time the read spends waiting.
-func (a *ConnectionAPI) streamRows(runID string, shelf *longvalue.Shelf) *driver.RowStream {
-	return &driver.RowStream{
-		Rows: func(batch [][]*string) {
-			if shelf != nil {
-				shelf.KeepRows(batch)
-			}
-			wailsruntime.EventsEmit(a.ctx, EventRows, RowsBatch{RunID: runID, Rows: batch})
-		},
-		Counted: func(fetched int) {
-			wailsruntime.EventsEmit(a.ctx, EventRowsCounted, RowsCounted{
-				RunID:   runID,
-				Fetched: fetched,
-			})
-		},
-	}
 }
 
 func (a *ConnectionAPI) UpdateCell(sessionID string, edit CellEditInput) error {

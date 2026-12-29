@@ -21,7 +21,6 @@ interface QueryOutputProps {
   profileId: string
   engine: string
   onRefresh: () => void
-  onFetch: (maxRows: number) => void
   onStop: () => void
   onPickHistory: (entry: HistoryEntry) => void
   onPickSnippet: (one: Snippet) => void
@@ -45,7 +44,6 @@ export function QueryOutput({
   profileId,
   engine,
   onRefresh,
-  onFetch,
   onStop,
   onPickHistory,
   onPickSnippet,
@@ -93,7 +91,6 @@ export function QueryOutput({
           run={run}
           sessionId={sessionId}
           onRefresh={onRefresh}
-          onFetch={onFetch}
           onStop={onStop}
         />
       ),

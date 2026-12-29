@@ -90,6 +90,34 @@ func (f *fieldSet) list() []driver.Column {
 	return columns
 }
 
+// since is the fields met after a header was settled, in the order they were met.
+func (f *fieldSet) since(columns []driver.Column) []driver.Column {
+	if len(columns) == len(f.order) {
+		return nil
+	}
+	held := make(map[string]bool, len(columns))
+	for _, one := range columns {
+		held[one.Name] = true
+	}
+	grown := []driver.Column{}
+	for _, name := range f.order {
+		if !held[name] {
+			grown = append(grown, f.byName[name])
+		}
+	}
+	return grown
+}
+
+// named is a header with what has been learned about its fields since — a type, for one whose first
+// document held a null — and its order untouched, the rows under it being already on their way.
+func (f *fieldSet) named(columns []driver.Column) []driver.Column {
+	out := make([]driver.Column, len(columns))
+	for i, one := range columns {
+		out[i] = f.byName[one.Name]
+	}
+	return out
+}
+
 // column is one field as the rest of the app reads a column. Everything but `_id` is nullable,
 // because in a document store a field is absent as easily as it is null and the two are the same
 // question to a filter.
@@ -117,10 +145,11 @@ type documents struct {
 // fields already known so the order stays the collection's: nothing a document holds is left out of
 // what the reader is shown.
 //
-// **A streamed read cannot.** Its header crosses the bridge before its first batch does, so its
-// columns are the sampled ones and a field outside the sample is not drawn — see fields, and
-// docs/grid.md. Everything else about the two is the same, including that whatever was handed over
-// is always every row that was counted.
+// **A streamed page of a table cannot.** Its header crosses the bridge before its first batch does,
+// so its columns are the sampled ones and a field outside the sample is not drawn — see fields, and
+// docs/grid.md. A streamed *query* can, because it is told its header as it goes
+// (RowStream.Columns): a field first met in the ten-thousandth document joins at the end. Everything
+// else is the same, including that whatever was handed over is always every row that was counted.
 func collect(
 	ctx context.Context,
 	cursor *mgo.Cursor,
@@ -136,18 +165,31 @@ func collect(
 	// A streamed read's columns are settled before the first row goes out; a bounded one's grow
 	// with the documents, which is why it keeps them until the end.
 	fixed := stream != nil
+	growing := fixed && stream.Columns != nil
 	columns := fields.list()
+	told := false
 
 	held := []bson.Raw{}
 	out := [][]*string{}
 	fetched := 0
 	counted := time.Now()
+	handed := counted
 	truncated := false
 
+	// tell sends the header where it has not been sent as it stands.
+	tell := func() {
+		if growing && !told {
+			columns = fields.named(columns)
+			stream.Columns(columns)
+			told = true
+		}
+	}
 	hand := func() {
 		if stream != nil && len(out) > 0 {
+			tell()
 			stream.Rows(out)
 			out = [][]*string{}
+			handed = time.Now()
 		}
 	}
 	count := func() {
@@ -174,8 +216,18 @@ func collect(
 			continue
 		}
 
+		if growing {
+			fields.addDocument(raw)
+			if len(columns) == 0 {
+				columns = fields.list()
+			} else if grown := fields.since(columns); len(grown) > 0 {
+				columns = append(slices.Clone(columns), grown...)
+				told = false
+			}
+		}
+
 		out = append(out, row(raw, columns))
-		if len(out) == sqlkit.BatchRows {
+		if len(out) == sqlkit.BatchRows || time.Since(handed) >= sqlkit.HandEvery {
 			hand()
 		}
 		if time.Since(counted) >= sqlkit.CountEvery {
@@ -191,7 +243,11 @@ func collect(
 
 	if fixed {
 		hand()
+		tell()
 		count()
+		if growing {
+			columns = fields.named(columns)
+		}
 		return documents{Columns: columns, Rows: out, Truncated: truncated}, nil
 	}
 

@@ -70,9 +70,14 @@ type TableSort struct {
 //     round number, so a count that moved only with one would step in thousands instead of
 //     climbing, which is what a reader watching a long read is actually looking at.
 //
-// Both are called from the goroutine doing the scan, so whatever they do is time the read spends
+// Columns, where it is set, is told the header before the first row under it. A document store's
+// header is the fields its documents turn out to have, so it may be told again, longer: a column
+// only ever joins at the end, and a row handed over before one did is short by it.
+//
+// All are called from the goroutine doing the scan, so whatever they do is time the read spends
 // waiting. A read given no stream answers with its rows instead.
 type RowStream struct {
+	Columns func(columns []Column)
 	Rows    func(batch [][]*string)
 	Counted func(fetched int)
 }
@@ -622,6 +627,9 @@ type Query struct {
 	SQL     string
 	MaxRows int
 	Explain bool
+	// Stream, when set, takes the rows as they are read and the result then answers with none of
+	// them. A driver whose reply arrives in one piece ignores it and answers whole.
+	Stream *RowStream
 	// Keep, when set, takes the values too long for a row to carry — see ValueKeeper.
 	Keep ValueKeeper
 }

@@ -190,23 +190,34 @@
     }
   }
 
-  /** A reader who asked for less motion still has to be told the query is running, so the sweep
-      stops and the segment stands across the whole track instead of being taken away. */
+  /** A reader who asked for less motion still has to be able to tell a query that is running from an
+      app that has frozen — and Windows asks for it on the reader's behalf whenever its animation
+      effects are off. So nothing *travels*: the line stands across the whole track and breathes, and
+      the cat goes on running on the spot, slower, without its bob or its tail. */
   @media (prefers-reduced-motion: reduce) {
     .busy-bar::after {
       inline-size: 100%;
-      animation: none;
       background: var(--accent);
-      opacity: 0.7;
+      animation: busy-breathe 1.6s ease-in-out infinite alternate;
     }
 
-    /* The cat stands rather than being taken away: it is still what says a statement is out. Frame
-       B keeps the `opacity: 0` it is declared with, so what stands is one whole cat. */
     .cat-run .cat-frame-a,
-    .cat-run .cat-frame-b,
+    .cat-run .cat-frame-b {
+      animation-duration: 0.6s;
+    }
+
     .cat-run .cat-bob,
     .cat-run .cat-tail {
       animation: none;
+    }
+  }
+
+  @keyframes busy-breathe {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 1;
     }
   }
 

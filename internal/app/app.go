@@ -40,6 +40,7 @@ type App struct {
 	Updates *UpdateAPI
 
 	sessions *session.Manager
+	values   *longvalue.Store
 	cancel   context.CancelFunc
 	version  string
 }
@@ -114,6 +115,7 @@ func New(version ...string) (*App, error) {
 		System:   NewSystemAPI(prefs.New(prefsPath)),
 		Updates:  NewUpdateAPI(currentVersion),
 		sessions: sessions,
+		values:   values,
 		version:  currentVersion,
 	}, nil
 }
@@ -166,6 +168,8 @@ func (a *App) Startup(ctx context.Context) {
 	a.Stores.useContext(ctx)
 	a.Updates.useContext(ctx)
 
+	longvalue.Sweep()
+
 	// The clock starts once the window is up, and not before: a job that fires has a list to report
 	// to, and nothing here is a service — see internal/app/scheduler.go.
 	a.Connections.scheduler.start(ctx)
@@ -184,6 +188,7 @@ func (a *App) Shutdown(context.Context) {
 	a.Stores.close()
 	a.Updates.close()
 	a.sessions.CloseAll()
+	a.values.Close()
 }
 
 func (a *App) Bindings() []any {

@@ -223,7 +223,7 @@ knows a settings dialog by. Sections are added to that rail — never a second d
 |---|---|
 | General | **Theme**, dark or light, the same switch the command bar's sun/moon is. There is no choice of layout: the window has [one arrangement](window.md). |
 | Editor | The **data font** — family, size, weight, with a preview line — and **word wrap** for the SQL editor, which reconfigures a live editor through a CodeMirror compartment rather than rebuilding it. |
-| Records | What a **new tab** starts with: records per page (a table read and a query result alike) and the row limit a query tab caps its read at. Both are defaults, read once when a tab mounts, so changing one never moves a result the reader has already paged through. |
+| Records | What a **new tab** starts with: records per page (a table read and a query result alike). It is a default, read once when a tab mounts, so changing one never moves a result the reader has already paged through. |
 
 **A pick applies as it is made**, not behind an OK: the app behind the dialog is the preview, and a
 dialog that could be dismissed half-set would need a draft of every preference to do it. The footer

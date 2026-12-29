@@ -40,6 +40,10 @@ const (
 	// batches.
 	BatchRows = 5000
 
+	// HandEvery is the longest a row that has been read waits for its batch to fill. A slow server or
+	// a wide row would otherwise show nothing for as long as five thousand of them take.
+	HandEvery = 100 * time.Millisecond
+
 	// CountEvery is how often a streamed read says how far it has got. Twenty times a second is
 	// faster than an eye reads a number, and it is a clock rather than a batch so the count is
 	// whatever the read has truly reached — not the round number a batch last filled on.
@@ -87,6 +91,10 @@ func ReadAs(
 		return driver.QueryResult{}, err
 	}
 
+	if how.Stream != nil && how.Stream.Columns != nil {
+		how.Stream.Columns(columns)
+	}
+
 	values, truncated, err := ScanRows(rows, len(columns), how)
 	if err != nil {
 		return driver.QueryResult{}, err
@@ -122,7 +130,7 @@ func ResultColumns(rows *sql.Rows) ([]driver.Column, error) {
 // zero or less reads to the end; otherwise it stops at the cap and reports that
 // the server had more to give.
 //
-// A non-nil stream is handed the rows every BatchRows and the count every CountEvery, and the
+// A non-nil stream is handed the rows every BatchRows or HandEvery, whichever comes first, and the count every CountEvery, and the
 // result then carries no rows at all: that is how a read of a million rows is delivered while it
 // runs rather than in one piece at the end, and putting them back together is the caller's
 // business.
@@ -147,6 +155,7 @@ func ScanRows(
 	out := [][]*string{}
 	fetched := 0
 	counted := time.Now()
+	handed := counted
 
 	// A streamed read keeps none of what it hands over, so it costs one batch of memory here
 	// rather than the whole table.
@@ -154,6 +163,7 @@ func ScanRows(
 		if stream != nil && len(out) > 0 {
 			stream.Rows(out)
 			out = [][]*string{}
+			handed = time.Now()
 		}
 	}
 
@@ -190,7 +200,7 @@ func ScanRows(
 		out = append(out, row)
 		fetched++
 
-		if len(out) == BatchRows {
+		if stream != nil && (len(out) == BatchRows || time.Since(handed) >= HandEvery) {
 			hand()
 		}
 		if stream != nil && time.Since(counted) >= CountEvery {

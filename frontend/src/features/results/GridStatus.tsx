@@ -4,7 +4,7 @@ import { CopyButton } from '@/shared/ui/CopyButton'
 
 const numbers = new Intl.NumberFormat('en-US')
 
-const MORE_ON_SERVER = 'The read stopped at its row limit, so the server has more rows than this.'
+const MORE_ON_SERVER = 'The read had not finished, so the server may have more rows than this.'
 
 /** The age is read in whole seconds at finest, so a second is as often as it can change. */
 const AGE_TICK_MS = 1000
@@ -23,7 +23,7 @@ interface GridStatusProps {
   /** 1-based place of the row in front, among everything the read holds. */
   record: number
   total: number
-  /** A floor rather than a count, the read having stopped at a cap. */
+  /** A floor rather than a count, the read not having finished. */
   partial?: boolean
   page: number
   pageCount: number

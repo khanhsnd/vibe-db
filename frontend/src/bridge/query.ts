@@ -9,10 +9,13 @@ export interface QueryRequest {
   database: string
   schema: string
   sql: string
+  /** `ALL_ROWS` for a reader's own statement: a bound on one is the `LIMIT` they wrote. */
   maxRows: number
   explain: boolean
   /** Sends the front of a long value and keeps the rest — see `bridge/values`. */
   shorten?: boolean
+  /** Sends the rows as events while they are read — see `onRowsStreamed` — and answers with none. */
+  stream?: boolean
 }
 
 /**
@@ -53,6 +56,8 @@ export interface QueryResult {
    * above are the statement's own and the plan is *about* that run rather than instead of it.
    */
   plan: QueryPlan | null
+  /** Which streamed set the columns are the header of, and zero where none was streamed. */
+  set: number
 }
 
 /**

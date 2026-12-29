@@ -11,7 +11,7 @@ connection's own row, wherever the connection is pointed. It is offered nowhere 
 what the row is about — under a table, on a backup, an account or the monitor — and not on a shut
 connection, a tab on which could not run what it was opened for.
 
-A query tab carries its own toolbar, editor buffer, database and row limit, so several tabs can sit
+A query tab carries its own toolbar, editor buffer and database, so several tabs can sit
 on the same connection without treading on each other. The toolbar picks the database, then
 **Execute** (`F5` or `Ctrl`+`Enter`) or **Explain** runs the statement — `Ctrl`+`R` is the result's
 Refresh, [as everywhere](shell.md#tabs); **Format**
@@ -37,7 +37,7 @@ buffer](../editor.md#finding-text-in-the-buffer).
 ## The tabs are still there next time
 
 **A query tab outlives the app closing.** Every query tab in the strip is written down as it is
-edited — its title, its connection, its namespace, its buffer and its row limit — and they are opened
+edited — its title, its connection, its namespace and its buffer — and they are opened
 again, in order, the next time the app starts, with the one that was in front in front again. A query
 tab *is* its buffer: nothing else holds what was typed there, and closing the window is not asking for
 it to be thrown away.
@@ -211,27 +211,21 @@ the server rejects.
   what a script whose **first** statement failed looked like, which is how a connection lost under
   an `UPDATE` read as a write that matched nothing. `Messages` is offered for such a script too,
   though it holds one outcome: it is still a script, and its failure is what that pane is for.
-- **Rows are paged under the grid by the same pager the table view has.** What a read returned is a
-  *prefix* of the result, and the pager cuts pages out of it in memory — turning to a page it
-  already holds reads nothing. A total shown as `1,000+` on the status line says the prefix stopped
-  at the toolbar's `Limit`, and that is also what keeps `Next` alive on the last page: asking for a
-  page past the prefix, or picking `All rows…` under the grid, **replays the statement for as many
-  rows as that needs**. So lifting the bound really does load all, and paging is never stuck at the
-  limit. Two things follow from the replay: a statement
-  with no `ORDER BY` may reshuffle what lands on a page, and the reader keeps their page number
-  across a read of the same statement — only a different statement sends them back to page one.
+- **A statement is read to its end, and its rows appear while it runs** — there is no limit on the
+  toolbar, and a bound on a query is the `LIMIT` it carries. The rows are paged under the grid by the
+  same pager the table view has, out of memory, so turning a page reads nothing. How they arrive, and
+  what Stop leaves, is [a query is streamed](row-limit.md#a-query-is-streamed).
 - **A header's `⋮` menu sorts the result in memory**, since there is no statement to re-order: it
-  reaches the rows fetched so far and no further, so on a truncated read the prefix is sorted rather
-  than the table. Fetching more re-sorts what arrives. A different statement drops the sort. **A
+  reaches the rows that arrived and no further, so on a stopped read those are what is sorted. A different statement drops the sort. **A
   query result is not filtered** — narrowing belongs to a tab whose rows come from a statement this
   side writes, which is the table tab.
 - **Errors surface in the output panel below the editor**, with the code, the server's own wording
   and the engine's error code, never as a dialog. A cancel is reported as `QUERY_CANCELLED`, not as
   a failure.
 - Progress shows in two places: the **strip under the toolbar** ([`BusyBar`](../frontend.md)) — the
-  cat, the word `Running…` and a line sweeping the width of the tab, which is the one a reader
-  cannot miss — and a spinner on the pager under the grid. Previous rows stay on screen until the
-  new ones land, which is exactly why the strip is needed: a pane full of the last answer looks like
+  cat, the word `Running…`, a clock, how many rows have arrived, and a line sweeping the width of the
+  tab, which is the one a reader cannot miss — and a spinner on the pager under the grid. Previous rows stay on screen until the
+  first of the new ones land, which is exactly why the strip is needed: a pane full of the last answer looks like
   a pane full of this one.
 - **How many rows came back, and how long it took, are on the grid's own status line** — not on a
   strip of their own under the panel. There was one, and it said `325 rows · 5,077 ms` directly

@@ -2,6 +2,7 @@ package longvalue
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -62,5 +63,44 @@ func TestKeepRowsIsIdempotent(t *testing.T) {
 
 	if len(shelf.packed) != 1 || *rows[0][0] != kept || rows[0][1] != nil || *rows[0][2] != "s" {
 		t.Fatalf("packed %d values, row %v", len(shelf.packed), rows[0])
+	}
+}
+
+func TestPastTheBudgetValuesGoToAFileThatReleaseRemoves(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	t.Setenv("TMP", dir)
+
+	store, shelf := NewStore(), NewShelf("run")
+	shelf.budget = 0
+	store.Put(shelf)
+	want := []string{strings.Repeat("a", Limit*3), strings.Repeat(`{"b":2}`, Limit), strings.Repeat("ê", Limit)}
+	kept := []string{}
+	for _, text := range want {
+		kept = append(kept, shelf.Keep(text))
+	}
+	store.Settle(shelf)
+
+	left := func() int {
+		names, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(names)
+	}
+	if left() != 1 {
+		t.Fatalf("%d files, want one for the whole read", left())
+	}
+	for i := range want {
+		if got, err := store.Whole(kept[i]); err != nil || got != want[i] {
+			t.Errorf("value %d came back as %d bytes, %v; want %d", i, len(got), err, len(want[i]))
+		}
+	}
+
+	store.Release("run")
+	// A read still going when it was let go of must not open a second file nobody would remove.
+	shelf.Keep(want[0])
+	if left() != 0 {
+		t.Errorf("%d files left behind", left())
 	}
 }

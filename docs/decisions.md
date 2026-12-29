@@ -95,11 +95,12 @@
 - **Connection pools are capped at 4 open / 2 idle.** A GUI needs no more, and it is half of the
   memory story. The cap is per pool, so a PostgreSQL session browsing three databases holds three
   pools of four.
-- **Reads are bounded by default** — 1 000 rows for a query, a 100-row page for table data — rather
-  than streamed unbounded into the UI. That bound is the mechanism keeping the memory claims in
-  [memory.md](memory.md) true. A toolbar can lift it, through an explicit `All` or a typed count,
-  but the *default* must stay bounded and nothing may opt in on the user's behalf. See
-  [features/row-limit.md](features/row-limit.md) for how the sentinel keeps the two apart on the wire.
+- **A table page is bounded by default and a query is not** — 100 rows for a page of a table, and every
+  row for a statement the reader wrote. Queries were capped at 1 000 until the cap was found to be
+  both a surprise (nobody had asked for it) and no saving (the driver reads the rest and throws it
+  away). What keeps the memory claims in [memory.md](memory.md) true for one is that its rows are
+  streamed and its long values stay out of the window. A table page's default must stay bounded, and
+  nothing may lift it on the user's behalf. See [features/row-limit.md](features/row-limit.md).
 - **Passwords never enter `connections.json`.** Profile metadata goes to
   `%APPDATA%/vibe-db/connections.json`, written atomically via temp-file + rename so a failed write
   leaves the previous file intact. The secret goes to the OS credential store via `internal/secret`.

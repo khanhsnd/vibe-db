@@ -110,13 +110,24 @@ func (a *QueryAPI) runScript(
 	noting := newStatementLog(a.log, a.sessions, sessionID, input.Namespace)
 	var affected int64
 
-	for _, statement := range statements {
+	// One shelf to a run, and in the store before the first row is: a row is on the screen, and may be
+	// opened, while the read it came from is still going.
+	shelf := shelfFor(input.Shorten, input.RunID)
+	if shelf != nil {
+		a.values.Put(shelf)
+		defer a.values.Settle(shelf)
+	}
+
+	for at, statement := range statements {
 		query := input.toDriver()
 		query.SQL = statement
-		// A shelf to a statement, because only the rows that end up shown are worth holding on to.
-		shelf := shelfFor(input.Shorten, input.RunID)
 		if shelf != nil {
 			query.Keep = shelf
+		}
+		var stream *resultStream
+		if input.Stream && input.RunID != "" {
+			stream = a.streamResult(input.RunID, at+1, shelf)
+			query.Stream = &stream.RowStream
 		}
 
 		started := time.Now()
@@ -135,16 +146,25 @@ func (a *QueryAPI) runScript(
 			return script, nil
 		}
 
-		script.Statements = append(script.Statements, ranStatement(statement, elapsed, result))
+		if shelf != nil {
+			shelf.KeepRows(result.Rows)
+		}
+		fetched, set := len(result.Rows), 0
+		if stream != nil {
+			stream.settle(&result)
+			fetched, set = stream.sent, stream.set
+		}
+
+		script.Statements = append(script.Statements, ranStatement(statement, elapsed, fetched, result))
 		// The rows shown are the last set a statement produced, so a script that ends in a
 		// SELECT shows it and one that ends in an UPDATE keeps the last set it did return.
 		if len(result.Columns) > 0 || len(statements) == 1 {
-			held := script.Statements
-			if shelf != nil {
-				shelf.KeepRows(result.Rows)
-				a.values.Put(shelf)
+			script = ScriptResult{
+				QueryResult: toQueryResultDTO(result, elapsed),
+				Statements:  script.Statements,
+				Set:         set,
+				fetched:     fetched,
 			}
-			script = ScriptResult{QueryResult: toQueryResultDTO(result, elapsed), Statements: held}
 		}
 		// The rows are one statement's and the count is the whole script's: a script that ends in a
 		// COMMIT changed what the statements above it did.
@@ -162,10 +182,15 @@ func newScriptResult(statements int) ScriptResult {
 	}
 }
 
-func ranStatement(sql string, elapsed time.Duration, result driver.QueryResult) StatementOutcome {
+func ranStatement(
+	sql string,
+	elapsed time.Duration,
+	rows int,
+	result driver.QueryResult,
+) StatementOutcome {
 	return StatementOutcome{
 		SQL:          sql,
-		Rows:         len(result.Rows),
+		Rows:         rows,
 		RowsAffected: result.RowsAffected,
 		ElapsedMs:    elapsed.Milliseconds(),
 	}
@@ -325,7 +350,7 @@ func (a *QueryAPI) remember(
 		Database:     input.Database,
 		Schema:       input.Schema,
 		SQL:          input.SQL,
-		Rows:         len(script.Rows),
+		Rows:         script.fetched,
 		RowsAffected: script.RowsAffected,
 		ElapsedMs:    elapsed.Milliseconds(),
 		RanAt:        time.Now(),

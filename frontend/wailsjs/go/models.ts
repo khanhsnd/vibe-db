@@ -2259,6 +2259,7 @@ export namespace app {
 	    maxRows: number;
 	    explain: boolean;
 	    shorten: boolean;
+	    stream: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new QueryInput(source);
@@ -2273,6 +2274,7 @@ export namespace app {
 	        this.maxRows = source["maxRows"];
 	        this.explain = source["explain"];
 	        this.shorten = source["shorten"];
+	        this.stream = source["stream"];
 	    }
 	}
 	export class QueryPlan {
@@ -2802,6 +2804,7 @@ export namespace app {
 	    table: string;
 	    plan?: QueryPlan;
 	    statements: StatementOutcome[];
+	    set: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new ScriptResult(source);
@@ -2819,6 +2822,7 @@ export namespace app {
 	        this.table = source["table"];
 	        this.plan = this.convertValues(source["plan"], QueryPlan);
 	        this.statements = this.convertValues(source["statements"], StatementOutcome);
+	        this.set = source["set"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

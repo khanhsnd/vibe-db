@@ -84,6 +84,7 @@ func (s *session) execute(
 
 	result, err := sqlkit.ReadAs(ctx, on, statement, sqlkit.Reading{
 		MaxRows: query.MaxRows,
+		Stream:  query.Stream,
 		Keep:    query.Keep,
 	})
 	if err != nil {

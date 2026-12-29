@@ -100,13 +100,22 @@ interface RowsCounted {
   fetched: number
 }
 
+interface RowsColumns {
+  runId: string
+  set: number
+  columns: TableColumn[]
+}
+
 const ROWS_EVENT = 'rows:batch'
 const COUNTED_EVENT = 'rows:counted'
+const COLUMNS_EVENT = 'rows:columns'
 
 /** How a caller follows one streamed read: its rows as they arrive, and how far it has got. */
 export interface RowsStream {
   rows: (batch: Cell[][]) => void
   counted: (fetched: number) => void
+  /** A query's result set begins here, or its header has grown. A table read sends none. */
+  columns?: (set: number, columns: TableColumn[]) => void
 }
 
 /**
@@ -174,9 +183,14 @@ export function onRowsStreamed(runId: string, follow: RowsStream): () => void {
     if (count.runId === runId) follow.counted(count.fetched)
   })
 
+  const offColumns = EventsOn(COLUMNS_EVENT, (header: RowsColumns) => {
+    if (header.runId === runId) follow.columns?.(header.set, header.columns)
+  })
+
   return () => {
     offRows()
     offCounted()
+    offColumns()
   }
 }
 

@@ -668,6 +668,9 @@ type QueryInput struct {
 	// Shorten keeps the long values on this side and sends the front of each — see values.go. It is
 	// asked for, so a caller that knows nothing about it is always answered with whole values.
 	Shorten bool `json:"shorten"`
+	// Stream sends the rows as events while they are read — see EventRowsColumns — and the answer then
+	// carries none of them. It needs a RunID, which is what the events are told apart by.
+	Stream bool `json:"stream"`
 }
 
 // QueryResult carries both shapes of outcome: a statement that returns rows fills
@@ -737,6 +740,12 @@ type StatementOutcome struct {
 type ScriptResult struct {
 	QueryResult
 	Statements []StatementOutcome `json:"statements"`
+	// Set is which streamed result set these columns are the header of, and zero for a run that
+	// streamed none.
+	Set int `json:"set"`
+
+	// fetched is how many rows that set held, streamed or not.
+	fetched int
 }
 
 // StatementReview is one statement of a script as the reviewer reads it, without running any of

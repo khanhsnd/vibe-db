@@ -248,8 +248,8 @@ export function CompareView({ tab }: { tab: CompareTab }) {
           />
         ) : null}
 
-        {/* Only the data half reads rows. It is a list of counts and **not** the grids' own
-            `RowLimit`, which offers All: a comparison holds both sides in memory at once and
+        {/* Only the data half reads rows. It is a list of counts and **not** the
+            pager's page size, which offers All: a comparison holds both sides in memory at once and
             crosses the bridge as one answer, so there is no unbounded read to offer here — see
             `app.DefaultCompareRows`. What it did not reach is said under the panes instead. */}
         {tab.mode === 'data' ? (

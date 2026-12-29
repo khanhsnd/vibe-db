@@ -101,7 +101,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | The console, and Execute SQL File | [features/console.md](features/console.md) |
 | The snippet library: naming a statement, `${…}` fields, and reaching one by name | [features/snippets.md](features/snippets.md) |
 | The History Log: every statement the window has run, on one clock | [features/log.md](features/log.md) |
-| The two row-limit controls, and the streamed unbounded read | [features/row-limit.md](features/row-limit.md) |
+| How many rows are read: the page size, and why a query has no limit and is streamed | [features/row-limit.md](features/row-limit.md) |
 | The output panel, the history pane, editing a result, exporting a grid | [features/results.md](features/results.md) |
 | Turning autocommit off: Begin, Commit and Rollback by hand | [features/transaction.md](features/transaction.md) |
 | The record panel: the focused row of a table tab as a form or as JSON | [features/record-panel.md](features/record-panel.md) |

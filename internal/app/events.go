@@ -11,7 +11,20 @@ package app
 const (
 	EventRows        = "rows:batch"
 	EventRowsCounted = "rows:counted"
+
+	// EventRowsColumns opens one result set of a query's run, before the first of its rows. A table
+	// read has no need of it: it has one set, and answers with the columns itself.
+	EventRowsColumns = "rows:columns"
 )
+
+// RowsColumns is the header of a result set, and which of its script's statements answered with it.
+// Every batch after it is that set's until the next one of these. The same set may be told again with
+// more columns on the end — see driver.RowStream.
+type RowsColumns struct {
+	RunID   string        `json:"runId"`
+	Set     int           `json:"set"`
+	Columns []TableColumn `json:"columns"`
+}
 
 // RowsBatch is the rows a streamed read has just produced, in the order it produced them.
 type RowsBatch struct {

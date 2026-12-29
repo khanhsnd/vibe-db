@@ -52,7 +52,6 @@ import { useObjectStoresStore } from '@/stores/objectStores'
 import { usePanelsStore } from '@/stores/panels'
 import { useSchemaStore } from '@/stores/schema'
 import { useSearchesStore } from '@/stores/searches'
-import { useSettingsStore } from '@/stores/settings'
 import { useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
@@ -485,7 +484,6 @@ export function App() {
         profileId,
         namespace: namespace ?? activeNamespace[profileId] ?? NO_NAMESPACE,
         sql: '',
-        rowLimit: useSettingsStore.getState().settings.queryRows,
       })
     },
     [openTab, activeNamespace],

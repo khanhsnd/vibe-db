@@ -5,17 +5,20 @@
 // size before it is drawn — and a grid then draws two hundred characters of it. A thousand rows of a
 // 200 KB JSON column took three gigabytes on this side and more than that on the other.
 //
-// So a long value stays here, packed, and what crosses is the front of it with a mark at the end that
+// So a long value stays here, packed — in memory up to a budget and in a temporary file past it — and what crosses is the front of it with a mark at the end that
 // says which one it is. The mark is what comes back when the reader wants the whole of it, or writes
 // or exports a row that holds one. See docs/features/long-values.md.
 package longvalue
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/klauspost/compress/s2"
@@ -31,6 +34,13 @@ const (
 	// an in-memory sort has to order by.
 	front = 512
 
+	// inMemory is how much of one read is held in memory, packed. A query is read to its end, so what
+	// it holds is bounded by the table and by nothing else; past this the values go to a file.
+	inMemory = 64 << 20
+
+	// spillName is what that file is called, for Sweep to know one by.
+	spillName = "vibe-db-values-*"
+
 	// mark opens and closes the reference at the end of a shortened value. It is a private-use
 	// character, so no text anybody stores ends in one by accident — and a reference is only ever
 	// believed where the read it names is one this store holds.
@@ -43,12 +53,26 @@ type Shelf struct {
 	id string
 
 	mu      sync.Mutex
-	packed  [][]byte
+	packed  []packed
 	scratch []byte
+	budget  int
+
+	file    *os.File
+	written int64
+	// closed is a shelf let go of while its read was still running: it keeps nothing more, or the
+	// file it opened next would be one nobody was left to remove.
+	closed bool
+}
+
+// packed is one value: the bytes themselves, or where in the file they are.
+type packed struct {
+	bytes []byte
+	at    int64
+	size  int
 }
 
 func NewShelf(id string) *Shelf {
-	return &Shelf{id: id}
+	return &Shelf{id: id, budget: inMemory}
 }
 
 // Keep answers with what is to cross the wire for a value: the value itself where it is short, and
@@ -67,9 +91,46 @@ func (s *Shelf) Keep(text string) string {
 		s.scratch = make([]byte, need)
 	}
 	at := len(s.packed)
-	s.packed = append(s.packed, slices.Clone(s2.Encode(s.scratch, []byte(text))))
+	if !s.closed {
+		s.packed = append(s.packed, s.put(s2.Encode(s.scratch, []byte(text))))
+	}
 
 	return head(text) + mark + s.id + ":" + strconv.Itoa(at) + ":" + strconv.Itoa(len(text)) + mark
+}
+
+// put keeps one packed value where there is room for it. A file that cannot be written is not worth
+// failing a read over, so the value is then held in memory like the ones before it.
+func (s *Shelf) put(value []byte) packed {
+	if len(value) <= s.budget {
+		s.budget -= len(value)
+		return packed{bytes: slices.Clone(value)}
+	}
+
+	if s.file == nil {
+		file, err := os.CreateTemp("", spillName)
+		if err != nil {
+			return packed{bytes: slices.Clone(value)}
+		}
+		s.file = file
+	}
+	if _, err := s.file.WriteAt(value, s.written); err != nil {
+		return packed{bytes: slices.Clone(value)}
+	}
+	one := packed{at: s.written, size: len(value)}
+	s.written += int64(len(value))
+	return one
+}
+
+func (s *Shelf) close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.packed, s.scratch, s.closed = nil, nil, true
+	if s.file != nil {
+		s.file.Close()
+		os.Remove(s.file.Name())
+		s.file = nil
+	}
 }
 
 // KeepRows shortens in place whatever a driver answered with whole. A value Keep has already seen is
@@ -92,7 +153,15 @@ func (s *Shelf) whole(at int) (string, bool, error) {
 	if at < 0 || at >= len(s.packed) {
 		return "", false, nil
 	}
-	text, err := s2.Decode(nil, s.packed[at])
+	one := s.packed[at]
+	value := one.bytes
+	if value == nil {
+		value = make([]byte, one.size)
+		if _, err := s.file.ReadAt(value, one.at); err != nil {
+			return "", false, fmt.Errorf("read back a long value: %w", err)
+		}
+	}
+	text, err := s2.Decode(nil, value)
 	if err != nil {
 		return "", false, fmt.Errorf("unpack a long value: %w", err)
 	}
@@ -110,23 +179,62 @@ func NewStore() *Store {
 	return &Store{shelves: map[string]*Shelf{}}
 }
 
-// Put keeps a finished read's values. A read that had none long enough leaves nothing behind.
+// Put makes a read's values answerable, which may be while it is still running.
 func (s *Store) Put(shelf *Shelf) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
-	if len(shelf.packed) == 0 {
-		delete(s.shelves, shelf.id)
-		return
-	}
-	shelf.scratch = nil
 	s.shelves[shelf.id] = shelf
+}
+
+// Settle is a read that has finished: it packs nothing more, and one that had no value long enough
+// leaves nothing behind.
+func (s *Store) Settle(shelf *Shelf) {
+	shelf.mu.Lock()
+	shelf.scratch = nil
+	empty := len(shelf.packed) == 0
+	shelf.mu.Unlock()
+
+	if empty {
+		s.Release(shelf.id)
+	}
 }
 
 func (s *Store) Release(id string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	shelf := s.shelves[id]
 	delete(s.shelves, id)
+	s.mu.Unlock()
+
+	if shelf != nil {
+		shelf.close()
+	}
+}
+
+// Close lets go of every read there is, which is what takes their files off the disk.
+func (s *Store) Close() {
+	s.mu.Lock()
+	held := s.shelves
+	s.shelves = map[string]*Shelf{}
+	s.mu.Unlock()
+
+	for _, shelf := range held {
+		shelf.close()
+	}
+}
+
+// staleAfter is how old a file has to be before Sweep takes it for one a crash left behind rather
+// than one another window of this app is still writing.
+const staleAfter = 24 * time.Hour
+
+// Sweep removes the files of an app that never got to close: they hold values out of somebody's
+// database, and nothing else would ever remove one.
+func Sweep() {
+	left, _ := filepath.Glob(filepath.Join(os.TempDir(), spillName))
+	for _, path := range left {
+		if info, err := os.Stat(path); err == nil && time.Since(info.ModTime()) > staleAfter {
+			os.Remove(path)
+		}
+	}
 }
 
 // Whole answers with the value a reference names, and with any other text as it is — so it can be

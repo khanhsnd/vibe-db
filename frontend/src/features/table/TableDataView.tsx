@@ -47,7 +47,6 @@ import {
   type EditorSide,
 } from '@/stores/panels'
 import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
-import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore } from '@/stores/tabs'
 import { useTransactionsStore } from '@/stores/transactions'
 
@@ -627,7 +626,6 @@ export function TableDataView({
       profileId,
       namespace,
       sql,
-      rowLimit: useSettingsStore.getState().settings.queryRows,
     })
   }
 

@@ -5,8 +5,8 @@ import type { HistoryEntry } from '@/bridge/history'
 import { needsConfirming, queries, type ScriptReview } from '@/bridge/query'
 import { emptySnippet, type Snippet, type SnippetInput } from '@/bridge/snippets'
 import { inDialog, useClaimF5 } from '@/features/results/refreshKeys'
+import { RunStrip } from '@/features/results/RunStrip'
 import { SnippetDialog } from '@/features/snippets/SnippetDialog'
-import { BusyBar } from '@/shared/ui/BusyBar'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { useConnectionsStore } from '@/stores/connections'
 import { IDLE_RUN, useQueriesStore } from '@/stores/queries'
@@ -147,7 +147,6 @@ export function QueryWorkspace({
       database,
       schema,
       sql,
-      maxRows: tab.rowLimit,
       explain,
     }).then(() => {
       // A script may have made or dropped what completion offers and what a name is checked
@@ -216,15 +215,6 @@ export function QueryWorkspace({
   const refresh = useCallback(() => {
     if (sessionId !== null) void rerun(tab.id, sessionId)
   }, [rerun, tab.id, sessionId])
-
-  // The same replay, but for as many rows as the pager needs. The toolbar's own Limit is left
-  // alone: it sizes the *next* Execute, not the result already on screen.
-  const fetchRows = useCallback(
-    (maxRows: number) => {
-      if (sessionId !== null) void rerun(tab.id, sessionId, maxRows)
-    },
-    [rerun, tab.id, sessionId],
-  )
 
   /**
    * A statement picked out of the History pane takes the editor **and the namespace it ran in**: a
@@ -299,12 +289,10 @@ export function QueryWorkspace({
         schemas={schemas}
         namespace={tab.namespace}
         hasSchemas={hasSchemas}
-        rowLimit={tab.rowLimit}
         running={run.running}
         canRun={canRun}
         hasText={hasText}
         onNamespaceChange={(namespace) => retarget(tab.id, namespace)}
-        onRowLimitChange={(rowLimit) => editQuery(tab.id, { rowLimit })}
         onExecute={() => start(false)}
         onExplain={() => start(true)}
         onFormat={format}
@@ -315,7 +303,7 @@ export function QueryWorkspace({
       {/* Under the toolbar and over both halves of the tab, because a run belongs to the tab and
           not to the pane its rows will land in: a reader watching the editor sees it as readily as
           one watching the grid. */}
-      {run.running ? <BusyBar label="Running…" /> : null}
+      <RunStrip tabId={tab.id} />
 
       <Split
         id="vibe-db.workarea"
@@ -361,7 +349,6 @@ export function QueryWorkspace({
             profileId={tab.profileId}
             engine={engine}
             onRefresh={refresh}
-            onFetch={fetchRows}
             onStop={() => cancel(tab.id)}
             onPickHistory={pickHistory}
             onPickSnippet={pickSnippet}

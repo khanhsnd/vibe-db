@@ -1,11 +1,9 @@
 import { Bookmark, ListTree, Play, Square, WrapText } from 'lucide-react'
 
 import type { Namespace } from '@/bridge/connections'
-import { DEFAULT_QUERY_ROWS, QUERY_ROW_LIMITS } from '@/bridge/rows'
 import { NamespacePicker } from '@/features/connections/NamespacePicker'
 import { TransactionMenu } from '@/features/results/TransactionMenu'
 import { Button } from '@/shared/ui/Button'
-import { RowLimit } from '@/shared/ui/RowLimit'
 
 interface QueryToolbarProps {
   /**
@@ -20,7 +18,6 @@ interface QueryToolbarProps {
   namespace: Namespace
   /** Whether this engine has a schema below a database, and so a second picker. */
   hasSchemas: boolean
-  rowLimit: number
   running: boolean
   canRun: boolean
   /**
@@ -29,7 +26,6 @@ interface QueryToolbarProps {
    */
   hasText: boolean
   onNamespaceChange: (namespace: Namespace) => void
-  onRowLimitChange: (limit: number) => void
   onExecute: () => void
   onExplain: () => void
   onFormat: () => void
@@ -45,12 +41,10 @@ export function QueryToolbar({
   schemas,
   namespace,
   hasSchemas,
-  rowLimit,
   running,
   canRun,
   hasText,
   onNamespaceChange,
-  onRowLimitChange,
   onExecute,
   onExplain,
   onFormat,
@@ -134,18 +128,6 @@ export function QueryToolbar({
       {sessionId !== null ? (
         <TransactionMenu sessionId={sessionId} namespace={namespace} engine={engine} />
       ) : null}
-
-      <div className="min-w-2 flex-1" />
-
-      <div className="flex shrink-0 items-center text-xs text-muted">
-        <RowLimit
-          label="Limit"
-          presets={QUERY_ROW_LIMITS}
-          fallback={DEFAULT_QUERY_ROWS}
-          value={rowLimit}
-          onChange={onRowLimitChange}
-        />
-      </div>
     </div>
   )
 }

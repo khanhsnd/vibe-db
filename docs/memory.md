@@ -40,5 +40,5 @@ A page of long values is the one thing that ever broke this, and it is measured 
 One thing added since is worth knowing rather than measuring: **a value that is not valid UTF-8 is
 carried as hex, so it costs a little over twice its own size** on the wire and in the grid. It is
 not a choice — bytes that are not text cannot cross a JSON string intact — but it means a page of
-blob columns is a page of hex, and the bound on how much of that is held is the ordinary row limit
-in [decisions.md](decisions.md). Text is unaffected: it stays text.
+blob columns is a page of hex, and what bounds it is a table's page size, or the `LIMIT` a query carries
+([row-limit.md](features/row-limit.md)) — past 4 KB each it is a long value and stays out of the window. Text is unaffected: it stays text.

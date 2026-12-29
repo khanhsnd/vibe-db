@@ -5,7 +5,6 @@ import type { AppError } from '@/bridge/errors'
 import type { StatementOutcome } from '@/bridge/query'
 
 import { useQueriesStore } from './queries'
-import { useSettingsStore } from './settings'
 
 /**
  * One thing the reader sent, and what came back. It is kept whatever became of it — a statement
@@ -45,9 +44,6 @@ export const useConsoleStore = create<ConsoleState>((set) => ({
       database: namespace.database,
       schema: namespace.schema,
       sql,
-      // A console has no Limit control of its own — it is a prompt, not a toolbar — so a line
-      // typed at one reads as much as a fresh query tab would.
-      maxRows: useSettingsStore.getState().settings.queryRows,
       explain: false,
     })
 

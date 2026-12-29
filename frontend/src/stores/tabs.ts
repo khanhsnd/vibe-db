@@ -51,7 +51,6 @@ interface TabBase {
 export interface QueryTab extends TabBase {
   kind: 'query'
   sql: string
-  rowLimit: number
 }
 
 export interface TableTab extends TabBase {
@@ -322,7 +321,7 @@ export const COMPARE_ARROW = '⇄'
  */
 export const MONITOR_EVERY = 5
 
-type QueryEdit = Partial<Pick<QueryTab, 'sql' | 'rowLimit'>>
+type QueryEdit = Partial<Pick<QueryTab, 'sql'>>
 type MonitorEdit = Partial<Pick<MonitorTab, 'pane' | 'every' | 'database'>>
 type FindEdit = Partial<Pick<FindTab, 'text' | 'scope' | 'mode' | 'caseInsensitive'>>
 

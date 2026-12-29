@@ -12,7 +12,6 @@ import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { useConnectionsStore } from '@/stores/connections'
 import { useRecentConnectionsStore } from '@/stores/recentConnections'
-import { useSettingsStore } from '@/stores/settings'
 import { useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore } from '@/stores/tabs'
 
@@ -91,7 +90,6 @@ export function StartPage({ onOpenConnection, onNewConnection, onNewQuery }: Sta
       profileId: entry.profileId,
       namespace: namespaceOf(entry.database, entry.schema),
       sql: entry.sql,
-      rowLimit: useSettingsStore.getState().settings.queryRows,
     })
   }
 
@@ -110,7 +108,6 @@ export function StartPage({ onOpenConnection, onNewConnection, onNewQuery }: Sta
           namespaceOf(target.database))
         : namespaceOf(''),
       sql: snippet.body,
-      rowLimit: useSettingsStore.getState().settings.queryRows,
     })
   }
 

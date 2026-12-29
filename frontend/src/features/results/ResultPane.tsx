@@ -4,12 +4,12 @@ import { AlertTriangle, CheckCircle2, CircleSlash, Terminal } from 'lucide-react
 import { AppError, type ErrorCode } from '@/bridge/errors'
 import { rowExport, type ExportFormat } from '@/bridge/export'
 import { failedStatement, queries, type QueryResult } from '@/bridge/query'
-import { ALL_ROWS } from '@/bridge/rows'
 import type { TableColumn } from '@/bridge/tables'
 import { cn } from '@/lib/cn'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { Empty } from '@/shared/ui/Empty'
 import { ErrorStrip } from '@/shared/ui/ErrorStrip'
+import { RunningCat } from '@/shared/ui/RunningCat'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import type { QueryRun } from '@/stores/queries'
 import { useReadOnlySession } from '@/stores/connections'
@@ -54,12 +54,10 @@ interface ResultPaneProps {
   run: QueryRun
   sessionId: string | null
   onRefresh: () => void
-  /** Replays the statement asking for this many rows, so the pager can reach past the first read. */
-  onFetch: (maxRows: number) => void
   onStop: () => void
 }
 
-export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }: ResultPaneProps) {
+export function ResultPane({ tabId, run, sessionId, onRefresh, onStop }: ResultPaneProps) {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [sort, setSort] = useState<readonly SortKey[]>(NO_SORT)
   const [columnOrder, setColumnOrder] = useState<string[]>(NO_ORDER)
@@ -180,28 +178,14 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }
     )
   }
 
-  /**
-   * The fetch is a prefix of the result and the pager grows it: a page beyond what the last read
-   * returned replays the statement asking for enough rows to fill it. Everything already held is
-   * still paged in memory, so only reaching past the prefix costs a read.
-   */
-  const reach = (page: number, size: number) => {
-    if (grid === null || !grid.truncated) return
-
-    if (size === ALL_ROWS) onFetch(ALL_ROWS)
-    else if ((page + 1) * size > grid.rows.length) onFetch((page + 1) * size)
-  }
-
   const changePage = (next: number) => {
     setSelection(null)
     paged.goToPage(next)
-    reach(next, paged.size)
   }
 
   const changeSize = (next: number) => {
     setSelection(null)
     paged.changeSize(next)
-    reach(0, next)
   }
 
   /**
@@ -306,9 +290,15 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }
             <SuccessPanel rowsAffected={result.rowsAffected} />
           ) : (
             <Empty
-              icon={<Terminal size={24} strokeWidth={1.5} />}
+              icon={
+                running ? <RunningCat size={24} /> : <Terminal size={24} strokeWidth={1.5} />
+              }
               title={running ? 'Running…' : 'No results yet'}
-              hint="Execute a statement to see its rows here. Errors appear in this panel too."
+              hint={
+                running
+                  ? 'Rows appear here as soon as the first ones arrive.'
+                  : 'Execute a statement to see its rows here. Errors appear in this panel too.'
+              }
             />
           )}
         </SplitPanel>
@@ -368,7 +358,6 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onFetch, onStop }
             page={paged.page}
             size={paged.size}
             total={paged.total}
-            partial={grid.truncated}
             loading={running}
             onPageChange={changePage}
             onSizeChange={changeSize}

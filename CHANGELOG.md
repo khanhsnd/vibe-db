@@ -8,6 +8,18 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Fixed
+- A query over a large table no longer waits for rows it is not going to show. It used to stop at its
+  row limit and then sit while the driver read the rest of the table and threw it away.
+- The strip under the toolbar keeps moving while a query runs on a machine with animation effects
+  turned off, where it used to stand still and look like a frozen window.
+
+### Changed
+- A query has no row limit: the Limit dropdown and its option are gone, and every row a statement
+  returns is read. A `LIMIT` in the statement is what bounds one.
+- The first rows of a query appear while the rest are still arriving, the strip counts the seconds and
+  the rows, and Stop keeps the rows that had arrived.
+
 ## [1.13.3] - 2026-12-29
 
 ### Fixed

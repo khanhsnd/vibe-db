@@ -206,12 +206,15 @@
   belongs to the one thing whose job is to be noticed. It is drawn where the *tab's* toolbar is
   rather than over the grid, because a run belongs to the tab: the three that draw it are [the query
   tab](features/query-tab.md), the console and [the table tab](features/table-tab.md), each passing
-  the words it wants — `Running…`, or `Loading <table>…`. Nothing re-renders while it runs
-  (`.busy-bar` and `.cat-run` in `index.css`), and its two colours are the accent and the danger
+  the words it wants — `Running…`, or `Loading <table>…`. **A clock runs beside the words**, and a
+  query's count of rows with it (`features/results/RunStrip`): a word standing still looks the same
+  over a frozen app as over a busy one, and a climbing number does not. Nothing outside the strip
+  re-renders while it runs (`.busy-bar` and `.cat-run` in `index.css`), and its two colours are the accent and the danger
   tone the app already uses for *go* and *stop*, so a line in motion cannot be read as a red strip
   saying something is wrong. A reader who asked for less motion (`prefers-reduced-motion`) gets the
-  segment standing still across the whole track and the cat standing on the spot, the query being no
-  less out either way.
+  line breathing across the whole track rather than sweeping it, and the cat running slower. **It never
+  stands still**: Windows sets that preference for everybody who turned its animation effects off, and
+  a strip that did not move told those readers the app had hung.
 - **The cat is `shared/ui/RunningCat`**, and it is only ever the strip's: a sixteen-pixel silhouette
   running on the spot where a `Loader2` used to spin. A spinner is the same shape on every surface
   of every app and so reads as furniture; a cat mid-stride is a thing a reader *notices*, which is

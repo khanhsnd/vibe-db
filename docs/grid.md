@@ -440,10 +440,8 @@ Every grid sits above one `GridFooter`, which is where a row is *acted on* rathe
   `Escape` puts the box back to the page the grid is showing. Only where the rows come from differs
   — the table view walks the server, and a query result is paged inside `usePageWindow` out of the
   rows it already holds — and `paging.ts` is the arithmetic all four of them share, so the arrows
-  and the words under them cannot disagree on where a page begins. `partial` is what keeps `Next`
-  alive on the last page: the total is a floor rather than a count, so the caller can go and fetch
-  the rest, and a *typed* page past that floor is allowed for the same reason. Beside the box is
-  `/ 129`, how many pages there are, with a `+` where the total is a floor.
+  and the words under them cannot disagree on where a page begins. Beside the box is
+  `/ 129`, how many pages there are.
 - **The page size is a dropdown that says what it is** — `100 / page` — rather than a gear, so the
   size in force is read without a press; what it offers and how `All rows…` is guarded is
   [the row limit](features/row-limit.md).
@@ -520,9 +518,10 @@ the one place the app shows a *sample* rather than an answer.
   documents run to megabytes still costs kilobytes to sample.
 - **A bounded read shows everything it read.** The page's own documents are merged into that list, so
   a field the sample missed still gets a column the moment a page returns it.
-- **A streamed read cannot**, and this is the one visible limit. `All` pushes its rows as batches and
+- **A streamed page of a collection cannot**, and this is the one visible limit. `All` pushes its rows as batches and
   the header goes over before the first of them, so its columns are the sampled ones — a field outside
-  the sample is not drawn for that read. A bounded page of the same rows shows it.
+  the sample is not drawn for that read. A bounded page of the same rows shows it, and so does a query, whose header
+  [grows as it is read](features/row-limit.md#a-query-is-streamed).
 - **A nested value is one column**, drawn in the shell's notation. A column per path would give two
   documents of one collection different columns, which is the one thing a grid cannot draw.
 

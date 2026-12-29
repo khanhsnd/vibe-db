@@ -135,7 +135,7 @@ func (s *session) onCollection(
 		if err != nil {
 			return driver.QueryResult{}, err
 		}
-		return s.cursor(ctx, query.MaxRows, func() (*mgo.Cursor, error) {
+		return s.cursor(ctx, query, func() (*mgo.Cursor, error) {
 			return collection.Aggregate(ctx, pipeline)
 		})
 
@@ -149,12 +149,12 @@ func (s *session) onCollection(
 		return s.distinct(ctx, query, one)
 
 	case "getindexes":
-		return s.cursor(ctx, query.MaxRows, func() (*mgo.Cursor, error) {
+		return s.cursor(ctx, query, func() (*mgo.Cursor, error) {
 			return collection.Indexes().List(ctx)
 		})
 
 	case "stats":
-		return s.aggregated(ctx, query.MaxRows, collection, bson.D{
+		return s.aggregated(ctx, query, collection, bson.D{
 			{Key: "$collStats", Value: bson.D{{Key: "storageStats", Value: bson.D{}}}},
 		})
 
@@ -275,7 +275,7 @@ func (s *session) onDatabase(
 		if err != nil {
 			return driver.QueryResult{}, err
 		}
-		return s.cursor(ctx, query.MaxRows, func() (*mgo.Cursor, error) {
+		return s.cursor(ctx, query, func() (*mgo.Cursor, error) {
 			return s.database(query.Namespace).Aggregate(ctx, pipeline)
 		})
 
@@ -336,7 +336,7 @@ func (s *session) find(
 		known = nil
 	}
 
-	result, err := s.read(ctx, query.MaxRows, known, func() (*mgo.Cursor, error) {
+	result, err := s.read(ctx, query, known, func() (*mgo.Cursor, error) {
 		return s.collection(query.Namespace, one.Collection).Find(ctx, one.Filter(), opts)
 	})
 	if err != nil {
@@ -379,17 +379,17 @@ func (s *session) attachSource(
 // being the whole collection.
 func (s *session) cursor(
 	ctx context.Context,
-	maxRows int,
+	query driver.Query,
 	open func() (*mgo.Cursor, error),
 ) (driver.QueryResult, error) {
-	return s.read(ctx, maxRows, nil, open)
+	return s.read(ctx, query, nil, open)
 }
 
 // read is cursor with a header to start from — the collection's own fields, for the one command whose
 // documents are that collection's; see find.
 func (s *session) read(
 	ctx context.Context,
-	maxRows int,
+	query driver.Query,
 	known []driver.Column,
 	open func() (*mgo.Cursor, error),
 ) (driver.QueryResult, error) {
@@ -398,7 +398,7 @@ func (s *session) read(
 		return driver.QueryResult{}, translateError(err)
 	}
 
-	rows, err := collect(ctx, found, known, maxRows, nil)
+	rows, err := collect(ctx, found, known, query.MaxRows, query.Stream)
 	if err != nil {
 		return driver.QueryResult{}, err
 	}
@@ -411,11 +411,11 @@ func (s *session) read(
 
 func (s *session) aggregated(
 	ctx context.Context,
-	maxRows int,
+	query driver.Query,
 	collection *mgo.Collection,
 	stage bson.D,
 ) (driver.QueryResult, error) {
-	return s.cursor(ctx, maxRows, func() (*mgo.Cursor, error) {
+	return s.cursor(ctx, query, func() (*mgo.Cursor, error) {
 		return collection.Aggregate(ctx, []bson.D{stage})
 	})
 }
@@ -439,7 +439,9 @@ func (s *session) distinct(
 		{{Key: "$sort", Value: bson.D{{Key: idField, Value: 1}}}},
 	}
 
-	result, err := s.cursor(ctx, query.MaxRows, func() (*mgo.Cursor, error) {
+	// The list is answered whole: its one column is renamed below, after the header has been read.
+	query.Stream = nil
+	result, err := s.cursor(ctx, query, func() (*mgo.Cursor, error) {
 		return s.collection(query.Namespace, one.Collection).Aggregate(ctx, pipeline)
 	})
 	if err != nil {

@@ -66,7 +66,7 @@ export function readQuery(held: unknown): SavedQuery[] {
   const one = held as Record<string, unknown>
 
   if (typeof one.title !== 'string' || typeof one.profileId !== 'string') return []
-  if (typeof one.sql !== 'string' || typeof one.rowLimit !== 'number') return []
+  if (typeof one.sql !== 'string') return []
 
   return [
     {
@@ -75,7 +75,6 @@ export function readQuery(held: unknown): SavedQuery[] {
       profileId: one.profileId,
       namespace: readNamespace(one.namespace),
       sql: one.sql,
-      rowLimit: one.rowLimit,
     },
   ]
 }

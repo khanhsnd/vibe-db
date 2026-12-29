@@ -24,7 +24,6 @@ import { Loading } from '@/shared/ui/Loading'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import { databaseKey, useConnectionsStore } from '@/stores/connections'
 import { IDLE_SEARCH, useSearchesStore, type SearchRun } from '@/stores/searches'
-import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore, type FindTab } from '@/stores/tabs'
 
 const numbers = new Intl.NumberFormat('en-US')
@@ -124,7 +123,6 @@ export function FindInSchemaView({ tab }: { tab: FindTab }) {
       profileId: tab.profileId,
       namespace: tab.namespace,
       sql: hit.statement,
-      rowLimit: useSettingsStore.getState().settings.queryRows,
     })
   }
 

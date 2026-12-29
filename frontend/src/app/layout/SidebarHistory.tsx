@@ -8,7 +8,6 @@ import { cn } from '@/lib/cn'
 import { useClosedQueriesStore } from '@/stores/closedQueries'
 import { useConnectionsStore } from '@/stores/connections'
 import { useQueriesStore } from '@/stores/queries'
-import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore } from '@/stores/tabs'
 
 /** How many statements that ran the section lists: the newest, the rest being the History pane's. */
@@ -49,7 +48,6 @@ export function SidebarHistory() {
       profileId: entry.profileId,
       namespace: namespaceOf(entry.database, entry.schema),
       sql: entry.sql,
-      rowLimit: useSettingsStore.getState().settings.queryRows,
     })
 
   return (

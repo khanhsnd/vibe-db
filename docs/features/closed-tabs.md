@@ -10,7 +10,7 @@ closes, and can be opened again from the sidebar, from **File ▸ Reopen Closed 
 
 ## What is kept
 
-- **Its title, connection, namespace, buffer and row limit** — exactly what the strip keeps of an open
+- **Its title, connection, namespace and buffer** — exactly what the strip keeps of an open
   tab, so a reopened tab is the tab that was closed, pointed where it was. Its result is not kept, for
   the reason a restored tab's is not.
 - **Only a query tab, and only one with text in it.** An empty buffer has nothing to give back, and

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 
-import { PAGE_SIZES, QUERY_ROW_LIMITS } from '@/bridge/rows'
+import { PAGE_SIZES } from '@/bridge/rows'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
@@ -194,24 +194,6 @@ function Records({ settings, update }: SectionProps) {
               {PAGE_SIZES.map((size) => (
                 <option key={size} value={size}>
                   {size}
-                </option>
-              ))}
-            </SelectInput>
-          </div>
-        )}
-      </Field>
-
-      <Field label="Query row limit" inline hint="What a query tab caps its read at.">
-        {(controlId) => (
-          <div className="w-32">
-            <SelectInput
-              id={controlId}
-              value={String(settings.queryRows)}
-              onChange={(event) => update({ queryRows: Number(event.target.value) })}
-            >
-              {QUERY_ROW_LIMITS.map((rows) => (
-                <option key={rows} value={rows}>
-                  {rows}
                 </option>
               ))}
             </SelectInput>

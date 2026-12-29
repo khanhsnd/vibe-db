@@ -21,11 +21,6 @@ interface GridPagerProps {
   page: number
   size: number
   total: number
-  /**
-   * The total is a floor rather than a count, because the read stopped at a cap. Next then
-   * stays alive on the last page, since the caller can go and fetch what is missing.
-   */
-  partial?: boolean
   loading?: boolean
   onPageChange: (page: number) => void
   onSizeChange: (size: number) => void
@@ -41,14 +36,11 @@ export function GridPager({
   page,
   size,
   total,
-  partial = false,
   loading = false,
   onPageChange,
   onSizeChange,
 }: GridPagerProps) {
   const last = pageCount(size, total) - 1
-  // All is one page by definition, so only a bounded window can be walked past what is held.
-  const beyond = partial && size !== ALL_ROWS
 
   return (
     <div className="flex shrink-0 items-center gap-0.5">
@@ -70,21 +62,18 @@ export function GridPager({
       <PageBox
         page={page}
         last={last}
-        // A floor is not a ceiling: a page past a partial total is one the caller can still fetch.
-        max={beyond ? Number.MAX_SAFE_INTEGER : last}
         disabled={loading}
         onPageChange={onPageChange}
       />
-      {/* How many pages there are, beside the one in force rather than in its tooltip alone. A
-          total that is only a floor says so with a `+`, as the status line's count does. */}
+      {/* How many pages there are, beside the one in force rather than in its tooltip alone. */}
       <span className="mr-1 font-mono text-xs text-muted tabular-nums">
-        {`/ ${numbers.format(last + 1)}${beyond ? '+' : ''}`}
+        {`/ ${numbers.format(last + 1)}`}
       </span>
 
       <IconButton
         label="Next page"
         icon={<ChevronRight size={14} />}
-        disabled={loading || (page >= last && !beyond)}
+        disabled={loading || page >= last}
         onClick={() => onPageChange(page + 1)}
       />
       <IconButton
@@ -94,7 +83,7 @@ export function GridPager({
         onClick={() => onPageChange(last)}
       />
 
-      <PageSize size={size} total={total} partial={partial} onSizeChange={onSizeChange} />
+      <PageSize size={size} total={total} onSizeChange={onSizeChange} />
     </div>
   )
 }
@@ -102,7 +91,6 @@ export function GridPager({
 interface PageBoxProps {
   page: number
   last: number
-  max: number
   disabled: boolean
   onPageChange: (page: number) => void
 }
@@ -112,14 +100,14 @@ interface PageBoxProps {
  * so that clearing the box does not fight the page the grid is showing, and it is dropped on
  * commit: what is then displayed is the page the caller settled on, which may be a clamped one.
  */
-function PageBox({ page, last, max, disabled, onPageChange }: PageBoxProps) {
+function PageBox({ page, last, disabled, onPageChange }: PageBoxProps) {
   const [draft, setDraft] = useState<string | null>(null)
 
   const commit = () => {
     const asked = Number(draft)
     setDraft(null)
     if (draft !== null && Number.isInteger(asked) && asked >= 1) {
-      onPageChange(Math.min(asked - 1, max))
+      onPageChange(Math.min(asked - 1, last))
     }
   }
 
@@ -145,7 +133,7 @@ function PageBox({ page, last, max, disabled, onPageChange }: PageBoxProps) {
 const PAGE_SIZES = [50, 100, 500, 1000] as const
 
 /**
- * Past this many rows, or where the total is only a floor, asking for every row is asked twice:
+ * Past this many rows, asking for every row is asked twice:
  * it is one press from a read that holds the whole table at once.
  */
 const CONFIRM_ALL_ABOVE = 50_000
@@ -157,18 +145,16 @@ const CUSTOM = 'custom'
  * without a press. Picking a size applies it; `Custom…` opens a box beside it that applies on
  * `Enter` or on leaving it, never per keystroke, because on a table tab every size is a read of the
  * server and typing `1000` would otherwise be four of them. `All rows…` is set apart by a rule and
- * by its ellipsis: it is a different kind of read rather than a bigger one, and on a large table, or
- * one whose total is a floor, it is confirmed first.
+ * by its ellipsis: it is a different kind of read rather than a bigger one, and on a large table it
+ * is confirmed first.
  */
 function PageSize({
   size,
   total,
-  partial,
   onSizeChange,
 }: {
   size: number
   total: number
-  partial: boolean
   onSizeChange: (size: number) => void
 }) {
   const [custom, setCustom] = useState(false)
@@ -184,7 +170,7 @@ function PageSize({
       return
     }
     const rows = Number(choice)
-    if (rows === ALL_ROWS && (partial || total > CONFIRM_ALL_ABOVE)) {
+    if (rows === ALL_ROWS && total > CONFIRM_ALL_ABOVE) {
       setConfirming(true)
       return
     }
@@ -246,9 +232,7 @@ function PageSize({
           className="z-50 flex w-72 flex-col gap-2.5 rounded-md border border-line-strong bg-elevated p-3 text-sm text-fg shadow-[var(--shadow-overlay)]"
         >
           <p>
-            {partial
-              ? 'Read every row? The total so far is only a floor.'
-              : `Read all ${numbers.format(total)} rows at once?`}
+            {`Read all ${numbers.format(total)} rows at once?`}
           </p>
           <p className="text-xs text-muted">
             Every row is read and held in one page. On a large table that can take a while and use

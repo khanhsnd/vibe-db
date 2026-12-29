@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 import { prefs } from '@/bridge/prefs'
-import { DEFAULT_PAGE_SIZE, DEFAULT_QUERY_ROWS } from '@/bridge/rows'
+import { DEFAULT_PAGE_SIZE } from '@/bridge/rows'
 import {
   applyDataFont,
   applyTheme,
@@ -18,8 +18,6 @@ export interface Settings {
   wordWrap: boolean
   /** How many rows a page holds when a tab opens — a table read and a query result alike. */
   pageSize: number
-  /** The cap a new query tab starts with. */
-  queryRows: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,7 +25,6 @@ export const DEFAULT_SETTINGS: Settings = {
   font: DEFAULT_DATA_FONT,
   wordWrap: true,
   pageSize: DEFAULT_PAGE_SIZE,
-  queryRows: DEFAULT_QUERY_ROWS,
 }
 
 const SETTINGS_KEY = 'vibe-db.settings'
@@ -45,17 +42,19 @@ function stored(): Settings {
 
   try {
     // `translucent` and `opacity` belonged to a translucent window this version no longer has, and
-    // `layout` to a choice of three window arrangements where there is now one; they are left
-    // behind here so the next save drops them from the file.
+    // `layout` to a choice of three window arrangements where there is now one, and `queryRows` to a
+    // cap on what a query read; they are left behind here so the next save drops them.
     const {
       translucent: _translucent,
       opacity: _opacity,
       layout: _layout,
+      queryRows: _queryRows,
       ...parsed
     } = JSON.parse(raw) as Partial<Settings> & {
       translucent?: unknown
       opacity?: unknown
       layout?: unknown
+      queryRows?: unknown
     }
     return {
       ...legacy,
