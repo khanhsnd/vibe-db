@@ -75,6 +75,7 @@ export function App() {
   const openTables = useTabsStore((s) => s.openTables)
   const openBackups = useTabsStore((s) => s.openBackups)
   const openAccounts = useTabsStore((s) => s.openAccounts)
+  const openNewAccount = useTabsStore((s) => s.openNewAccount)
   const openMonitor = useTabsStore((s) => s.openMonitor)
   const openConsole = useTabsStore((s) => s.openConsole)
   const openCompare = useTabsStore((s) => s.openCompare)
@@ -505,6 +506,7 @@ export function App() {
       onDiagram: openDiagram,
       onBackups: openBackups,
       onAccounts: openAccounts,
+      onNewAccount: openNewAccount,
       onMonitor: openMonitor,
       onDump: (targets, withData) => setDumpFrom({ targets, withData }),
       onNewQuery: openQuery,

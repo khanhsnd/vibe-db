@@ -189,10 +189,15 @@ export interface LogTab extends TabBase {
  * `account` is which row of the list the editor below is open on, and is the tab's own state
  * rather than its identity: there is **one** of these per connection, and picking a second account
  * moves the editor rather than opening a second tab — the arrangement a comparison's `mode` has.
+ *
+ * `creating` is the tab given over to an account the server does not have yet. It is here rather
+ * than in the view because the tree's `New User…` asks for it too, and `account` is left alone while
+ * it is on so that a Cancel goes back to whoever was being read.
  */
 export interface AccountsTab extends TabBase {
   kind: 'accounts'
   account: AccountRef | null
+  creating: boolean
 }
 
 /**
@@ -349,8 +354,12 @@ interface TabsState {
    * the open rather than being part of what identifies the tab.
    */
   openAccounts: (profileId: string, account?: AccountRef) => string
-  /** Moves the editor to another account, or off one entirely. */
+  /** Opens the accounts of a connection with the form for a new one filling the tab. */
+  openNewAccount: (profileId: string) => string
+  /** Moves the editor to another account, or off one entirely. Either way nothing is being made. */
   setAccount: (id: string, account: AccountRef | null) => void
+  /** Gives the tab over to a new account, or back to the list. */
+  setCreatingAccount: (id: string, creating: boolean) => void
   /**
    * Opens the server monitor of a connection, on the pane named. One tab per connection: a second
    * pane is the same tab with its own moved, which is why the pane is passed to the open rather than
@@ -569,6 +578,7 @@ export const useTabsStore = create<TabsState>((set, get) => ({
       profileId,
       namespace: NO_NAMESPACE,
       account: account ?? null,
+      creating: false,
     })
     // A connection already open is revealed rather than opened again, so the account the reader
     // just picked is the one the editor lands on — the arrangement openCompare has with its mode.
@@ -576,10 +586,23 @@ export const useTabsStore = create<TabsState>((set, get) => ({
     return id
   },
 
+  openNewAccount: (profileId) => {
+    const id = get().openAccounts(profileId)
+    get().setCreatingAccount(id, true)
+    return id
+  },
+
   setAccount: (id, account) =>
     set((s) => ({
       tabs: s.tabs.map((tab) =>
-        tab.id === id && tab.kind === 'accounts' ? { ...tab, account } : tab,
+        tab.id === id && tab.kind === 'accounts' ? { ...tab, account, creating: false } : tab,
+      ),
+    })),
+
+  setCreatingAccount: (id, creating) =>
+    set((s) => ({
+      tabs: s.tabs.map((tab) =>
+        tab.id === id && tab.kind === 'accounts' ? { ...tab, creating } : tab,
       ),
     })),
 

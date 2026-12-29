@@ -5,6 +5,8 @@ import { ICON } from '@/shared/ui/menuIcons'
 
 interface AccountHandlers {
   open: (profileId: string, account?: AccountRef) => void
+  /** Opens the form for an account the server does not have yet. */
+  create: (profileId: string) => void
   refresh: () => void
   remove: (account: AccountRef) => void
   /** What this engine calls an account — `User` on five of them, `Role` on PostgreSQL. */
@@ -33,7 +35,8 @@ export function accountItems(node: TreeNode, on: AccountHandlers): MenuItem[] {
       {
         label: `New ${on.label}…`,
         icon: ICON.add,
-        onSelect: () => on.open(node.profileId),
+        writes: true,
+        onSelect: () => on.create(node.profileId),
       },
       {
         label: `${on.label} List`,
@@ -56,7 +59,8 @@ export function accountItems(node: TreeNode, on: AccountHandlers): MenuItem[] {
     {
       label: `New ${on.label}…`,
       icon: ICON.add,
-      onSelect: () => on.open(node.profileId),
+      writes: true,
+      onSelect: () => on.create(node.profileId),
     },
     {
       label: `Delete ${on.label}`,

@@ -202,11 +202,11 @@ export function AccountEditor({ sessionId, profileId, account, onSaved }: Accoun
         <span className="flex-1" />
         <Button
           variant="primary"
-          icon={ICON.migrate}
+          icon={account === null ? ICON.add : ICON.migrate}
           disabled={busy || changes.length === 0 || draft.ref.name.trim() === ''}
           onClick={save}
         >
-          Apply
+          {account === null ? `Create ${info.accountLabel}` : 'Apply'}
         </Button>
       </div>
 

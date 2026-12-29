@@ -23,6 +23,9 @@ import { AccountEditor } from './AccountEditor'
  *
  * There is **one of these per connection**, and picking a second account moves the editor rather
  * than opening a second tab: an account belongs to the server, and the server is what the tab is.
+ *
+ * A **new** account takes the whole tab instead of the half below the list. It is about no row
+ * above it, and a form that appeared under a list the reader was looking at went unseen.
  */
 export function AccountsView({ tab, sessionId }: { tab: AccountsTab; sessionId: string }) {
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -37,15 +40,11 @@ export function AccountsView({ tab, sessionId }: { tab: AccountsTab; sessionId: 
 
   const ask = useSchemaStore((s) => s.ask)
   const setAccount = useTabsStore((s) => s.setAccount)
+  const setCreating = useTabsStore((s) => s.setCreatingAccount)
 
   useEffect(() => {
     void loadAccounts(tab.profileId)
   }, [loadAccounts, tab.profileId])
-
-  // `creating` is a *new* account rather than one of the rows, and it is the tab's own state
-  // because there is nothing on the server for the tab to be pointed at yet.
-  const [creating, setCreating] = useState(false)
-  const open = creating ? null : tab.account
 
   const refAt = (row: number): AccountRef | undefined => list?.refs[row]
   const focus = focusOf(selection)
@@ -53,9 +52,7 @@ export function AccountsView({ tab, sessionId }: { tab: AccountsTab; sessionId: 
 
   const pick = (row: number) => {
     const ref = refAt(row)
-    if (!ref) return
-    setCreating(false)
-    setAccount(tab.id, ref)
+    if (ref) setAccount(tab.id, ref)
   }
 
   const remove = () => {
@@ -81,6 +78,32 @@ export function AccountsView({ tab, sessionId }: { tab: AccountsTab; sessionId: 
     ? { columns: list.columns.map((column) => ({ ...column, readOnly: true })), rows: list.rows }
     : null
 
+  if (tab.creating) {
+    return (
+      <div className="flex h-full min-h-0 flex-col bg-canvas">
+        <div className="flex shrink-0 items-center gap-2 border-b border-line bg-bar px-3 py-2">
+          <h2 className="text-base font-semibold text-fg">New {info.accountLabel}</h2>
+          <span className="flex-1" />
+          <Button onClick={() => setCreating(tab.id, false)}>Cancel</Button>
+        </div>
+        <div className="min-h-0 flex-1">
+          <AccountEditor
+            sessionId={sessionId}
+            profileId={tab.profileId}
+            account={null}
+            onSaved={(ref) => {
+              // The list has been read again, so the row that was picked may be somebody else's now.
+              setSelection(null)
+              setAccount(tab.id, ref)
+            }}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  const open = tab.account
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
       <div
@@ -90,10 +113,7 @@ export function AccountsView({ tab, sessionId }: { tab: AccountsTab; sessionId: 
         <Button
           variant="subtle"
           icon={ICON.add}
-          onClick={() => {
-            setCreating(true)
-            setAccount(tab.id, null)
-          }}
+          onClick={() => setCreating(tab.id, true)}
         >
           New {info.accountLabel}
         </Button>
@@ -142,23 +162,19 @@ export function AccountsView({ tab, sessionId }: { tab: AccountsTab; sessionId: 
           <SplitHandle orientation="vertical" />
 
           <SplitPanel id="editor" defaultSize={60} minSize={20}>
-            {open === null && !creating ? (
+            {open === null ? (
               <Empty
                 title={`No ${info.accountLabel.toLowerCase()} picked`}
                 hint="Pick one above to read what it may do, or make a new one."
               />
             ) : (
               <AccountEditor
-                // A new account and an existing one are two editors, not one with its fields
-                // cleared: the key is what makes a Save mean create rather than alter.
-                key={open ? `${open.name} ${open.host} ${open.database}` : 'new'}
+                // Each account is an editor of its own, so one's draft is never drawn over another.
+                key={`${open.name} ${open.host} ${open.database}`}
                 sessionId={sessionId}
                 profileId={tab.profileId}
                 account={open}
-                onSaved={(ref) => {
-                  setCreating(false)
-                  setAccount(tab.id, ref)
-                }}
+                onSaved={(ref) => setAccount(tab.id, ref)}
               />
             )}
           </SplitPanel>

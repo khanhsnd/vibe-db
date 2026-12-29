@@ -6,7 +6,7 @@
 
 Every server this app talks to keeps a list of who may connect to it and what each of them may
 touch. The `Users` folder under a connection opens onto that list, and the editor below it is where
-one is made, changed and dropped.
+one is changed.
 
 **It hangs off the connection and not off a database**, which is the only honest place for it: an
 account belongs to the server, and the tree's other levels are all namespaces. It is the one folder
@@ -82,6 +82,18 @@ adapter [a pool per database](engines.md#how-deep-the-tree-goes).
 privilege meets an empty folder and a sentence in the bar, never a broken tree: MySQL falls back
 from `mysql.user` to the grant tables, Oracle from the `dba_` views to the `user_` and `all_` ones,
 and MongoDB from every database to its own.
+
+## Making one
+
+**A new account takes the whole tab**, under its own title, with a `Cancel` beside it and a button
+that says `Create User`. It is not drawn in the half below the list, where an existing one is edited:
+a new account is about no row above it, and a form that appeared underneath a list the reader was
+looking at was not seen to have appeared at all. `New User` on the toolbar and `New User…` in the
+tree both open it.
+
+`Cancel` goes back to the list and to whichever account was open before. Creating one goes back to
+the list too, with the new account open in the editor below it. On a [read-only
+connection](read-only.md) the tree does not offer `New User…`, making one being a write.
 
 ## Changing one
 

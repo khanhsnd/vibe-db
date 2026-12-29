@@ -71,6 +71,8 @@ interface TreeMenuActions {
   onBackups: (profileId: string, namespace: Namespace) => void
   /** Opens the accounts of a connection, on one of them where the row named one. */
   onAccounts: (profileId: string, account?: AccountRef) => void
+  /** Opens the form for a new account of a connection. */
+  onNewAccount: (profileId: string) => void
   /** Opens what a connection's server is doing, on the pane named. */
   onMonitor: (profileId: string, pane?: MonitorPane) => void
   onDump: (targets: DumpTarget[], withData: boolean) => void
@@ -205,6 +207,7 @@ export function useTreeMenu(
     onDiagram,
     onBackups,
     onAccounts,
+    onNewAccount,
     onMonitor,
     onDump,
     onNewQuery,
@@ -275,6 +278,7 @@ export function useTreeMenu(
         if (!sessions[node.profileId]) return []
         return accountItems(node, {
           open: onAccounts,
+          create: onNewAccount,
           refresh: () => void refreshAccounts(node.profileId),
           remove: (ref) =>
             ask({
@@ -769,6 +773,7 @@ export function useTreeMenu(
       onDiagram,
       onBackups,
       onAccounts,
+      onNewAccount,
       onDump,
       picked,
       pickedNamespaces,
