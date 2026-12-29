@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-29
+
 ### Fixed
 - A query over a large table no longer waits for rows it is not going to show. It used to stop at its
   row limit and then sit while the driver read the rest of the table and threw it away.
