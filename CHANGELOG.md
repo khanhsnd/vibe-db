@@ -8,6 +8,17 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-12-29
+
+### Fixed
+- Reading rows with very long values — a thousand rows of large JSON, say — no longer freezes the
+  window or takes gigabytes of memory. A value over 4 KB is sent to the grid as its beginning and
+  read whole when it is viewed, edited, copied or exported.
+
+### Changed
+- A click on such a value selects it instead of opening a one-line box over it; `Enter` opens it in
+  the Cell Editor.
+
 ## [1.13.2] - 2026-12-25
 
 ### Fixed
