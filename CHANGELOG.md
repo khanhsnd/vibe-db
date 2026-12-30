@@ -8,6 +8,18 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-30
+
+### Added
+- Find in a cell's value: `Ctrl+F` in the Cell Editor, or its new **Find** button, searches the `Raw`,
+  `JSON` and `Document` views with the SQL editor's own panel, and replaces where the value can be
+  written. **View Value**, the Record panel's JSON and a query plan's JSON answer to `Ctrl+F` too.
+- The Cell Editor of a query result can be moved above, below, left of or right of the grid, by its
+  buttons or by dragging its grip, as a table tab's already could. Both keep the same side.
+
+### Changed
+- The Cell Editor opens wider when it is beside the grid, so the column's name is not squeezed out.
+
 ## [1.14.1] - 2026-12-29
 
 ### Changed
