@@ -8,6 +8,32 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-30
+
+### Added
+- Edits not yet written are no longer lost without a word: refreshing, turning a page, sorting,
+  filtering, running the statement again, closing the tab or disconnecting asks first when a grid is
+  holding any. Closing the window itself still does not ask.
+- A bar under the grid says how many changes are waiting, with **Discard**, **Review** — each old value
+  beside the new one — and **Apply**.
+- With nothing saved, the start page reads a pasted connection string (`postgres://`, `mysql://`,
+  `sqlite://`, `sqlserver://`, `oracle://`, `mongodb://`, `redis://`) and opens the connection form
+  filled in, or starts one from the engine you pick.
+- A query result says how long its statement took.
+
+### Changed
+- The menu bar is now one `☰` button. Its menus that opened nothing are gone.
+- A table's name, environment and toolbar share one line, and rows are 24 px instead of 28, so more of
+  the table is on the screen.
+- Icons on the bars are grey, leaving colour to the tree and the column headers. `Connected` is said
+  once, as `1 of 2 connected`; the pill appears only when a connection is not open.
+- White text on buttons and on the focused cell is easier to read in the dark theme.
+
+### Fixed
+- Opening a SQLite file no longer asks for a password, and its row in the tree shows the file's name
+  instead of `:0`.
+- A connection's name in the tree is no longer cut short to make room for its address.
+
 ## [1.15.0] - 2026-12-30
 
 ### Added
