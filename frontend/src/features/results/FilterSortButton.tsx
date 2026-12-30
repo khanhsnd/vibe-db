@@ -24,14 +24,14 @@ export function FilterSortButton({ shown, onToggle, count }: FilterSortButtonPro
   return (
     <Button
       variant="toolbar"
-      icon={<SlidersHorizontal size={14} className="text-accent" />}
+      icon={<SlidersHorizontal size={14} className="text-muted" />}
       aria-pressed={shown}
       onClick={onToggle}
       className={cn(shown && 'bg-selected text-fg')}
     >
       Filter &amp; Sort
       {count > 0 ? (
-        <span className="rounded-full bg-accent px-1.5 text-2xs text-on-accent">{count}</span>
+        <span className="rounded-full bg-accent-solid px-1.5 text-2xs text-on-accent">{count}</span>
       ) : null}
     </Button>
   )

@@ -8,7 +8,8 @@ import { longValues } from '@/bridge/values'
 import { activeFilter, type Group } from '@/features/results/filter'
 import type { SortKey } from '@/features/results/resultSet'
 import { useTableRowsStore } from '@/stores/tableRows'
-import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
+import { IDLE_VIEW, useTableViewsStore, type TableView } from '@/stores/tableViews'
+import { guardUnsaved } from '@/stores/unsaved'
 
 /** A read of every row, while it runs: what to stop, and how many rows have arrived so far. */
 export interface RowFetch {
@@ -175,30 +176,41 @@ export function useTableData(
    * nonce is what re-runs it, a request that has not changed being exactly the case Refresh is for.
    */
   const refresh = useCallback(() => {
-    markStale(tabId)
-    setNonce((current) => current + 1)
+    guardUnsaved([tabId], 'refresh', () => {
+      markStale(tabId)
+      setNonce((current) => current + 1)
+    })
   }, [markStale, tabId])
 
-  const goToPage = useCallback(
-    (next: number) => change(tabId, { page: Math.max(0, next) }),
+  /** Asks for different rows, which drops what is staged against these — hence the question first. */
+  const ask = useCallback(
+    (next: Partial<TableView>) => guardUnsaved([tabId], 'move', () => change(tabId, next)),
     [change, tabId],
   )
 
+  const goToPage = useCallback(
+    (next: number) => {
+      // The page already showing is no read at all, so there is nothing to ask about.
+      if (next !== page) ask({ page: Math.max(0, next) })
+    },
+    [ask, page],
+  )
+
   const changeLimit = useCallback(
-    (next: number) => change(tabId, { limit: next, page: 0 }),
-    [change, tabId],
+    (next: number) => ask({ limit: next, page: 0 }),
+    [ask],
   )
 
   /** A new order makes the page number meaningless, so the reader goes back to the first. */
   const changeSort = useCallback(
-    (next: SortKey[]) => change(tabId, { sort: next, page: 0 }),
-    [change, tabId],
+    (next: SortKey[]) => ask({ sort: next, page: 0 }),
+    [ask],
   )
 
   /** A narrower table has fewer pages, so the reader goes back to the first of them. */
   const changeCriteria = useCallback(
-    (next: Group) => change(tabId, { criteria: next, page: 0 }),
-    [change, tabId],
+    (next: Group) => ask({ criteria: next, page: 0 }),
+    [ask],
   )
 
   const stopFetch = useCallback(() => {

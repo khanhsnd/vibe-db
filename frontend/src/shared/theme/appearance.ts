@@ -9,7 +9,7 @@ export interface DataFont {
   weight: number
 }
 
-/** Sizes a row can hold: `ROW_HEIGHT` is 28 px, and past 16 the descenders start to clip. */
+/** Sizes a row can hold: `ROW_HEIGHT` is 24 px, and past 16 the descenders start to clip. */
 export const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16]
 
 export const FONT_WEIGHTS = [

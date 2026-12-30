@@ -354,7 +354,8 @@ export function ObjectTree({
 
                 <span
                   className={cn(
-                    'min-w-0 flex-1 truncate',
+                    // `auto`, so the fact beside it gives way before the name does.
+                    'min-w-0 flex-auto truncate',
                     active && 'font-medium text-success',
                     focused && 'font-medium',
                   )}
@@ -371,7 +372,7 @@ export function ObjectTree({
                       {node.badge}
                     </span>
                   ) : (
-                    <span className="max-w-[45%] shrink-0 truncate pl-1.5 font-mono text-2xs text-faint">
+                    <span className="max-w-[45%] min-w-0 shrink-[9999] truncate pl-1.5 font-mono text-2xs text-faint">
                       {node.badge}
                     </span>
                   )

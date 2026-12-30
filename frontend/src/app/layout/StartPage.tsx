@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BookMarked, History, Plus, Terminal } from 'lucide-react'
 
-import { engineInfo, namespaceOf, type Profile } from '@/bridge/connections'
+import { engineInfo, namespaceOf, type Profile, type ProfileInput } from '@/bridge/connections'
 import { queryHistory, type HistoryEntry } from '@/bridge/history'
 import type { Snippet } from '@/bridge/snippets'
 import { EngineIcon } from '@/features/connections/EngineIcon'
@@ -11,9 +11,12 @@ import type { ConnectionStatus } from '@/features/connections/tree'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { useConnectionsStore } from '@/stores/connections'
+import { useObjectStoresStore } from '@/stores/objectStores'
 import { useRecentConnectionsStore } from '@/stores/recentConnections'
 import { useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore } from '@/stores/tabs'
+
+import { FirstRun } from './FirstRun'
 
 const CARDS = 4
 const RECENT_QUERIES = 8
@@ -31,7 +34,26 @@ export interface StartPageProps {
   /** Dials a connection the way its tree row's caret does, and selects it. */
   onOpenConnection: (profileId: string) => void
   onNewConnection: () => void
+  onDraftConnection: (draft: ProfileInput) => void
+  onNewStore: () => void
   onNewQuery: () => void
+}
+
+/** With nothing saved the page is one question; with anything saved it is `Recent`. */
+export function StartPage(props: StartPageProps) {
+  const databases = useConnectionsStore((s) => s.profiles.length)
+  const stores = useObjectStoresStore((s) => s.profiles.length)
+
+  // The list is not read yet on the first frame, and a window full of connections must not open by
+  // asking for one.
+  const loading = useConnectionsStore((s) => s.loading)
+  if (loading && databases === 0) return null
+
+  return databases + stores === 0 ? (
+    <FirstRun onDraft={props.onDraftConnection} onNewStore={props.onNewStore} />
+  ) : (
+    <Recent {...props} />
+  )
 }
 
 /**
@@ -40,7 +62,7 @@ export interface StartPageProps {
  * a connection card is the tree's caret, a statement or a snippet opens a query tab holding it and
  * runs nothing — so the page decides nothing of its own.
  */
-export function StartPage({ onOpenConnection, onNewConnection, onNewQuery }: StartPageProps) {
+function Recent({ onOpenConnection, onNewConnection, onNewQuery }: StartPageProps) {
   const profiles = useConnectionsStore((s) => s.profiles)
   const statuses = useConnectionsStore((s) => s.statuses)
   const sessions = useConnectionsStore((s) => s.sessions)
@@ -268,7 +290,7 @@ function ConnectionCard({
         type="button"
         onClick={onOpen}
         disabled={status === 'connecting'}
-        className="mt-auto h-9 rounded-lg bg-accent-subtle text-sm font-semibold text-accent-hover transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-60"
+        className="mt-auto h-9 rounded-lg bg-accent-subtle text-sm font-semibold text-accent-hover transition-colors hover:bg-accent-solid hover:text-on-accent disabled:opacity-60"
       >
         Open
       </button>

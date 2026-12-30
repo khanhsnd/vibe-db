@@ -27,6 +27,9 @@
   --grid-row-selected: #1a2740;
   --grid-cell-selected: #274468;
   --grid-row-deleted: #3a1d1c;
+  /** A cell changed and not yet applied, and the bar under the grid that counts them. */
+  --grid-pending: #2e2510;
+  --grid-pending-cell: #4c3d17;
   /** The lock on a key field. Gold rather than the warning colour, which means unsaved. */
   --grid-key: #e3b341;
 
@@ -56,6 +59,9 @@
   --accent: #4c8dff;
   --accent-hover: #6ba1ff;
   --accent-subtle: #1d2b45;
+  /** The accent as a surface with white on it: 5:1, where the accent itself is 3.2:1. */
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #1d4ed8;
 
   /** The app's own mark. A step deeper than the accent, so its white glyph clears 5:1 — the accent
       itself carries white at only 3.2:1 — and a hairline in the accent keeps it the accent's. */
@@ -220,6 +226,8 @@
   --grid-row-selected: #dbe9fc;
   --grid-cell-selected: #bfd8f8;
   --grid-row-deleted: #ffe3e1;
+  --grid-pending: #fff6dc;
+  --grid-pending-cell: #ffecb8;
   --grid-key: #b08800;
 
   --grid-diff-added: #ddf7e3;
@@ -240,6 +248,8 @@
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-subtle: #e8f0fe;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #1d4ed8;
 
   --brand-mark: #1d4ed8;
   --brand-mark-fg: #ffffff;
@@ -343,6 +353,8 @@
   --color-grid-row-selected: var(--grid-row-selected);
   --color-grid-cell-selected: var(--grid-cell-selected);
   --color-grid-row-deleted: var(--grid-row-deleted);
+  --color-grid-pending: var(--grid-pending);
+  --color-grid-pending-cell: var(--grid-pending-cell);
   --color-grid-key: var(--grid-key);
   --color-null: var(--syn-null);
 
@@ -363,6 +375,8 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-subtle: var(--accent-subtle);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
   --color-brand-mark: var(--brand-mark);
   --color-on-brand-mark: var(--brand-mark-fg);
   --color-brand-mark-ring: var(--brand-mark-ring);
@@ -438,6 +452,12 @@
   --text-sm--line-height: 1.5;
   --text-base: 14px;
   --text-base--line-height: 1.5;
+  /** The name of what a tab shows, on the line under the strip. */
+  --text-heading: 18px;
+  --text-heading--line-height: 1.4;
+  /** The one sentence a page with nothing on it opens with. */
+  --text-title: 34px;
+  --text-title--line-height: 1.15;
 
   --radius-sm: 4px;
   --radius-md: 6px;

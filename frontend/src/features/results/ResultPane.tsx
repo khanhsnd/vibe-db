@@ -30,6 +30,7 @@ import { EditorDock } from './EditorDock'
 import { GridFooter } from './GridFooter'
 import { GridPager } from './GridPager'
 import { GridStatus } from './GridStatus'
+import { PendingBar } from './PendingBar'
 import { ResultGrid } from './ResultGrid'
 import {
   focusOf,
@@ -376,15 +377,20 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onStop }: ResultP
 
       {failure !== null ? <ErrorStrip error={failure} /> : null}
 
+      <PendingBar
+        count={edits.count}
+        list={edits.list}
+        busy={edits.saving || running}
+        onApply={() => void edits.apply()}
+        onDiscard={edits.discard}
+      />
+
       <GridFooter
         editable={editable}
         selected={selection !== null}
-        pending={edits.pending}
         busy={edits.saving || running}
         onAddRow={addRow}
         onDeleteRow={() => deleteRows(selectedRows(selection))}
-        onApply={() => void edits.apply()}
-        onDiscard={edits.discard}
         onRefresh={onRefresh}
         onStop={onStop}
         running={running}
@@ -412,6 +418,8 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onStop }: ResultP
           page={paged.page + 1}
           pageCount={paged.pageCount}
           loadedAt={run.loadedAt}
+          // A run stopped or still arriving has no time of its own to report.
+          elapsedMs={grid.truncated ? null : grid.elapsedMs}
         />
       ) : null}
 

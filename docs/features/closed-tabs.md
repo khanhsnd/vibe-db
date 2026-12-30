@@ -5,7 +5,7 @@
 **Closing a query tab does not lose what was typed in it.** A query tab *is* its buffer — nothing
 else in the app holds that text ([query-tab.md](query-tab.md#the-tabs-are-still-there-next-time)) —
 and a close is one press on a small cross. So every query tab that holds something is kept as it
-closes, and can be opened again from the sidebar, from **File ▸ Reopen Closed Query**, or with
+closes, and can be opened again from the sidebar, from **☰ ▸ Reopen Closed Query**, or with
 **`Ctrl`+`Shift`+`T`** (`⌘`+`Shift`+`T`), as a closed tab is in every browser.
 
 ## What is kept

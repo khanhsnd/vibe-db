@@ -27,7 +27,7 @@ export function ExportMenu({
           onSelect: () => onExport(format.value),
         }))}
       >
-        <Button variant="subtle" icon={<Download size={14} className="text-accent" />}>
+        <Button variant="toolbar" icon={<Download size={14} className="text-muted" />}>
           Export
         </Button>
       </MenuButton>

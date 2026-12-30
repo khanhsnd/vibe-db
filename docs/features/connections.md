@@ -81,6 +81,8 @@ which is a reader changing a setting that was never wrong. Nothing is remembered
 again the next time it is opened, and what is shown is only ever what was just typed — a saved
 password never comes back out of the credential store to be looked at.
 
+**A file is never asked for one**: SQLite has no account behind it, so it opens without a prompt.
+
 **The prompt keeps what it was given, unless told not to.** It carries the same `Save password` box
 the dialog has, ticked: once the server has *accepted* the password — a mistyped one is never kept —
 `RememberPassword` writes it to the credential store and turns the profile's own `Save password` on.

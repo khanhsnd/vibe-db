@@ -18,6 +18,7 @@ import { loadQueryTabs, saveQueryTabs } from './savedQueries'
 import { useSearchesStore } from './searches'
 import { useTableRowsStore } from './tableRows'
 import { useTableViewsStore } from './tableViews'
+import { guardUnsaved } from './unsaved'
 
 export type TabKind =
   | 'query'
@@ -172,7 +173,7 @@ export interface DiagramTab extends TabBase {
 }
 
 /**
- * Every statement the app has run since it started — what `Tools ▸ History Log` opens. It is the
+ * Every statement the app has run since it started — what `☰ ▸ History Log` opens. It is the
  * one tab that belongs to no connection: what it shows is the *window's* doing, across all of them,
  * so its `profileId` and namespace are empty and the strip draws neither. There is one of it for
  * the same reason.
@@ -232,7 +233,7 @@ export interface MonitorTab extends TabBase {
 }
 
 /**
- * Every job this app runs on a clock — what `Tools ▸ Automation` opens. It is the **second** tab that
+ * Every job this app runs on a clock — what `☰ ▸ Automation` opens. It is the **second** tab that
  * belongs to no connection: a job names the connection it dials, and the list holds jobs on all of
  * them, so its `profileId` and namespace are empty and the strip draws neither. There is one of it
  * for the same reason there is one History Log.
@@ -469,8 +470,13 @@ const reusable = (tab: NewTab) =>
 const restored = loadQueryTabs()
 const restoredTabs: Tab[] = restored.tabs.map((saved) => ({ ...saved, kind: 'query', id: nextId() }))
 
-/** Drops every per-tab cache before taking the matching tabs out of the strip. */
+/** Closes tabs, asking first where one is holding changes nobody has written — see `unsaved.ts`. */
 function closeTabs(set: StoreApi<TabsState>['setState'], ids: string[]): void {
+  guardUnsaved(ids, 'close', () => dropTabs(set, ids))
+}
+
+/** Drops every per-tab cache before taking the matching tabs out of the strip. */
+function dropTabs(set: StoreApi<TabsState>['setState'], ids: string[]): void {
   const closing = new Set(ids)
   if (closing.size === 0) return
 

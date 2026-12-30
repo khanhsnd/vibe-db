@@ -41,13 +41,13 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
 - **`Cell Editor`** opens a panel beside the grid for the selected cell — below it unless the
   reader moved it (see [where the Cell Editor sits](#where-the-cell-editor-and-the-ddl-sit)) — and **what is typed into it
   is on the cell as it is typed** — staged exactly as an edit in the grid is, so the cell turns
-  pending, the footer's ✓ lights up, and clicking ✓ writes it without a second press anywhere. The
+  pending, the [unsaved-changes bar](../grid.md#the-bar-under-it) appears, and its Apply writes it without a second press anywhere. The
   panel holds no draft of its own: it shows the cell as it now stands, so after a write and a reload
   it shows what the server answered with rather than what was typed — a `jsonb` value comes back
   normalised — and a row the reload moved to another position is never written over with text typed
   against the one that was there. Opening a cell stages nothing, a JSON layout included: only a
   keystroke, a paste or the NULL box is an edit. **Discard** puts that one cell back to what the
-  server holds; **Apply** is the footer's ✓ from where the reader is typing — it writes *every*
+  server holds; **Apply** is that bar's own from where the reader is typing — it writes *every*
   pending change, `UPDATE … WHERE <primary key>` for each, and reloads. A table with no primary key is
   read-only, because no single row can be identified. MySQL adds a `LIMIT 1` belt to the braces;
   PostgreSQL has no such clause and does not need one, since the key already names one row.
@@ -119,5 +119,5 @@ A toggle that is on — `Cell Editor`, `Record`, `Filter & Sort`, `Column`, `Fla
 drawn with an **accent border round an accent-tinted surface**, in full foreground, by `Button`
 itself whenever `aria-pressed` is true; an open `Transaction` takes the warning colour for its
 border instead. The selected surface alone was a shade away from the bar it sat on. The labels on
-the table's toolbar are `fg` rather than `muted`, and every glyph carries its kind's colour.
+the table's toolbar are `fg` rather than `muted`, and every glyph is `muted`.
 

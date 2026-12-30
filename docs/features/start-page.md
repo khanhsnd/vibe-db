@@ -6,6 +6,21 @@
 Every card on it is a door to something the app already does, so it decides nothing of its own and
 runs nothing.
 
+## With nothing saved
+
+**While no connection and no object store is saved, the page is one question** (`FirstRun.tsx`):
+paste a connection string, or pick what to connect to.
+
+- **Both open the ordinary [connection dialog](connections.md)** on its form, with what is known filled
+  in, so there is one Test and one Save and nothing is stored before the reader has seen it.
+- **The string is read as it is typed** (`features/connections/connectionString.ts`) and the line under
+  the box says what was found — the password is said to be there and never repeated. `postgres://`,
+  `mysql://`, `sqlite://`, `sqlserver://`, `oracle://`, `mongodb://`, `redis://` and `rediss://` are
+  read. `sslmode` becomes the TLS mode; any other option has no box in the form and is **named as not
+  used** rather than dropped quietly.
+- **`mongodb+srv://` and a list of several hosts are refused**, saying so: a profile dials one host and
+  port. What is *valid* is still the Go side's answer, on Test or Save.
+
 ## Four connections
 
 **The four connections dialled last**, newest first, each as a card: the engine's chip and name, the

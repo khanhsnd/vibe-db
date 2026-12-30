@@ -1,7 +1,6 @@
 import { Lock, TextSearch, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { EnvironmentBadge } from '@/features/connections/EnvironmentDot'
 import { StatusDot } from '@/features/connections/StatusDot'
 import { cn } from '@/lib/cn'
 
@@ -19,8 +18,8 @@ interface SearchDataBoxProps {
  * The search box on the bar: type, press Enter, and Find in Schema opens on the namespace in front
  * with the search already running — the same tab and the same read the tree's `Find in Schema…`
  * gives. It takes the place the connection banner had, so it still says, small, **where** it will
- * search: the status dot, the connection and namespace, read-only, and the environment badge — a
- * production server is not something a reader should learn about from a result.
+ * search: the status dot, the connection and namespace, and read-only. The environment is on the tab
+ * and on the line under the strip.
  *
  * Its glyph is a text-search in the database colour, since what it searches is a database. A dead
  * box is not faded — fading would take its placeholder under 4.5:1 — it says why it is dead instead.
@@ -79,7 +78,7 @@ export function SearchDataBox({ onSearch, status, className }: SearchDataBoxProp
       ) : null}
 
       {where !== '' ? (
-        <span className="flex min-w-0 max-w-[45%] shrink items-center gap-1.5 border-l border-line pl-2 text-2xs text-muted">
+        <span className="hidden min-w-0 max-w-[45%] shrink items-center gap-1.5 border-l xl:flex border-line pl-2 text-2xs text-muted">
           <StatusDot status={status.status} className="h-2 w-2 shrink-0" />
           <span className="truncate font-mono">{where}</span>
         </span>
@@ -88,8 +87,6 @@ export function SearchDataBox({ onSearch, status, className }: SearchDataBoxProp
       {status.readOnly ? (
         <Lock size={11} aria-label="Read-only" className="shrink-0 text-warn" />
       ) : null}
-
-      <EnvironmentBadge environment={status.environment} />
     </form>
   )
 }

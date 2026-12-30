@@ -108,7 +108,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | The record panel: the focused row of a table tab as a form or as JSON | [features/record-panel.md](features/record-panel.md) |
 | Filtering and sorting a table tab | [features/filter-sort.md](features/filter-sort.md) |
 | Reading a value whole, and why bytes arrive as `\x…` | [features/value-viewer.md](features/value-viewer.md) |
-| The menu bar, the data search box, the status bar, the dividers, the tab strip, Options and the font list | [features/shell.md](features/shell.md) |
+| The ☰ menu, the data search box, the status bar, the dividers, the tab strip, Options and the font list | [features/shell.md](features/shell.md) |
 | The window's one arrangement, the sidebar's two sections, moving the tree to either edge | [features/window.md](features/window.md) |
 | Closed query tabs, `Ctrl`+`Shift`+`T`, and the sidebar's History section | [features/closed-tabs.md](features/closed-tabs.md) |
 | The update button, how a release is found and installed, and publishing one | [features/updates.md](features/updates.md) |

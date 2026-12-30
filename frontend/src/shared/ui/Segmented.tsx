@@ -51,7 +51,7 @@ export function Segmented<T extends string>({
                 'flex h-6 max-w-[160px] items-center gap-1.5 px-2 text-xs font-medium transition-colors',
                 at === 0 ? 'rounded-l-md' : 'border-l border-line',
                 at === options.length - 1 && 'rounded-r-md',
-                chosen ? 'bg-accent text-on-accent' : 'text-muted hover:bg-hover hover:text-fg',
+                chosen ? 'bg-accent-solid text-on-accent' : 'text-muted hover:bg-hover hover:text-fg',
               )}
             >
               {Icon ? <Icon size={13} className="shrink-0" /> : null}

@@ -2,7 +2,8 @@
 
 [← Features and UI behaviour](../features.md)
 
-**There is one arrangement**: a menu bar, a command bar of labelled buttons with the
+**There is one arrangement**: a command bar of labelled buttons, led by the
+[`☰` menu](shell.md#the-menu), with the
 [data search box](shell.md#which-connection-you-are-on) in the middle, the sidebar on the left and
 the work area beside it, with the transfer panel and the status bar along the bottom
 (`app/layout/ClassicShell.tsx`). Its tabs say
@@ -47,17 +48,19 @@ Where the tree sits is kept as `vibe-db.panels` (`stores/panels.ts`). Each side 
 own (`vibe-db.shell`, `vibe-db.shell.right`), and moving the tree remounts its split, since the order
 of a split's panels is fixed when it is drawn. It is pointer events and not HTML drag-and-drop,
 because the window's drag-and-drop belongs to the
-[host's file drop](object-download.md#files-dropped-on-a-bucket). The status bar, the menu bar and
+[host's file drop](object-download.md#files-dropped-on-a-bucket). The status bar, the command bar and
 the transfer panel do not move.
 
 ## Colour and contrast
 
-**Every icon on a bar carries its kind's colour** — New Connection the database colour, New Query the
-routine colour, Backup the view colour, Automation the schema colour, the tree toggle and the gear the
-foreground. A glyph in `muted` grey next to a label in `fg` was the weakest thing on the bar; the
-`--kind-*` tokens are all above 3:1 against every bar in both themes, which is what a non-text mark
-needs, and the label beside each is still `fg`. Those buttons are `Button`'s `toolbar` variant: the
-`subtle` one draws its text `muted`, and a class added on top cannot be relied on to win.
+**An icon on a bar is `muted` and the word beside it is `fg`.** They used to wear their kinds'
+colours, and a bar of five colours said nothing: colour is left to the tree, the tab strip and the
+grid's headers, where it says what kind of thing a row or a column is, and to a control that is *on*
+or waiting. Those buttons are `Button`'s `toolbar` variant.
+
+**White is drawn on `--accent-solid` and never on `--accent`** — a primary button, a count, the focused
+cell. The dark theme's accent carries white at 3.2:1 and the solid one at better than 5:1. The accent
+itself is for lines, glyphs and text.
 
 **The title bar follows the app's theme, not the system's.** It is the one strip the host draws, so
 `applyTheme` hands it the theme through `bridge/window.ts` each time one is put in force. That is

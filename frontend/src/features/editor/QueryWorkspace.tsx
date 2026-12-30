@@ -12,6 +12,7 @@ import { useConnectionsStore } from '@/stores/connections'
 import { IDLE_RUN, useQueriesStore } from '@/stores/queries'
 import { snippetsFor, useSnippetsStore } from '@/stores/snippets'
 import { useTabsStore, type QueryTab } from '@/stores/tabs'
+import { guardUnsaved } from '@/stores/unsaved'
 
 import { EditorPane, type EditorHandle } from './EditorPane'
 import { linksOf, type NameLink } from './links'
@@ -143,17 +144,14 @@ export function QueryWorkspace({
 
   const send = (sql: string, explain: boolean) => {
     if (sessionId === null) return
-    void execute(tab.id, sessionId, {
-      database,
-      schema,
-      sql,
-      explain,
-    }).then(() => {
-      // A script may have made or dropped what completion offers and what a name is checked
-      // against, and only the server knows which.
-      if (review.statements.some((one) => RESHAPES.has(one.keyword))) {
-        void freshen(tab.profileId, tab.namespace, 0)
-      }
+    guardUnsaved([tab.id], 'rerun', () => {
+      void execute(tab.id, sessionId, { database, schema, sql, explain }).then(() => {
+        // A script may have made or dropped what completion offers and what a name is checked
+        // against, and only the server knows which.
+        if (review.statements.some((one) => RESHAPES.has(one.keyword))) {
+          void freshen(tab.profileId, tab.namespace, 0)
+        }
+      })
     })
   }
 
@@ -213,7 +211,8 @@ export function QueryWorkspace({
   // Refresh replays the statement that produced the rows on screen, not whatever the
   // editor holds now, so applying an edit cannot silently run something else.
   const refresh = useCallback(() => {
-    if (sessionId !== null) void rerun(tab.id, sessionId)
+    if (sessionId === null) return
+    guardUnsaved([tab.id], 'refresh', () => void rerun(tab.id, sessionId))
   }, [rerun, tab.id, sessionId])
 
   /**

@@ -1,7 +1,6 @@
 import { TransferPanel } from '@/features/storage/TransferPanel'
 
 import { CommandBar } from './CommandBar'
-import { MenuBar } from './MenuBar'
 import type { ShellProps } from './shell'
 import { Sidebar } from './Sidebar'
 import { SidebarGrip, SidebarSplit } from './SidebarSplit'
@@ -9,14 +8,12 @@ import { StatusBar } from './StatusBar'
 import { WorkArea } from './WorkArea'
 
 /**
- * The window: a menu bar, a command bar of labelled buttons with the data search box in the middle,
+ * The window: a command bar of labelled buttons led by the ☰ menu, with the data search box in the middle,
  * the object tree on the left (or the right — see `SidebarGrip`) and the work area beside it.
  */
 export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <MenuBar />
-
       <CommandBar {...actions} status={status} />
 
       <SidebarSplit

@@ -8,7 +8,7 @@ export const APPLY_HINT = 'Apply (Ctrl+S)'
  * else. It is bound **on the panel** rather than on the window, and that is the whole design: a
  * keystroke on the window would fire from wherever the reader happened to be, and a write is only
  * ever asked for from where the reader is typing. The cell editor's Apply writes what is staged —
- * the footer's ✓ — and the key panel's stages its draft; the keystroke is each one's own.
+ * what `PendingBar` does — and the key panel's stages its draft; the keystroke is each one's own.
  *
  * The default is stopped whether or not there is anything to apply, because the WebView's own Ctrl+S
  * is a Save As dialog and a panel with nothing staged is not a reason to raise one.

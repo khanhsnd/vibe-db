@@ -38,7 +38,7 @@ the thing the reader opened the surface to read is the thing they cannot see. Th
 | Hover | A row highlight, applied *only* to rows outside the selection. Both are background colours, so a selected row must not also carry `hover:bg-hover` or the tint flickers away under the pointer. |
 | Outlined column | A column may draw its cells as **the rows of a tree**, through `ResultColumn.outline`: indented by how deep the row sits, with a caret on a row that holds others, a glyph saying what it is, and — after the name — a **count pill** saying how many things a branch holds (`badge`), in the object tree's own muted mono so one number reads the same way on both surfaces. The pill is *chrome and not the cell*, which is the whole reason it is the grid's: a count spelled into the cell's text is one a copy writes out, a fit measures, and an edit hands back as part of the name. It is a *column* and not a mode of the grid, because that is what it is — one column carries the hierarchy and every other column beside it stays a plain fact about the row. The rows are still a flat list in the order they read, and **the call site is what flattens the tree**: the grid neither holds a shape nor decides what is open. The caret stops its own press, for the reason the resize handle does — a drag is read off the body, and a caret that let one through would start selecting cells every time a branch was opened. A leaf keeps the caret's width, so every name on one level starts on one line. |
 | Column editors | A column may say how its cells are drawn and changed, through `ResultColumn.editor`. A **`choice`** cell keeps its text and gains a muted chevron; a **`check`** cell is a centred box — filled `--accent` when on, an outline in `--fg-faint` when off — and never the word it holds; a **`key`** cell is a `--grid-key` lock followed by the cell's own value, which is the field's place in the key, and is empty when it holds nothing. A toggle cell shows **nothing** rather than `(Null)`, a no being a no. |
-| Pending edit | A warning-coloured inset ring plus warning text, from `isDirty`. It is a predicate rather than a set of keys so a call site that hides columns can answer in its own coordinates. Every cell of a row that is not on the server yet is pending, so a new row is ringed whole. |
+| Pending edit | A warning-coloured bar down the cell's leading edge over a wash (`--grid-pending-cell`), plus warning text, from `isDirty`. The bar is what is left of it on the focused cell, whose own colour covers the wash. It is a predicate rather than a set of keys so a call site that hides columns can answer in its own coordinates. Every cell of a row that is not on the server yet is pending, so a new row is marked whole. |
 | Row for deletion | A row that `isDeleted` answers for is banded in `--grid-row-deleted` and struck through — set on the row, so every cell inherits it — and its gutter number turns `text-danger`. Deletion wins over the selection band, because it is the more consequential fact. It is a predicate for the same reason `isDirty` is one: a call site that pages answers in its own coordinates. |
 | Row of a comparison | A row `markRow` answers for is washed in its own `--grid-diff-*` colour and its gutter carries a bar of that colour: **added** (on the right and not the left), **removed** (the other way about), **changed**, and **absent** — the blank standing opposite a row this side has not got, which is a fourth thing and neither a value nor an empty one. A row the two sides agree about is not marked at all. On a `changed` row, every cell `markCell` answers for is drawn deeper still (`--grid-diff-cell`), so a row of forty columns says *which* of them moved. They are their own colour family and not the success and danger ones reused: nothing about a comparison has gone wrong or gone right. Deletion wins over a mark, and no surface is ever both — a comparison is read-only. |
 
@@ -409,7 +409,8 @@ narrowing a table is nearly always about to order it too, and two panels would b
 Every grid sits above one `GridFooter`, which is where a row is *acted on* rather than read:
 
 ```
-+  −  │  ✓  ✗  ↻  ■                          … whatever the surface counts …
+2 unsaved changes   Only on this computer until you apply      Discard  Review  [Apply 2 Changes]
++ Add   − Delete   ↻ Refresh   ■                                 … whatever the surface counts …
 ```
 
 - **Add** appends an empty row at the end of the grid **and selects it**, so a paste that follows the
@@ -422,16 +423,21 @@ Every grid sits above one `GridFooter`, which is where a row is *acted on* rathe
   press it, see [features/shell.md](features/shell.md#tabs) — and is the *only*
   thing that re-reads a table tab — see [features/table-tab.md](features/table-tab.md). **Stop**
   appears only where there is something to cancel, which today is a running statement.
+- **Apply and Discard are on a bar of their own** (`PendingBar`), drawn over the footer only while
+  something is pending and counting it: a cell, an added row and a row marked to go are one each.
+  **Review** lists them in the order they will be written — each row by its key, each cell's old value
+  beside the new one. It is a list of values and not of statements: how a write is spelled is the
+  driver's, and nothing in the frontend guesses at it.
 - **What is pending outlives the tab being looked away from.** It is staged in `stores/gridEdits.ts`
   under the tab id rather than in the component, so a row added and not yet applied is still there
   on the way back. Only a **new read** drops it, because the row numbers a pending change names mean
   nothing in the next one.
-- **The four editing icons are hidden outright when the rows cannot be written back**, rather than
+- **Add and Delete are hidden outright when the rows cannot be written back**, rather than
   shown disabled: a result that no `UPDATE` can name has no use for them. `Refresh` always shows.
-  Export is not here at all — it belongs to the grid's head strip, above. Their four handlers are
-  optional for the same reason the icons are: a grid that names itself read-only passes none rather
-  than four callbacks that can never run.
-- Delete is the only one that needs a selection; Apply and Discard need something pending.
+  Export is not here at all — it belongs to the grid's head strip, above. Their handlers are
+  optional for the same reason the buttons are: a grid that names itself read-only passes none rather
+  than two callbacks that can never run.
+- Delete is the only one that needs a selection.
 - The right-hand side is the caller's, and both surfaces hand it the same `GridPager`: **first,
   back, the page in force out of how many, forward, last**, and the page size written out. Nothing
   on it counts rows — that belongs to the status line below — so the walk stays a walk. The page in
@@ -451,6 +457,16 @@ Every grid sits above one `GridFooter`, which is where a row is *acted on* rathe
   the one pair meant to meet edge to edge, being controls over the same table.
 - **Its buttons refuse focus** (`mousedown` is prevented), so pressing one leaves the keyboard on the
   grid. Add-then-paste is one gesture, and the keystroke would otherwise land on the button.
+
+### What would drop a pending change asks first
+
+A new read drops what is staged, so **everything that causes one goes through `guardUnsaved`**
+(`stores/unsaved.ts`): Refresh, another page or page size, another order or filter, running a statement
+in the same query tab, closing the tab, disconnecting. With nothing staged it goes ahead; otherwise
+`UnsavedDialog` says how many changes would go and what would take them. **Keep Editing holds the
+focus**, so an `Enter` pressed without reading costs nothing. It is one function rather than a check in
+each button, so a new way of re-reading a grid has one thing to call. Closing the *window* is not
+covered: staged changes go with it.
 
 `useGridEdits` is the state behind it, and it is the same hook on both surfaces: pending cell
 edits, appended draft rows, and rows marked for deletion, all keyed by row number and therefore all
@@ -575,7 +591,7 @@ surrounds the grid:
   What differs is that its cells are a *declaration* rather than stored data, so an edit is parsed
   back into the thing it describes (`Length` is part of the type; `Fields` is a comma-separated list)
   and `isDirty` answers by comparing what is staged with what is stored, rather than from a set of
-  pending keys. A field is ringed cell by cell; an index or a foreign key is ringed **whole**,
+  pending keys. A field is marked cell by cell; an index or a foreign key is marked **whole**,
   because neither engine can alter one and it is dropped and remade rather than changed in parts. It
   is also the one site that names column editors: `Type` and `Method` are a `choice` over the
   engine's own lists, `On Update` and `On Delete` a `choice` over the referential actions,

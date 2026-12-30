@@ -21,7 +21,7 @@ import { runGrid, taskGrid } from './taskRows'
 
 /**
  * Every job this app runs on a clock, and what the picked one has been doing — what
- * `Tools ▸ Automation` opens.
+ * `☰ ▸ Automation` opens.
  *
  * The list above is a [`ResultGrid`](../../../../docs/grid.md) and so is the history below it, both
  * read-only: a job is changed in its own dialog, and a firing that has happened is not a thing to

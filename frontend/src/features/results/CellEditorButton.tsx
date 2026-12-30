@@ -25,7 +25,7 @@ export function CellEditorButton({
   return (
     <Button
       variant="toolbar"
-      icon={<PanelBottom size={14} className="text-accent" />}
+      icon={<PanelBottom size={14} className="text-muted" />}
       aria-pressed={shown}
       onClick={onToggle}
       className={cn(shown && 'bg-selected text-fg')}

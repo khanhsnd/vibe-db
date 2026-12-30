@@ -1,3 +1,4 @@
+import type { ProfileInput } from '@/bridge/connections'
 import type { usePanelRef } from '@/shared/ui/Split'
 
 import type { SidebarProps } from './Sidebar'
@@ -9,6 +10,8 @@ import type { StatusInfo } from './status'
  */
 export interface ShellActions {
   onNewConnection: () => void
+  /** The connection dialog with what the start page already knows filled in. */
+  onDraftConnection: (draft: ProfileInput) => void
   onNewStore: () => void
   onNewQuery: () => void
   /** `null` everywhere but an object store — see `CommandBar`'s `onNewBucket`. */

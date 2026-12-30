@@ -64,7 +64,7 @@ export function FieldFilterButton({
         >
           Fields
           {count > 0 ? (
-            <span className="rounded-full bg-accent px-1.5 text-2xs text-on-accent">{count}</span>
+            <span className="rounded-full bg-accent-solid px-1.5 text-2xs text-on-accent">{count}</span>
           ) : null}
         </Button>
       </Popover.Trigger>

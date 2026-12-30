@@ -2,27 +2,23 @@
 
 [← Features and UI behaviour](../features.md)
 
-## The menu bar
+## The menu
 
-The strip above the command bar carries `File`, `Edit`, `View`, `Favorites`, `Tools`, `Window` and
-`Help`. **Only `Tools` and `Window` do anything yet** — the other five are names in the place a
-reader of a desktop client looks for them, and nothing behind them. Items are `MenuItem`s drawn by
-`MenuButton`, the same object the tree's right-click menu is built from, so an action offered both
-ways stays one object, and a menu given no items draws its name alone.
+**One button at the start of the command bar, `☰`, holds everything the window does that belongs to
+no connection** (`AppMenu`). It took the place of a menu bar of seven names, four of which opened
+nothing. Its rows are `MenuItem`s drawn by `MenuButton`, the object the tree's right-click menu is
+built from.
 
-- **`Tools` opens the History Log and Automation** — the second also has a button on the command
-  bar, and neither is asked for from the tree: each belongs to the window rather than to a
-  connection, so there is no node either could hang off. What they show is [features/log.md](log.md) and
-  [features/automation.md](automation.md) — the first everything this window has run, the second
-  every job waiting on a clock, on whichever connection it names.
+- **Reopen Closed Query** is [closed-tabs.md](closed-tabs.md)'s, and is drawn dead rather than left
+  out when nothing has been closed, so its key is found before it is needed.
+- **History Log and Automation** — the second also has a button on the command bar. Neither is asked
+  for from the tree, there being no node either could hang off. See [log.md](log.md) and
+  [automation.md](automation.md).
 - **`Window` lists every open tab**, in the order the strip draws them, and picking one is exactly
-  what clicking it in the strip is. It is the one place that names all of them at once: the strip
-  truncates each title and scrolls the moment it holds more tabs than it can draw. Each row wears
-  its tab's kind glyph in the tree's colour for that kind, and says **where** the tab is —
-  `users — shop.public · Local MySQL` — because a strip has room for the title alone and two tabs
-  called `users` on two servers read there as one tab. **The tab in front wears a tick** in place of
-  its glyph, which is the one fact the strip stops telling the reader once it has scrolled. With
-  nothing open the menu says `No open tabs` rather than opening empty.
+  what clicking it in the strip is. Each row wears its tab's kind glyph and says **where** the tab is —
+  `users — shop.public · Local MySQL` — because a strip has room for the title alone. **The tab in
+  front wears a tick** in place of its glyph. With nothing open it says `No open tabs`.
+- **Options…** is the gear's dialog.
 
 ## Which connection you are on
 
@@ -33,18 +29,18 @@ there), puts the text in it, and presses its **Find**, with that tab's `Look In`
 they stand. The read is the tab's own, so there is no second way of searching. `Esc` clears the box.
 
 Beside the text, small, it names **where**: the status dot, the connection's name and the namespace
-the tab in front is pointed at, a lock where the session is read-only, and the
-[environment's badge](connections.md#which-environment-a-connection-is-for). The host it reached, and
-why it did not, are on [the bar along the bottom](#the-bar-along-the-bottom) — the box has no room for
-an address, and a production server is not something a reader should learn about from a result.
+the tab in front is pointed at, and a lock where the session is read-only. A window too narrow for both
+keeps the box and drops the name, which the line under the strip says in full. The environment is on
+[the tab and that line](#which-connection-a-tab-is-on) and is not said a third time here; the host is on
+[the bar along the bottom](#the-bar-along-the-bottom).
 
-**Beside the box, a pill says in words whether that connection is open** — `Connected` in the
-success colour, `Connecting…` in the warning one, `Failed to connect` in the danger one and
-`Not connected` muted, each with its glyph (`ConnectionPill`). It reads the same `status` the box's
-dot does, so the two cannot disagree, and it sits on the top bar of all three layouts. Its hover
-names the connection and, for a failed dial, why. `Connected` is checked rather than remembered — see
-[liveness.md](liveness.md). A failure with no connection in front is not a
-connection's, so the pill says `Not connected` and the bottom bar carries the failure.
+**A pill beside the box says in words when that connection is anything but open** — `Connecting…` in
+the warning colour, `Connection lost` and `Failed to connect` in the danger one, `Not connected` muted
+(`ConnectionPill`). An open one draws no pill: the dot says it, and so does `1 of 2 connected` at the
+end of the bar. It reads the same `status` the dot does, so the two cannot disagree. Its hover names
+the connection and why. The status is checked rather than remembered — see [liveness.md](liveness.md).
+A failure with no connection in front is not a connection's, so the pill says `Not connected` and the
+bottom bar carries the failure.
 
 - **It searches the tab in front**, not whichever session happens to be first — and where no tab is
   open, the row selected in the tree, falling back to whichever connection is open. Naming an
@@ -134,12 +130,18 @@ marks, each drawn only where it says something (`TabBar`'s `identity`, `TabConte
   keeps its namespace instead. Where the name is drawn, the title keeps its width and the name gives
   way, and the namespace is left to the tooltip and to the line below.
 
-**Under the strip is one line saying in full where the tab in front is**: the environment written
-out, then `connection › user@host:port › namespace › table`, washed in the environment's colour with
-a rule in it at full strength underneath, and `Read-only` with its lock where the session is. It is
-the line the eye crosses between the tabs and the grid. It says what *is* and promises nothing about
-what will be confirmed — that is the Go side's answer per statement, and a sentence here would be a
-second copy of the rule. A tab on no connection (the History Log, Automation) draws no line.
+**Under the strip is one line naming what the tab in front shows** (`TabContext`): its title, large,
+the environment written out, then `connection › namespace`, washed in the environment's colour with a
+rule in it at full strength underneath, and `Read-only` with its lock where the session is. It is the
+line the eye crosses between the tabs and the grid. It says what *is* and promises nothing about what
+will be confirmed — that is the Go side's answer per statement. A tab on no connection (the History
+Log, Automation) draws no line.
+
+**Its other end belongs to the surface in front.** A table tab puts its toolbar there, so naming a
+table and acting on it cost one row; the toolbar wraps under the title in a narrow window. The line
+offers a `HeaderSlot` and the surface wraps its controls in `InHeader` (`shared/ui/HeaderSlot.tsx`), so
+neither imports the other. A query tab keeps its toolbar on a row of its own, there being a namespace
+to pick as well.
 
 **Only the tab in front is mounted**, so anything a tab is holding in component state is taken down
 with it the moment the reader looks at another one. What each kind of tab keeps across that is
@@ -200,7 +202,8 @@ is off the end of the strip.
 
 **`F5` and `Ctrl`+`R` (`⌘`+`R`) press the Refresh in front** — a grid footer's `↻`, or a diagram's
 re-read — and are refused as keys of the WebView everywhere, since there both would reload the app
-and lose every tab's rows and every edit not yet applied. A query tab keeps `F5` for **Execute** and
+and lose every tab's rows and every edit not yet applied. With edits waiting it
+[asks first](../grid.md#what-would-drop-a-pending-change-asks-first). A query tab keeps `F5` for **Execute** and
 leaves `Ctrl`+`R` as its result's Refresh; a key pressed in an open dialog refreshes nothing behind
 it. One listener does it (`features/results/refreshKeys.ts`), so no view binds either key itself.
 
@@ -246,7 +249,7 @@ offers the six families in `FALLBACK_FAMILIES`.
 The default is **Cascadia Mono light 13 px**: a screenful of rows reads heavier than a paragraph of
 the same weight, so data is set a weight below regular. A weight only draws as itself where the
 family has it — Cascadia is variable and does, Consolas and Lucida Console ship 400 and 700 alone, and
-Windows then rounds to the nearest they have. Sizes run 10–16 px, which is what a 28 px row can hold.
+Windows then rounds to the nearest they have. Sizes run 10–16 px, which is what a 24 px row can hold.
 
 The pick is written onto the root element as `--font-data`, `--font-data-size` and
 `--font-data-weight`, ahead of `--font-data-fallback`, which is why nothing rebuilds, why a family the

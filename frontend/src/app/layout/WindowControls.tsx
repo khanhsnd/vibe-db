@@ -29,10 +29,13 @@ export function WindowControls({ className }: { className?: string }) {
       {saved > 0 ? (
         <span
           title={`${open} of ${saved} connections open`}
-          className="shrink-0 font-mono text-2xs text-muted tabular-nums"
+          className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted tabular-nums"
         >
-          <span className={open > 0 ? 'text-success' : 'text-muted'}>{open}</span>
-          <span className="text-muted">{` / ${saved}`}</span>
+          <span
+            aria-hidden
+            className={cn('h-2 w-2 rounded-full', open > 0 ? 'bg-success' : 'bg-line-strong')}
+          />
+          {`${open} of ${saved} connected`}
         </span>
       ) : null}
 

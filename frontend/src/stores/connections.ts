@@ -327,7 +327,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
   activeNamespace: {},
   databaseFilters: loadDatabaseFilters(),
   expanded: new Set<string>(),
-  loading: false,
+  loading: true,
   error: null,
   lostWhy: {},
 
@@ -840,7 +840,10 @@ export function buildTree(input: TreeInput): TreeNode[] {
       // Two connections to one server differ only in their name, and two connections *named*
       // alike differ only in their server — so the row that carries the name carries the server
       // too, and the reader never has to open a dialog to tell them apart.
-      badge: `${profile.host}:${profile.port}`,
+      // A file has no server, so its row carries the file's own name instead.
+      badge: engineInfo(profile.engine).isFile
+        ? (profile.database.split(/[\\/]/).pop() ?? '')
+        : `${profile.host}:${profile.port}`,
       // The reader's own narrowing, applied where the branch is built and nowhere else: what the
       // *tree* draws of a big server is a reading preference, and the list the store holds is still
       // the whole one — see `setDatabaseFilter`.

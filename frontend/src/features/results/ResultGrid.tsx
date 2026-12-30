@@ -1722,8 +1722,15 @@ function CellView({
         numeric && 'justify-end',
         isToggle(editor) && 'justify-center',
         // The row's own wash already says the row differs; this deepens the cells that are why.
-        focused ? 'bg-accent' : inRange ? 'bg-grid-cell-selected' : differs && 'bg-grid-diff-cell',
-        edited && 'shadow-[inset_0_0_0_1px_var(--warn)]',
+        focused
+          ? 'bg-accent-solid'
+          : inRange
+            ? 'bg-grid-cell-selected'
+            : edited
+              ? 'bg-grid-pending-cell'
+              : differs && 'bg-grid-diff-cell',
+        // The bar stays over a focused or selected cell, whose own colour hides the wash.
+        edited && 'shadow-[inset_3px_0_0_0_var(--warn)]',
       )}
       style={{ width }}
     >

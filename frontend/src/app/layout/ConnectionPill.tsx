@@ -32,6 +32,10 @@ export function ConnectionPill({ status, className }: { status: StatusInfo; clas
   // pill reads as nothing being connected rather than as a dial that went wrong.
   const state = status.status === 'error' && status.name === null ? 'idle' : status.status
   const words = STATUS_WORDS[state]
+  // The box's dot and the count at the end of the bar already say a connection is open, so the pill is
+  // drawn for what a reader has to act on or wait for.
+  if (state === 'connected') return null
+
   // A dial that failed says where it was going; a connection that was lost says what went wrong.
   const why =
     state === 'error' && status.target

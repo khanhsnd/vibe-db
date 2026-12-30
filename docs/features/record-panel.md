@@ -53,7 +53,7 @@ either, the panel drawing what the grid draws.
 
 **Exactly the Cell Editor's.** The panel holds no draft of its own: what is typed is staged on the
 row's cells as it is typed, so the grid marks them pending at once. **Apply** — or `Ctrl+S` inside
-the panel — writes everything staged, the footer's ✓; **Discard** puts this row's cells back to what
+the panel — writes everything staged, as the bar under the grid does; **Discard** puts this row's cells back to what
 the server holds (a new row has nothing to go back to, and is dropped by the footer's Discard).
 Where a row cannot be written the panel says why under its body and nothing is typed into: a
 read-only connection ([read-only.md](read-only.md)) and a table with no primary key give two

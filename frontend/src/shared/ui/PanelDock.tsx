@@ -155,7 +155,7 @@ export function DockGrip<T extends string>({
                     className={cn(
                       'rounded-md border px-2 py-1 text-xs font-medium',
                       id === over
-                        ? 'border-accent bg-accent text-on-accent'
+                        ? 'border-accent bg-accent-solid text-on-accent'
                         : 'border-line bg-elevated text-fg',
                     )}
                   >

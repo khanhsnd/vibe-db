@@ -8,6 +8,7 @@ import { FilterSortButton } from '@/features/results/FilterSortButton'
 import { TransactionMenu } from '@/features/results/TransactionMenu'
 import { cn } from '@/lib/cn'
 import { Button } from '@/shared/ui/Button'
+import { InHeader } from '@/shared/ui/HeaderSlot'
 
 import { KeySearch } from './KeySearch'
 import type { KeySearch as Search } from './keySpace'
@@ -63,8 +64,8 @@ interface TableToolbarProps {
 }
 
 /**
- * The one strip over a table's grid: the panels a reader can open on the left with Filter & Sort
- * beside them, and Export against the right, where every grid keeps it. The grid draws no head
+ * The controls over a table's grid — the panels a reader can open, Filter & Sort, and Export at the
+ * end, where every grid keeps it — drawn on the line that names the table (`InHeader`). The grid draws no head
  * strip of its own beneath this one — `headStrip={false}` is what says so.
  */
 export function TableToolbar({
@@ -83,76 +84,73 @@ export function TableToolbar({
   keySpace,
 }: TableToolbarProps) {
   return (
-    <div
-      role="toolbar"
-      className="flex h-8 shrink-0 items-center gap-1 border-b border-line bg-bar px-1.5"
-    >
-      {keySpace ? (
-        <>
-          <KeySearch search={keySpace.search} onChange={keySpace.onSearchChange} />
+    <InHeader>
+      <div role="toolbar" className="flex min-w-0 flex-wrap items-center gap-0.5">
+        {keySpace ? (
+          <>
+            <KeySearch search={keySpace.search} onChange={keySpace.onSearchChange} />
 
-          <Button
-            variant="toolbar"
-            icon={<ListTree size={14} className="text-kind-prefix" />}
-            aria-pressed={keySpace.flatten}
-            onClick={keySpace.onFlattenToggle}
-            className={cn(keySpace.flatten && 'bg-selected text-fg')}
-          >
-            Flatten
-          </Button>
-        </>
-      ) : (
-        <>
-          <CellEditorButton shown={active.has('cell')} onToggle={() => onToggle('cell')} />
+            <Button
+              variant="toolbar"
+              icon={<ListTree size={14} className="text-muted" />}
+              aria-pressed={keySpace.flatten}
+              onClick={keySpace.onFlattenToggle}
+              className={cn(keySpace.flatten && 'bg-selected text-fg')}
+            >
+              Flatten
+            </Button>
+          </>
+        ) : (
+          <>
+            <CellEditorButton shown={active.has('cell')} onToggle={() => onToggle('cell')} />
 
-          {/* The whole focused row as a form or as JSON — see `RecordPanel`. A key space has none,
-              its key panel being the whole of a row already. */}
-          <Button
-            variant="toolbar"
-            icon={<Rows3 size={14} className="text-accent" />}
-            aria-pressed={active.has('record')}
-            onClick={() => onToggle('record')}
-            title="Show the focused row as a form or as JSON"
-          >
-            Record
-          </Button>
+            {/* The whole focused row as a form or as JSON — see `RecordPanel`. A key space has none,
+                its key panel being the whole of a row already. */}
+            <Button
+              variant="toolbar"
+              icon={<Rows3 size={14} className="text-muted" />}
+              aria-pressed={active.has('record')}
+              onClick={() => onToggle('record')}
+              title="Show the focused row as a form or as JSON"
+            >
+              Record
+            </Button>
 
-          <FilterSortButton shown={filterShown} count={filterCount} onToggle={onFilterToggle} />
-        </>
-      )}
+            <FilterSortButton shown={filterShown} count={filterCount} onToggle={onFilterToggle} />
+          </>
+        )}
 
-      <Button
-        variant="toolbar"
-        icon={<Columns3 size={14} className="text-kind-field" />}
-        aria-pressed={active.has('column')}
-        onClick={() => onToggle('column')}
-        className={cn(active.has('column') && 'bg-selected text-fg')}
-      >
-        Column
-      </Button>
-
-      <TransactionMenu
-        sessionId={sessionId}
-        namespace={namespace}
-        engine={engine}
-        onSettled={onSettled}
-      />
-
-      {showsDdl ? (
         <Button
           variant="toolbar"
-          icon={<FileCode2 size={14} className="text-kind-view" />}
-          aria-pressed={active.has('ddl')}
-          onClick={() => onToggle('ddl')}
-          className={cn(active.has('ddl') && 'bg-selected text-fg')}
+          icon={<Columns3 size={14} className="text-muted" />}
+          aria-pressed={active.has('column')}
+          onClick={() => onToggle('column')}
+          className={cn(active.has('column') && 'bg-selected text-fg')}
         >
-          DDL
+          Column
         </Button>
-      ) : null}
 
-      <div className="min-w-2 flex-1" />
+        <TransactionMenu
+          sessionId={sessionId}
+          namespace={namespace}
+          engine={engine}
+          onSettled={onSettled}
+        />
 
-      {onExport ? <ExportMenu onExport={onExport} onGenerateCurl={onGenerateCurl} /> : null}
-    </div>
+        {showsDdl ? (
+          <Button
+            variant="toolbar"
+            icon={<FileCode2 size={14} className="text-muted" />}
+            aria-pressed={active.has('ddl')}
+            onClick={() => onToggle('ddl')}
+            className={cn(active.has('ddl') && 'bg-selected text-fg')}
+          >
+            DDL
+          </Button>
+        ) : null}
+
+        {onExport ? <ExportMenu onExport={onExport} onGenerateCurl={onGenerateCurl} /> : null}
+      </div>
+    </InHeader>
   )
 }

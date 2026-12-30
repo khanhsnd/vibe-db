@@ -64,7 +64,7 @@ its right — the qualified table, or why the result is read-only:
 - **One click on a cell opens it** (or `Enter` on the focused one). `Esc` abandons the input and
   gives the keyboard back to the grid. Edits are held locally and marked in the grid, so a mistyped
   value costs nothing.
-- ✗ drops every pending change, ✓ writes them — edits with the same `UPDATE … WHERE <primary key>`
+- Discard drops every pending change, Apply writes them — edits with the same `UPDATE … WHERE <primary key>`
   the table view uses, then inserts, then deletions — and reloads. ↻ reloads alone.
 - **`Refresh` and `Apply` replay the statement that produced the rows**, not whatever the editor
   holds now, so editing the SQL after a run cannot make Apply execute something else.

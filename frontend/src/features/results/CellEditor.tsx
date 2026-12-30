@@ -48,7 +48,7 @@ interface CellEditorProps {
   pending?: boolean | undefined
   /** Stages a value on the cell, exactly as the grid's own editor does. */
   onChange?: ((value: Cell) => void) | undefined
-  /** Writes everything staged — the footer's ✓, from where the reader is typing. */
+  /** Writes everything staged — the unsaved-changes bar's Apply, from where the reader is typing. */
   onApply?: (() => void) | undefined
   /** The engine's own layout, for a value that is not JSON — see `ValueViewer.formatValue`. */
   formatValue?: ((value: string) => Promise<string>) | undefined

@@ -76,7 +76,7 @@ export function TransactionMenu({
     >
       <Button
         variant="toolbar"
-        icon={<GitBranch size={14} className={open ? 'text-warn' : 'text-accent'} />}
+        icon={<GitBranch size={14} className={open ? 'text-warn' : 'text-muted'} />}
         aria-pressed={open}
         title={
           open

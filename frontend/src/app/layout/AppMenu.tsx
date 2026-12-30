@@ -1,17 +1,21 @@
-import { CalendarClock, Check, History, ScrollText } from 'lucide-react'
+import { AppWindow, CalendarClock, Check, History, Menu, ScrollText, Settings } from 'lucide-react'
 
 import { namespaceLabel, type Profile } from '@/bridge/connections'
 import type { MenuItem } from '@/shared/ui/ContextMenu'
+import { IconButton } from '@/shared/ui/IconButton'
 import { MenuButton } from '@/shared/ui/MenuButton'
 import { useClosedQueriesStore } from '@/stores/closedQueries'
 import { useConnectionsStore } from '@/stores/connections'
 import { useTabsStore, type Tab } from '@/stores/tabs'
+import { useUIStore } from '@/stores/ui'
 
 import { KINDS } from './TabBar'
 
-const MENUS = ['File', 'Edit', 'View', 'Favorites', 'Tools', 'Window', 'Help']
-
-export function MenuBar() {
+/**
+ * Everything the window does that belongs to no connection, behind one button: a query tab closed by
+ * mistake, the two tabs that name no server, every tab there is, and Options.
+ */
+export function AppMenu() {
   const tabs = useTabsStore((s) => s.tabs)
   const activeId = useTabsStore((s) => s.activeId)
   const activate = useTabsStore((s) => s.activate)
@@ -21,51 +25,50 @@ export function MenuBar() {
   const reopenClosed = useTabsStore((s) => s.reopenClosed)
   const closedCount = useClosedQueriesStore((s) => s.closed.size)
 
-  // A menu with no items is a name that does nothing, which is what the other four still are — see
-  // `MenuButton`, which draws its trigger alone when it is given none.
-  const menus: Partial<Record<string, MenuItem[]>> = {
+  const setOptionsOpen = useUIStore((s) => s.setOptionsOpen)
+
+  const items: MenuItem[] = [
     // Drawn dead rather than left out where nothing has been closed, so the key is found before it
     // is needed — see docs/features/closed-tabs.md.
-    File: [
-      {
-        label: 'Reopen Closed Query',
-        icon: <History size={13} />,
-        shortcut: 'Ctrl+Shift+T',
-        disabled: closedCount === 0,
-        onSelect: () => reopenClosed(),
-      },
-    ],
-    // Both of these belong to the window rather than to a connection, so they are asked for here
-    // and nowhere else: there is no node in the tree either could hang off. A job on the clock names
-    // the connection it dials, and the list holds jobs on all of them.
-    Tools: [
-      { label: 'History Log', icon: <ScrollText size={13} />, onSelect: openLog },
-      { label: 'Automation', icon: <CalendarClock size={13} />, onSelect: openAutomation },
-    ],
-    Window: windowItems(tabs, activeId, profiles, activate),
-  }
+    {
+      label: 'Reopen Closed Query',
+      icon: <History size={13} />,
+      shortcut: 'Ctrl+Shift+T',
+      disabled: closedCount === 0,
+      onSelect: () => reopenClosed(),
+    },
+    // Both of these belong to the window rather than to a connection: there is no node in the tree
+    // either could hang off.
+    {
+      label: 'History Log',
+      icon: <ScrollText size={13} />,
+      separatorBefore: true,
+      onSelect: openLog,
+    },
+    { label: 'Automation', icon: <CalendarClock size={13} />, onSelect: openAutomation },
+    {
+      label: 'Window',
+      icon: <AppWindow size={13} />,
+      separatorBefore: true,
+      items: windowItems(tabs, activeId, profiles, activate),
+    },
+    {
+      label: 'Options…',
+      icon: <Settings size={13} />,
+      separatorBefore: true,
+      onSelect: () => setOptionsOpen(true),
+    },
+  ]
 
   return (
-    <nav
-      aria-label="Menu"
-      className="flex h-7 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-1.5"
-    >
-      {MENUS.map((label) => (
-        <MenuButton key={label} items={menus[label] ?? []}>
-          <button
-            type="button"
-            className="rounded px-2 py-0.5 text-xs text-fg transition-colors hover:bg-hover data-[state=open]:bg-hover"
-          >
-            {label}
-          </button>
-        </MenuButton>
-      ))}
-    </nav>
+    <MenuButton items={items}>
+      <IconButton label="Menu" icon={<Menu size={16} className="text-fg" />} />
+    </MenuButton>
   )
 }
 
 /**
- * Every tab the window holds, in the order the strip draws them — what `Window` opens, and the one
+ * Every tab the window holds, in the order the strip draws them — what the menu's `Window` opens, and the one
  * place that names all of them at once: the strip truncates each title and scrolls the moment it
  * holds more tabs than it can draw. Picking one is exactly what clicking it in the strip is.
  */

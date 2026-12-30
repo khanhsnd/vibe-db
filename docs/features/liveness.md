@@ -23,7 +23,7 @@ socket: a connection the server cut while idle is replaced on the way, and answe
 
 ## What it says
 
-- A ping that fails turns the connection **`lost`**: the pill reads **`Connection lost`** in the
+- A ping that fails turns the connection **`lost`**: a pill appears, reading **`Connection lost`** in the
   danger colour, its hover and the bottom bar say why (the error's own message), and the tree's dot
   pulses red.
 - The first ping that answers turns it back to **`Connected`** by itself.

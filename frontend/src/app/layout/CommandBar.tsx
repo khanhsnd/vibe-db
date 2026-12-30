@@ -7,6 +7,7 @@ import { ICON } from '@/shared/ui/menuIcons'
 import { useTabsStore } from '@/stores/tabs'
 import { useUIStore } from '@/stores/ui'
 
+import { AppMenu } from './AppMenu'
 import { AppMark } from './AppMark'
 import { newConnectionItems } from './newMenu'
 import { SearchDataBox } from './SearchDataBox'
@@ -16,9 +17,8 @@ import { WindowControls } from './WindowControls'
 
 /**
  * The bar's buttons are `toolbar` buttons — full foreground rather than a subtle button's muted grey —
- * and each glyph wears the colour of what it makes: the `--kind-*` colours the tree and the tab strip
- * use, every one above 3:1 on the bar in both themes, so an action is found by its colour before its
- * word is read.
+ * and every glyph is `muted`: the word is what names the action, and colour is left to the tree and
+ * the grid, where it says what kind of thing a row is.
  */
 interface CommandBarProps {
   onNewConnection: () => void
@@ -75,6 +75,8 @@ export function CommandBar({
   return (
     <header className="grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-panel px-2">
       <div className="flex items-center gap-2">
+        <AppMenu />
+
         <IconButton
           label="Toggle sidebar"
           icon={<PanelLeft size={15} className="text-fg" />}
@@ -88,7 +90,7 @@ export function CommandBar({
         {/* The button a reader actually reaches for, so it is where **both** kinds are offered: a
             store reachable only from the sidebar's 24-pixel `+` is a store nobody finds. */}
         <MenuButton items={newConnectionItems(onNewConnection, onNewStore)}>
-          <Button variant="toolbar" icon={<Plus size={14} className="text-kind-database" />}>
+          <Button variant="toolbar" icon={<Plus size={14} className="text-muted" />}>
             New Connection
           </Button>
         </MenuButton>
@@ -98,7 +100,7 @@ export function CommandBar({
         {onNewBucket !== null ? (
           <Button
             variant="toolbar"
-            icon={<span className="text-kind-bucket">{ICON.bucket}</span>}
+            icon={<span className="text-muted">{ICON.bucket}</span>}
             onClick={onNewBucket}
           >
             New Bucket
@@ -106,7 +108,7 @@ export function CommandBar({
         ) : (
           <Button
             variant="toolbar"
-            icon={<Terminal size={14} className="text-kind-routine" />}
+            icon={<Terminal size={14} className="text-muted" />}
             onClick={onNewQuery}
           >
             New Query
@@ -115,7 +117,7 @@ export function CommandBar({
 
         <Button
           variant="toolbar"
-          icon={<Archive size={14} className="text-kind-view" />}
+          icon={<Archive size={14} className="text-muted" />}
           disabled={onBackup === null}
           onClick={() => onBackup?.()}
         >
@@ -124,7 +126,7 @@ export function CommandBar({
 
         <Button
           variant="toolbar"
-          icon={<CalendarClock size={14} className="text-kind-schema" />}
+          icon={<CalendarClock size={14} className="text-muted" />}
           onClick={openAutomation}
         >
           Automation

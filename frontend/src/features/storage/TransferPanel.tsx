@@ -64,7 +64,7 @@ export function TransferPanel() {
           </span>
         ) : null}
         {unseen > 0 ? (
-          <span className="rounded-full bg-accent px-1.5 font-mono text-on-accent">{unseen}</span>
+          <span className="rounded-full bg-accent-solid px-1.5 font-mono text-on-accent">{unseen}</span>
         ) : null}
       </button>
     )

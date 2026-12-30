@@ -69,7 +69,8 @@ export function ConnectionDialog({ open, initial, onOpenChange }: ConnectionDial
   const saveProfile = useConnectionsStore((s) => s.saveProfile)
 
   const [form, setForm] = useState<ProfileInput>(emptyProfileInput)
-  // A new connection names its type first; an existing one already has one, so it opens on the form.
+  // A new connection names its type first; an existing one, or a draft from the start page, already
+  // has one and opens on the form.
   const [picking, setPicking] = useState(true)
   const [probe, setProbe] = useState<Probe>({ state: 'idle' })
   const [saving, setSaving] = useState(false)
@@ -78,7 +79,7 @@ export function ConnectionDialog({ open, initial, onOpenChange }: ConnectionDial
   useEffect(() => {
     if (!open) return
     setForm(initial ?? emptyProfileInput())
-    setPicking(!initial?.id)
+    setPicking(initial === null)
     setProbe({ state: 'idle' })
     setSaveError(null)
   }, [open, initial])

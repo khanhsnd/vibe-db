@@ -38,6 +38,7 @@ import {
 import { useConnectionWatch } from '@/features/connections/useConnectionWatch'
 import { useTreeMenu } from '@/features/connections/useTreeMenu'
 import { TaskDialog } from '@/features/schedule/TaskDialog'
+import { UnsavedDialog } from '@/features/results/UnsavedDialog'
 import { SchemaDialogs } from '@/features/schema/SchemaDialogs'
 import { DownloadDialog } from '@/features/storage/DownloadDialog'
 import { StoreDialog } from '@/features/storage/StoreDialog'
@@ -264,6 +265,11 @@ export function App() {
     setDialogOpen(true)
   }, [])
 
+  const openDraftConnection = useCallback((draft: ProfileInput) => {
+    setDialogProfile(draft)
+    setDialogOpen(true)
+  }, [])
+
   const openEditConnection = useCallback((profile: Profile) => {
     setDialogProfile(toProfileInput(profile))
     setDialogOpen(true)
@@ -380,7 +386,9 @@ export function App() {
     (profile: Profile) => {
       // A cloud identity has no password to ask for: one is signed for at the moment of
       // connecting, and a prompt would be a box the reader has nothing to type into.
-      if (!profile.hasPassword && !authInfo(profile.auth).minted) {
+      // A file has no account behind it, so there is no password to ask for either.
+      const asks = !authInfo(profile.auth).minted && !engineInfo(profile.engine).isFile
+      if (!profile.hasPassword && asks) {
         setPromptFor(profile)
         return
       }
@@ -827,6 +835,7 @@ export function App() {
   const shell: ShellProps = {
     actions: {
       onNewConnection: openNewConnection,
+      onDraftConnection: openDraftConnection,
       onNewStore: openNewStore,
       onNewQuery: newQuery,
       onNewBucket: newBucket,
@@ -908,6 +917,8 @@ export function App() {
       <TaskDialog />
 
       <SchemaDialogs />
+
+      <UnsavedDialog />
 
       <PasswordPrompt
         open={promptFor !== null}

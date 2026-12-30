@@ -56,7 +56,7 @@ interface RecordPanelProps {
   isDirty: (column: number) => boolean
   /** Stages a value exactly as an edit in the grid's own cell does. */
   onChange: (column: number, value: Cell) => void
-  /** Writes everything staged — the footer's ✓, from where the reader is typing. */
+  /** Writes everything staged — the unsaved-changes bar's Apply, from where the reader is typing. */
   onApply: () => void
   /** The control that moves the panel to another side of the grid. */
   dock?: ReactNode

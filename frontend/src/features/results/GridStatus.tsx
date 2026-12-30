@@ -29,6 +29,8 @@ interface GridStatusProps {
   pageCount: number
   /** When the rows landed, so how stale they are can be read off the bar. */
   loadedAt: number | null
+  /** How long the statement took, where the read says so. */
+  elapsedMs?: number | null
 }
 
 /**
@@ -45,6 +47,7 @@ export function GridStatus({
   page,
   pageCount,
   loadedAt,
+  elapsedMs = null,
 }: GridStatusProps) {
   const age = useAge(loadedAt)
   const { head, tail } = splitStatement(statement)
@@ -78,6 +81,12 @@ export function GridStatus({
           in page {numbers.format(page)} of {numbers.format(pageCount)}
         </span>
       </span>
+
+      {elapsedMs !== null ? (
+        <span className="flex shrink-0 items-center border-l border-line px-2">
+          {numbers.format(elapsedMs)} ms
+        </span>
+      ) : null}
 
       <span className="flex shrink-0 items-center border-l border-line px-2">
         Last Refresh: {ageText(age)}

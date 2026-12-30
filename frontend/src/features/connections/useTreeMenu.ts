@@ -39,7 +39,9 @@ import {
   type MonitorPane,
   type SourceTarget,
   type TableTarget,
+  useTabsStore,
 } from '@/stores/tabs'
+import { guardUnsaved } from '@/stores/unsaved'
 
 import { colourSwatch } from './ConnectionColour'
 import { ownsObjects, sourceRefOf, type TreeNode } from './tree'
@@ -170,12 +172,24 @@ export function useTreeMenu(
   const profiles = useConnectionsStore((s) => s.profiles)
   const sessions = useConnectionsStore((s) => s.sessions)
   const structures = useConnectionsStore((s) => s.structures)
-  const disconnect = useConnectionsStore((s) => s.disconnect)
+  const hangUp = useConnectionsStore((s) => s.disconnect)
   const deleteProfile = useConnectionsStore((s) => s.deleteProfile)
   const refreshObjects = useConnectionsStore((s) => s.refreshObjects)
   const refreshSchemas = useConnectionsStore((s) => s.refreshSchemas)
   const refreshStructure = useConnectionsStore((s) => s.refreshStructure)
   const refreshDatabases = useConnectionsStore((s) => s.refreshDatabases)
+  // A connection dialled again is a new read of every tab on it, so what is staged in them goes.
+  const disconnect = useCallback(
+    async (profileId: string) => {
+      const tabs = useTabsStore.getState().tabs.filter((tab) => tab.profileId === profileId)
+      guardUnsaved(
+        tabs.map((tab) => tab.id),
+        'disconnect',
+        () => void hangUp(profileId),
+      )
+    },
+    [hangUp],
+  )
   const setColour = useConnectionsStore((s) => s.setColour)
   const renameProfile = useConnectionsStore((s) => s.renameProfile)
   const changeSchema = useConnectionsStore((s) => s.changeSchema)

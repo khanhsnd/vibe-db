@@ -15,6 +15,7 @@ import {
 import { DdlDock, EditorDock, RecordDock } from '@/features/results/EditorDock'
 import { GridFooter } from '@/features/results/GridFooter'
 import { GridPager } from '@/features/results/GridPager'
+import { PendingBar } from '@/features/results/PendingBar'
 import { GridStatus } from '@/features/results/GridStatus'
 import {
   arrange,
@@ -57,6 +58,7 @@ import {
 import { IDLE_VIEW, useTableViewsStore } from '@/stores/tableViews'
 import { useTabsStore } from '@/stores/tabs'
 import { useTransactionsStore } from '@/stores/transactions'
+import { guardUnsaved } from '@/stores/unsaved'
 
 import { ColumnPicker } from './ColumnPicker'
 import { KeyEditor, KEY_EDITOR_HEIGHT, KEY_EDITOR_MIN_HEIGHT, type KeyEdit } from './KeyEditor'
@@ -244,7 +246,9 @@ export function TableDataView({
             })
             if (criteria.children.length === 0) return
 
-            useTableViewsStore.getState().change(tab, { criteria, page: 0, filterShown: true })
+            guardUnsaved([tab], 'move', () =>
+              useTableViewsStore.getState().change(tab, { criteria, page: 0, filterShown: true }),
+            )
           }),
         }
       }),
@@ -1024,10 +1028,17 @@ export function TableDataView({
         onOpenChange={setCurlOpen}
       />
 
+      <PendingBar
+        count={edits.count}
+        list={edits.list}
+        busy={edits.saving || loading}
+        onApply={() => void edits.apply()}
+        onDiscard={edits.discard}
+      />
+
       <GridFooter
         editable={editable}
         selected={selection !== null}
-        pending={edits.pending}
         busy={edits.saving || loading}
         onAddRow={addRow}
         onDeleteRow={() =>
@@ -1037,8 +1048,6 @@ export function TableDataView({
               .filter((row) => row >= 0),
           )
         }
-        onApply={() => void edits.apply()}
-        onDiscard={edits.discard}
         onRefresh={reload}
       >
         <GridPager

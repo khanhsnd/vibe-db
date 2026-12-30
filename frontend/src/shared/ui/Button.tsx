@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn'
 type Variant = 'primary' | 'default' | 'subtle' | 'toolbar' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hover border-transparent',
+  primary: 'bg-accent-solid text-on-accent hover:bg-accent-solid-hover border-transparent',
   default: 'bg-elevated text-fg border-line-strong hover:bg-hover',
   subtle: 'bg-transparent text-muted border-transparent hover:bg-hover hover:text-fg',
   /** A bar's own action: borderless like `subtle`, but in full foreground, so a word on a bar of

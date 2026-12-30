@@ -1,4 +1,4 @@
-export const ROW_HEIGHT = 28
+export const ROW_HEIGHT = 24
 
 /**
  * A grid drawn to be *scanned* rather than worked in. It is what a comparison uses: two panes and a
@@ -10,5 +10,5 @@ export const DENSE_ROW_HEIGHT = 22
 export const DENSE_HEADER_HEIGHT = 24
 export const DENSE_GUTTER_WIDTH = 34
 
-/** A tree's row. Shorter than a grid's: it carries one name, and a sidebar is read as a list. */
+/** A tree's row. It carries one name, and a sidebar is read as a list. */
 export const TREE_ROW_HEIGHT = 24

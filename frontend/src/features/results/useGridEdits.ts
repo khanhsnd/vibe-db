@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toAppError, type AppError } from '@/bridge/errors'
 import { tables, type Cell, type RowValue, type TableColumn } from '@/bridge/tables'
 import { NOTHING_STAGED, useGridEditsStore, type PendingEdit } from '@/stores/gridEdits'
+import { changeCount } from '@/stores/unsaved'
 
+import { pendingChanges } from './pendingChanges'
 import { cellKey, primaryKeyOf, type CellRef } from './resultSet'
 
 const NO_ROWS: Cell[][] = []
@@ -38,7 +40,8 @@ export function useGridEdits(
   sessionId: string | null,
   onApplied: () => void,
 ) {
-  const { cells, drafts, deleted } = useGridEditsStore((s) => s.staged[id] ?? NOTHING_STAGED)
+  const staged = useGridEditsStore((s) => s.staged[id] ?? NOTHING_STAGED)
+  const { cells, drafts, deleted } = staged
   const stage = useGridEditsStore((s) => s.stage)
   const clear = useGridEditsStore((s) => s.discard)
   const [saving, setSaving] = useState(false)
@@ -72,7 +75,11 @@ export function useGridEdits(
   const isDirty = (row: number, column: number) =>
     row >= base.length || dirtyKeys.has(cellKey(row, column))
 
-  const pending = dirtyKeys.size + drafts.length + deleted.size > 0
+  const count = changeCount(staged)
+  const pending = count > 0
+
+  /** The staging as a list to be checked before it is written — see `PendingBar`. */
+  const list = () => pendingChanges(source?.columns ?? [], base, staged)
 
   /**
    * Stages one cell. `valueType` is what that value is to be written *as*, and is set only where the
@@ -218,6 +225,8 @@ export function useGridEdits(
     rows,
     deleted,
     pending,
+    count,
+    list,
     saving,
     error,
     isDirty,

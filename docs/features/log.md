@@ -2,7 +2,7 @@
 
 [← Features and UI behaviour](../features.md)
 
-`Tools ▸ History Log` opens a tab holding **every statement this window has run since it started**,
+`☰ ▸ History Log` opens a tab holding **every statement this window has run since it started**,
 oldest first, across every connection at once. It is the thing to open when something ran that the
 reader did not ask for, or when two connections have to be read against one clock.
 
