@@ -29,6 +29,8 @@ interface DialogProps {
   width?: number
   /** What the body is padded with, for a dialog that lays out its own — Options has a side rail. */
   bodyClassName?: string
+  /** Runs before an `Escape` shuts the dialog; `preventDefault` keeps it open. */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void
 }
 
 export function Dialog({
@@ -42,6 +44,7 @@ export function Dialog({
   footer,
   width = 460,
   bodyClassName = 'px-4 py-3.5',
+  onEscapeKeyDown,
 }: DialogProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -56,6 +59,7 @@ export function Dialog({
         */}
         <RadixDialog.Content
           style={{ width }}
+          onEscapeKeyDown={(event) => onEscapeKeyDown?.(event)}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] max-w-[96vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-elevated shadow-[var(--shadow-overlay)]"
         >
           <div className="flex shrink-0 items-center gap-3 border-b border-line bg-bar px-4 py-3">

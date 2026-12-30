@@ -13,11 +13,20 @@ import { RunningCat } from '@/shared/ui/RunningCat'
 import { Split, SplitHandle, SplitPanel } from '@/shared/ui/Split'
 import type { QueryRun } from '@/stores/queries'
 import { useReadOnlySession } from '@/stores/connections'
+import { useEditorDockStore } from '@/stores/panels'
 import { useTransactionsStore } from '@/stores/transactions'
 
-import { CellEditor, EDITOR_HEIGHT, EDITOR_MIN_HEIGHT } from './CellEditor'
+import {
+  CellEditor,
+  EDITOR_HEIGHT,
+  EDITOR_MIN_HEIGHT,
+  EDITOR_MIN_WIDTH,
+  EDITOR_WIDTH,
+  NoCellSelected,
+} from './CellEditor'
 import { CurlDrawer, type CurlTarget } from './CurlDrawer'
 import { arrange, moveName, NO_ORDER } from './columnOrder'
+import { EditorDock } from './EditorDock'
 import { GridFooter } from './GridFooter'
 import { GridPager } from './GridPager'
 import { GridStatus } from './GridStatus'
@@ -235,105 +244,132 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onStop }: ResultP
    * statement that answered with an error rather than rows would otherwise leave it stranded open.
    */
   const cellOpen = cellShown && grid !== null
-  const rowPanels = useMemo(() => (cellOpen ? ['rows', 'cell'] : ['rows']), [cellOpen])
+
+  /** Which side of the grid the reader keeps the Cell Editor on — a table tab's answer too. */
+  const editorSide = useEditorDockStore((s) => s.side)
+  const editorAcross = editorSide === 'left' || editorSide === 'right'
+  const editorFirst = editorSide === 'top' || editorSide === 'left'
+  const splitOrientation = editorAcross ? 'horizontal' : 'vertical'
+  const rowPanels = useMemo(() => {
+    if (!cellOpen) return ['rows']
+    return editorFirst ? ['cell', 'rows'] : ['rows', 'cell']
+  }, [cellOpen, editorFirst])
+
+  const rowsPanel = (
+    <SplitPanel id="rows" minSize="25%">
+      {error !== null ? (
+        <ErrorPanel error={error} />
+      ) : grid !== null ? (
+        <ResultGrid
+          result={shown}
+          selection={selection}
+          onSelectionChange={setSelection}
+          onEditCell={
+            editable
+              ? (ref, value) =>
+                  edits.setCell(
+                    { row: absolute(ref.row), column: realColumn(ref.column) },
+                    value,
+                  )
+              : undefined
+          }
+          isDirty={(row, column) => edits.isDirty(absolute(row), realColumn(column))}
+          isDeleted={(row) => edits.deleted.has(absolute(row))}
+          sort={sort}
+          onSortChange={changeSort}
+          onMoveColumn={moveColumn}
+          onExport={sessionId !== null ? exportRows : undefined}
+          onGenerateCurl={
+            sessionId !== null && grid.table !== ''
+              ? () =>
+                  setCurlTarget({
+                    namespace: { database: grid.database, schema: grid.schema },
+                    table: grid.table,
+                    fields: arranged.map((entry) => entry.column.name),
+                  })
+              : undefined
+          }
+          cellPanel={{ shown: cellShown, onToggle: () => setCellShown(!cellShown) }}
+          onEditInPanel={editInPanel}
+          onDeleteRows={editable ? deleteRows : undefined}
+          onRefresh={onRefresh}
+          formatValue={formatValue}
+        />
+      ) : stoppedAt !== null ? (
+        <ErrorPanel error={stoppedAt} />
+      ) : result !== null ? (
+        <SuccessPanel rowsAffected={result.rowsAffected} />
+      ) : (
+        <Empty
+          icon={
+            running ? <RunningCat size={24} /> : <Terminal size={24} strokeWidth={1.5} />
+          }
+          title={running ? 'Running…' : 'No results yet'}
+          hint={
+            running
+              ? 'Rows appear here as soon as the first ones arrive.'
+              : 'Execute a statement to see its rows here. Errors appear in this panel too.'
+          }
+        />
+      )}
+    </SplitPanel>
+  )
+
+  const cellPanel = (
+    <SplitPanel
+      id="cell"
+      defaultSize={editorAcross ? EDITOR_WIDTH : EDITOR_HEIGHT}
+      minSize={editorAcross ? EDITOR_MIN_WIDTH : EDITOR_MIN_HEIGHT}
+      maxSize="70%"
+    >
+      {target === null ? (
+        <NoCellSelected dock={<EditorDock />} />
+      ) : (
+        <CellEditor
+          key={`${target.ref.row}:${target.ref.column}`}
+          column={target.column}
+          value={target.value}
+          original={edits.originalOf(target.ref)}
+          readOnly={
+            editable
+              ? undefined
+              : 'These rows are not one stored table’s, so a value cannot be written back.'
+          }
+          busy={edits.saving}
+          pending={edits.pending}
+          onChange={(value) => edits.setCell(target.ref, value)}
+          onApply={() => void edits.apply()}
+          formatValue={formatValue}
+          dock={<EditorDock />}
+        />
+      )}
+    </SplitPanel>
+  )
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
+      {/* Moving the panel remounts the split, whose order and direction are fixed when it is drawn,
+          and each side keeps a size of its own — as a table tab's does. */}
       <Split
-        id="vibe-db.result.rows"
-        orientation="vertical"
+        key={editorSide}
+        id={
+          editorSide === 'bottom' ? 'vibe-db.result.rows' : `vibe-db.result.rows.${editorSide}`
+        }
+        orientation={splitOrientation}
         panelIds={rowPanels}
         className="min-h-0 flex-1"
       >
-        <SplitPanel id="rows" minSize="25%">
-          {error !== null ? (
-            <ErrorPanel error={error} />
-          ) : grid !== null ? (
-            <ResultGrid
-              result={shown}
-              selection={selection}
-              onSelectionChange={setSelection}
-              onEditCell={
-                editable
-                  ? (ref, value) =>
-                      edits.setCell(
-                        { row: absolute(ref.row), column: realColumn(ref.column) },
-                        value,
-                      )
-                  : undefined
-              }
-              isDirty={(row, column) => edits.isDirty(absolute(row), realColumn(column))}
-              isDeleted={(row) => edits.deleted.has(absolute(row))}
-              sort={sort}
-              onSortChange={changeSort}
-              onMoveColumn={moveColumn}
-              onExport={sessionId !== null ? exportRows : undefined}
-              onGenerateCurl={
-                sessionId !== null && grid.table !== ''
-                  ? () =>
-                      setCurlTarget({
-                        namespace: { database: grid.database, schema: grid.schema },
-                        table: grid.table,
-                        fields: arranged.map((entry) => entry.column.name),
-                      })
-                  : undefined
-              }
-              cellPanel={{ shown: cellShown, onToggle: () => setCellShown(!cellShown) }}
-              onEditInPanel={editInPanel}
-              onDeleteRows={editable ? deleteRows : undefined}
-              onRefresh={onRefresh}
-              formatValue={formatValue}
-            />
-          ) : stoppedAt !== null ? (
-            <ErrorPanel error={stoppedAt} />
-          ) : result !== null ? (
-            <SuccessPanel rowsAffected={result.rowsAffected} />
-          ) : (
-            <Empty
-              icon={
-                running ? <RunningCat size={24} /> : <Terminal size={24} strokeWidth={1.5} />
-              }
-              title={running ? 'Running…' : 'No results yet'}
-              hint={
-                running
-                  ? 'Rows appear here as soon as the first ones arrive.'
-                  : 'Execute a statement to see its rows here. Errors appear in this panel too.'
-              }
-            />
-          )}
-        </SplitPanel>
-
-        {cellOpen ? (
+        {cellOpen && editorFirst ? (
           <>
-            <SplitHandle orientation="vertical" />
-
-            <SplitPanel
-              id="cell"
-              defaultSize={EDITOR_HEIGHT}
-              minSize={EDITOR_MIN_HEIGHT}
-              maxSize="70%"
-            >
-              {target === null ? (
-                <Empty title="No cell selected" hint="Click a cell in the grid to edit its value." />
-              ) : (
-                <CellEditor
-                  key={`${target.ref.row}:${target.ref.column}`}
-                  column={target.column}
-                  value={target.value}
-                  original={edits.originalOf(target.ref)}
-                  readOnly={
-                    editable
-                      ? undefined
-                      : 'These rows are not one stored table’s, so a value cannot be written back.'
-                  }
-                  busy={edits.saving}
-                  pending={edits.pending}
-                  onChange={(value) => edits.setCell(target.ref, value)}
-                  onApply={() => void edits.apply()}
-                  formatValue={formatValue}
-                />
-              )}
-            </SplitPanel>
+            {cellPanel}
+            <SplitHandle orientation={splitOrientation} />
+          </>
+        ) : null}
+        {rowsPanel}
+        {cellOpen && !editorFirst ? (
+          <>
+            <SplitHandle orientation={splitOrientation} />
+            {cellPanel}
           </>
         ) : null}
       </Split>

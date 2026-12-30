@@ -30,6 +30,13 @@ cell is read, and it reads nothing else.
   line under the view says why and where (`Not valid JSON: …`). That line also appears as soon as
   typing breaks the document, so a broken value is found while typing and not at Apply. Formatting
   stages nothing — like opening a cell, it changes whitespace only.
+- **`Ctrl`+`F` finds text in the value**, on the views that are text — `Raw`, `JSON` and `Document` —
+  and so does **Find** at the right of the strip. It is the SQL editor's own panel, with the same
+  keys — see [finding text in the buffer](../editor.md#finding-text-in-the-buffer) — and it has the
+  Replace row only where the value can be written; a replacement is staged like anything typed. It
+  searches the text **the focus is in**, so the key pressed with the focus in the grid opens nothing.
+  In **View Value** the first `Escape` shuts the Find and the next shuts the dialog. The other views
+  are drawings and have none; `Raw` is beside them for that.
 - **`Raw` is always there and is always exactly what the cell holds**, so however clever the
   detection is there is one view that cannot be wrong.
 - **A value is written back in whichever view it is read in**, wherever the surface can write at

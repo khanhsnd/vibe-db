@@ -557,8 +557,9 @@ surrounds the grid:
   no stored table under a result to remember one against. **It does not filter**: it passes no
   `filtering`, so it carries neither the button nor the panel, and its cell menu offers no condition
   — a header's own menu, which sorts, is the whole of what acts on a result in hand. It draws the
-  **Cell Editor** panel under its grid, `CellEditor` and its two bounds being the same on both
-  writable surfaces; the panel is closed with the grid, since the button that opens it lives on that
+  **Cell Editor** panel on whichever side of its grid the reader keeps it — see
+  [where it sits](features/table-tab.md#where-the-cell-editor-and-the-ddl-sit) — `CellEditor`, its
+  bounds and its `EditorDock` being the same on both writable surfaces; the panel is closed with the grid, since the button that opens it lives on that
   grid's head strip and a run that answered with an error would otherwise strand it open.
   `QueryHistory` is the same arrangement without the drafts, the paging, the panel or the arranging,
   which is the whole of what

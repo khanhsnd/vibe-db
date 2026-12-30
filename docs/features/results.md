@@ -69,6 +69,13 @@ its right — the qualified table, or why the result is read-only:
 - **`Refresh` and `Apply` replay the statement that produced the rows**, not whatever the editor
   holds now, so editing the SQL after a run cannot make Apply execute something else.
 
+## The Cell Editor of a result
+
+**`Cell Editor`** on the grid's head strip opens the selected cell in a panel: written where the
+result is writable, read where it is not. It goes above, below, left of or right of the grid, by the
+buttons or the grip at the end of its header, and shares one answer with the table tabs — see
+[where the Cell Editor sits](table-tab.md#where-the-cell-editor-and-the-ddl-sit).
+
 ## Exporting a grid
 
 An **Export** button sits **in the strip over every grid, against its right edge**, with the

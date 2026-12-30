@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { WandSparkles } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { Search, WandSparkles } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
-import { DocumentView } from './DocumentView'
+import { DocumentView, type DocumentHandle } from './DocumentView'
 import { documentMarkup } from './documentPage'
 import { GeoShape } from './GeoShape'
 import { HtmlView } from './HtmlView'
@@ -118,8 +118,23 @@ export function ValueViewer({
     view === 'json' && editable && value !== null && value !== arrived ? jsonProblem(value) : null
   const problem = refused ?? typedProblem
 
+  /**
+   * **Find** searches the text in front, so it is offered on the views that are text and on no
+   * drawing of one. The document binds `Ctrl`+`F` itself; what is caught here is the same key pressed
+   * with the focus still on this strip, which is where picking a tab leaves it.
+   */
+  const text = useRef<DocumentHandle>(null)
+  const searches = value !== null && SEARCHABLE.has(view)
+  const onFindKey = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || !searches) return
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+    if (event.key.toLowerCase() !== 'f') return
+    event.preventDefault()
+    text.current?.find()
+  }
+
   return (
-    <div className={cn('flex min-h-0 flex-col', className)}>
+    <div onKeyDown={onFindKey} className={cn('flex min-h-0 flex-col', className)}>
       <div className="flex h-7 shrink-0 items-center gap-1 border-b border-line bg-bar px-1.5">
         {views.map((one) => (
           <button
@@ -137,6 +152,17 @@ export function ValueViewer({
         ))}
 
         <div className="min-w-2 flex-1" />
+        {searches ? (
+          <button
+            type="button"
+            title="Find in this value (Ctrl+F)"
+            onClick={() => text.current?.find()}
+            className="flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-2xs font-medium text-muted hover:bg-hover hover:text-fg"
+          >
+            <Search size={11} />
+            Find
+          </button>
+        ) : null}
         {formats ? (
           <button
             type="button"
@@ -157,6 +183,7 @@ export function ValueViewer({
         value={value}
         opened={arrived}
         laps={laps}
+        textRef={text}
         onChange={
           write &&
           ((next: string) => {
@@ -216,6 +243,9 @@ const VIEW_LABEL: Record<ViewKind, string> = {
   html: 'Page',
 }
 
+/** The views that are the value's own text, and so the ones a Find has something to search. */
+const SEARCHABLE: ReadonlySet<ViewKind> = new Set(['raw', 'json', 'document'])
+
 /**
  * Which views a value offers, most useful first — that first one is what opens. The order is the
  * point: a reader who opened a GeoJSON cell wants to see the shape, and one who opened a blob
@@ -264,9 +294,12 @@ function View({
   value,
   opened,
   laps,
+  textRef,
   onChange,
   formatValue,
 }: {
+  /** The document in front, on a view that is one — what Find is asked of. */
+  textRef: Ref<DocumentHandle>
   /** How many times Format was pressed — each press lays the value out again. */
   laps: number
   /** What the cell holds now, which is what `Raw` shows and what typing into it changes. */
@@ -286,12 +319,26 @@ function View({
   switch (view) {
     case 'json':
       return (
-        <Laid text={opened} laps={laps} notation="json" lay={layJSONAsync} onChange={onChange} />
+        <Laid
+          text={opened}
+          laps={laps}
+          notation="json"
+          lay={layJSONAsync}
+          textRef={textRef}
+          onChange={onChange}
+        />
       )
 
     case 'document':
       return (
-        <Laid text={opened} laps={laps} notation="shell" lay={formatValue} onChange={onChange} />
+        <Laid
+          text={opened}
+          laps={laps}
+          notation="shell"
+          lay={formatValue}
+          textRef={textRef}
+          onChange={onChange}
+        />
       )
 
     case 'map':
@@ -311,13 +358,9 @@ function View({
 
     default:
       return (
-        <textarea
-          value={value}
-          readOnly={!onChange}
-          spellCheck={false}
-          onChange={(e) => onChange?.(e.target.value)}
-          className="data-font scroll-thin block min-h-0 w-full flex-1 resize-none bg-canvas px-3 py-2 leading-relaxed text-fg outline-none read-only:text-muted"
-        />
+        // The same view as the laid-out ones rather than a `<textarea>`, because a match can only be
+        // marked in text whose lines this app draws.
+        <DocumentView ref={textRef} text={value} wrap onChange={onChange} />
       )
   }
 }
@@ -361,6 +404,7 @@ function Laid({
   laps,
   notation,
   lay,
+  textRef,
   onChange,
 }: {
   text: string
@@ -368,6 +412,7 @@ function Laid({
   laps: number
   notation: Notation
   lay?: ((value: string) => Promise<string>) | undefined
+  textRef: Ref<DocumentHandle>
   onChange?: ((next: string) => void) | undefined
 }) {
   const [laid, setLaid] = useState(text)
@@ -389,7 +434,7 @@ function Laid({
     }
   }, [text, lay, laps])
 
-  return <DocumentView text={laid} notation={notation} onChange={onChange} />
+  return <DocumentView ref={textRef} text={laid} notation={notation} onChange={onChange} />
 }
 
 function Monospace({ text }: { text: string }) {

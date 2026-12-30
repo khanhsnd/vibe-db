@@ -5,6 +5,7 @@ import { Dialog } from '@/shared/ui/Dialog'
 import { ErrorStrip } from '@/shared/ui/ErrorStrip'
 import { Loading } from '@/shared/ui/Loading'
 
+import { closeFind } from './DocumentView'
 import { useWholeCell } from './useWholeCells'
 import type { CellRef, GridData } from './resultSet'
 import { ValueViewer } from './ValueViewer'
@@ -43,6 +44,10 @@ export function ValueDialog({
       open={at !== null && column !== undefined}
       onOpenChange={(open) => {
         if (!open) onClose()
+      }}
+      // An open Find takes the first Escape, as it does everywhere else; the next shuts the dialog.
+      onEscapeKeyDown={(event) => {
+        if (closeFind(event.target)) event.preventDefault()
       }}
       title={column?.name ?? ''}
       description={column?.fullType || column?.type || ''}

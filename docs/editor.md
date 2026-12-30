@@ -63,6 +63,8 @@ goes to a line.
 - A match wears `--search-match` and the current one `--search-match-active`, both translucent for
   the reason the active line is: the current match is also the selection, and painting over it
   would hide which one the panel is on.
+- **Every document view has the same Find** — a [cell read whole](features/value-viewer.md), the
+  record panel's JSON, a plan's — bound in that view for the reason it is bound in this one.
 
 ## Laying out and reviewing
 

@@ -4,7 +4,15 @@ import { engineInfo, type Namespace } from '@/bridge/connections'
 import { rowExport, type ExportFormat } from '@/bridge/export'
 import { queries } from '@/bridge/query'
 import { tables, type Cell, type TablePage } from '@/bridge/tables'
-import { CellEditor, EDITOR_HEIGHT, EDITOR_MIN_HEIGHT } from '@/features/results/CellEditor'
+import {
+  CellEditor,
+  EDITOR_HEIGHT,
+  EDITOR_MIN_HEIGHT,
+  EDITOR_MIN_WIDTH,
+  EDITOR_WIDTH,
+  NoCellSelected,
+} from '@/features/results/CellEditor'
+import { DdlDock, EditorDock, RecordDock } from '@/features/results/EditorDock'
 import { GridFooter } from '@/features/results/GridFooter'
 import { GridPager } from '@/features/results/GridPager'
 import { GridStatus } from '@/features/results/GridStatus'
@@ -68,7 +76,6 @@ import {
 import { sampledTotal } from './keyValue'
 import { columnReference, referenceFilter, referencesOf } from './references'
 import { useWholeValue } from './useWholeValue'
-import { DdlDock, EditorDock, RecordDock } from './EditorDock'
 import { FilterChips } from './FilterChips'
 import { RECORD_HEIGHT, RECORD_WIDTH, RecordPanel } from './RecordPanel'
 import { TableToolbar, type PanelKind } from './TableToolbar'
@@ -80,9 +87,6 @@ import { useTableData } from './useTableData'
 const PICKER_WIDTH = 168
 const PICKER_MIN_WIDTH = 120
 const PICKER_MAX_WIDTH = 420
-/** The Cell Editor beside the grid rather than under it opens wide enough for a line of value. */
-const EDITOR_WIDTH = 360
-const EDITOR_MIN_WIDTH = 240
 const DDL_WIDTH = 480
 const DDL_HEIGHT = 260
 
@@ -961,17 +965,7 @@ export function TableDataView({
                         maxSize="70%"
                       >
                         {target === null ? (
-                          <div className="flex h-full min-h-0 flex-col bg-canvas">
-                            <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
-                              <EditorDock />
-                            </div>
-                            <div className="min-h-0 flex-1">
-                              <Empty
-                                title="No cell selected"
-                                hint="Click a cell in the grid to edit its value."
-                              />
-                            </div>
-                          </div>
+                          <NoCellSelected dock={<EditorDock />} />
                         ) : (
                           <CellEditor
                             key={`${target.ref.row}:${target.ref.column}`}

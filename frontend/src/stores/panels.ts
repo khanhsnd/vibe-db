@@ -67,7 +67,7 @@ export const useSidebarSectionsStore = create<SidebarSectionsState>((set, get) =
   },
 }))
 
-/** Which side of a table tab's grid a docked panel — the Cell Editor, the DDL — sits on. */
+/** Which side of a grid a docked panel — the Cell Editor, the DDL — sits on. */
 export type EditorSide = 'top' | 'bottom' | 'left' | 'right'
 
 function storedSide(key: string, fallback: EditorSide): EditorSide {
@@ -77,7 +77,7 @@ function storedSide(key: string, fallback: EditorSide): EditorSide {
 
 interface EditorDockState {
   /**
-   * One answer for every table tab, as the theme is: where a reader wants the value they are typing
+   * One answer for every tab, as the theme is: where a reader wants the value they are typing
    * is a habit of theirs, not a fact of a table.
    */
   side: EditorSide
@@ -94,7 +94,7 @@ function dockStore(key: string, fallback: EditorSide) {
   }))
 }
 
-/** Where the Cell Editor sits — below the grid until the reader moves it. */
+/** Where the Cell Editor sits, on a table tab and a query result alike — below the grid until moved. */
 export const useEditorDockStore = dockStore('vibe-db.cellEditor', 'bottom')
 
 /**

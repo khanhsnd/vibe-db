@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 
 import type { Cell } from '@/bridge/tables'
 import { Button } from '@/shared/ui/Button'
+import { Empty } from '@/shared/ui/Empty'
 import { ErrorStrip } from '@/shared/ui/ErrorStrip'
 import { Loading } from '@/shared/ui/Loading'
 
@@ -17,6 +18,10 @@ import { ValueViewer } from './ValueViewer'
  */
 export const EDITOR_HEIGHT = 180
 export const EDITOR_MIN_HEIGHT = 120
+
+/** The same two beside the grid rather than under it: wide enough for a line of value and the header whole. */
+export const EDITOR_WIDTH = 420
+export const EDITOR_MIN_WIDTH = 240
 
 interface CellEditorProps {
   column: ResultColumn
@@ -49,6 +54,20 @@ interface CellEditorProps {
   formatValue?: ((value: string) => Promise<string>) | undefined
   /** The control that moves the panel to another side of the grid, where the surface has one. */
   dock?: ReactNode
+}
+
+/** The panel with no cell under it, which is moved about like any other. */
+export function NoCellSelected({ dock }: { dock: ReactNode }) {
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-canvas">
+      <div className="flex h-8 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
+        {dock}
+      </div>
+      <div className="min-h-0 flex-1">
+        <Empty title="No cell selected" hint="Click a cell in the grid to edit its value." />
+      </div>
+    </div>
+  )
 }
 
 /**

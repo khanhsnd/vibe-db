@@ -98,11 +98,11 @@ it — see [frontend.md](../frontend.md) on `panelIds`.
 **Above, below, left of or right of the grid**, picked at the end of the panel's own header: four
 buttons, one per side, the current one marked by an accent border, and a grip beside them that is
 dragged to an edge of the window — or pressed, to move the panel round to the next side. It is
-**one answer for every table tab** (`vibe-db.cellEditor`, `useEditorDockStore`), the way the theme
-is, since where a reader wants the value they type is a habit of theirs and not a fact of a table.
+**one answer for every table tab and every query result** (`vibe-db.cellEditor`,
+`useEditorDockStore`), the way the theme is, since where a reader wants the value they type is a habit of theirs and not a fact of a table.
 Each side keeps a size of its own, and moving the panel remounts the split. A
 [key space](key-space.md#the-key-panel-is-always-open)'s panel stays below the grid, being the whole
-key rather than one cell of a row, and a query result's panel stays under its grid.
+key rather than one cell of a row.
 
 **The DDL panel is moved the same way** — the same four buttons and grip at the end of its header —
 and keeps an answer of its own (`vibe-db.ddlPanel`, `useDdlDockStore`), **right of the grid** until
