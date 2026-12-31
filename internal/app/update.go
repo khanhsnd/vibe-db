@@ -3,8 +3,8 @@ package app
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
@@ -15,7 +15,7 @@ import (
 
 const updateTimeout = 30 * time.Second
 
-// installTimeout bounds asking for the release *and* downloading its installer, which on a slow line
+// installTimeout bounds asking for the release *and* downloading its package, which on a slow line
 // is minutes rather than the seconds a check takes.
 const installTimeout = 15 * time.Minute
 
@@ -32,25 +32,37 @@ type UpdateInfo struct {
 	Development    bool   `json:"development"`
 }
 
-// UpdateAPI is deliberately small: releases live on GitHub, Windows installs the downloaded NSIS
-// package, macOS remains managed by Homebrew or a manually replaced app bundle, and Linux is an
-// archive the reader unpacks over their own copy.
+// UpdateAPI is deliberately small: releases live on GitHub, and how this copy is replaced by one —
+// the installer, the portable exe, or its reader — is the update.Installation's.
 type UpdateAPI struct {
 	apiContext
-	service *update.Service
-	version string
+	service      *update.Service
+	version      string
+	executable   string
+	installation update.Installation
 
-	// staged is the installer waiting for a restart, and mu is held across a download so that a
+	// staged is the package waiting for a restart, and mu is held across a download so that a
 	// second press waits for the first rather than fetching the same file again.
 	mu     sync.Mutex
-	staged *update.Installer
+	staged *update.Download
+	// relaunch opens the version that has replaced this one, once the app has let go of everything.
+	relaunch func() error
 }
 
 func NewUpdateAPI(version string) *UpdateAPI {
 	if version == "" {
 		version = "dev"
 	}
-	return &UpdateAPI{apiContext: newAPIContext(), service: update.New(), version: version}
+	// Without a path there is no telling which copy to replace, which update.Current answers as a
+	// portable one that then fails to be moved.
+	executable, _ := os.Executable()
+	return &UpdateAPI{
+		apiContext:   newAPIContext(),
+		service:      update.New(),
+		version:      version,
+		executable:   executable,
+		installation: update.Current(executable),
+	}
 }
 
 // Check answers the published release for this operating system, which is an update whenever its
@@ -65,7 +77,7 @@ func (a *UpdateAPI) Check() (UpdateInfo, error) {
 
 	ctx, cancel := a.withTimeout(updateTimeout)
 	defer cancel()
-	release, err := a.service.Latest(ctx, updatePlatform())
+	release, err := a.service.Latest(ctx, a.installation)
 	if err != nil {
 		return UpdateInfo{}, updateFailure("check for updates", err)
 	}
@@ -82,10 +94,10 @@ func (a *UpdateAPI) Check() (UpdateInfo, error) {
 	return info, nil
 }
 
-// DownloadUpdate fetches the published Windows installer, verifies its SHA-256 and keeps it for
+// DownloadUpdate fetches the package this copy is replaced from, verifies its SHA-256 and keeps it for
 // InstallUpdate. One already waiting is kept, so asking twice is free.
 func (a *UpdateAPI) DownloadUpdate() error {
-	if runtime.GOOS != "windows" {
+	if !a.installation.Automatic() {
 		return updateFailure("download update", errors.New("automatic installation is available on Windows only"))
 	}
 	if a.version == "dev" {
@@ -103,7 +115,7 @@ func (a *UpdateAPI) DownloadUpdate() error {
 
 	ctx, cancel := a.withTimeout(installTimeout)
 	defer cancel()
-	release, err := a.service.Latest(ctx, update.Windows)
+	release, err := a.service.Latest(ctx, a.installation)
 	if err != nil {
 		return updateFailure("download update", err)
 	}
@@ -114,17 +126,17 @@ func (a *UpdateAPI) DownloadUpdate() error {
 	if !available {
 		return updateFailure("download update", errors.New("this is already the published version"))
 	}
-	installer, err := a.service.DownloadWindowsInstaller(ctx, release)
+	download, err := a.service.Download(ctx, release)
 	if err != nil {
 		return updateFailure("download update", err)
 	}
-	a.staged = &installer
+	a.staged = &download
 	return nil
 }
 
-// InstallUpdate starts the downloaded installer through the shell's elevation prompt and then closes
-// this process. NSIS owns the replacement of the running executable and opens the new one, and the
-// app stays open, with the installer still waiting, if the prompt is declined.
+// InstallUpdate replaces this copy with the downloaded one and then closes this process. The installer
+// opens the new version itself; a portable copy is opened by finish. A failure — an elevation prompt
+// declined, a folder that cannot be written — leaves the app open and the download still waiting.
 func (a *UpdateAPI) InstallUpdate() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -134,20 +146,39 @@ func (a *UpdateAPI) InstallUpdate() error {
 	if err := a.staged.Verify(); err != nil {
 		return updateFailure("install update", err)
 	}
-	executable, err := os.Executable()
+	relaunch, err := a.installation.Apply(*a.staged)
 	if err != nil {
 		return updateFailure("install update", err)
 	}
-	if err := startInstaller(a.staged.Path, installerArguments(executable)); err != nil {
-		return updateFailure("start installer", err)
-	}
 	// The installer is running from this file now, so closing must not remove it.
 	a.staged = nil
+	a.relaunch = relaunch
 	wailsruntime.Quit(a.ctx)
 	return nil
 }
 
-// close throws away an installer that was downloaded and never run. A download still going holds the
+// start removes the replaced exe, which an update could not delete while it was running.
+func (a *UpdateAPI) start() {
+	if a.version != "dev" && a.installation.Automatic() {
+		go update.CleanUp(a.executable)
+	}
+}
+
+// finish opens the version that replaced this one. It runs last of all, so that two copies never fire
+// the same scheduled job or write the same file at once.
+func (a *UpdateAPI) finish() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.relaunch == nil {
+		return
+	}
+	// There is no window left to say so in, and the old version has been put back and opened.
+	if err := a.relaunch(); err != nil {
+		log.Printf("vibe-db: open the updated version: %v", err)
+	}
+}
+
+// close throws away an update that was downloaded and never installed. A download still going holds the
 // lock and is not waited for: its context is already cancelled and it removes its own file.
 func (a *UpdateAPI) close() {
 	if a.mu.TryLock() {
@@ -163,19 +194,6 @@ func (a *UpdateAPI) dropStaged() {
 	}
 }
 
-// installerArguments asks for an update of the copy that is running: no wizard, the same directory,
-// and the app opened again at the end. The portable build has no uninstaller beside it and was never
-// installed, so it gets the wizard rather than having its folder turned into an installation.
-//
-// NSIS wants /D last and without quotes, whatever spaces the directory holds.
-func installerArguments(executable string) string {
-	directory := filepath.Dir(executable)
-	if _, err := os.Stat(filepath.Join(directory, "uninstall.exe")); err != nil {
-		return ""
-	}
-	return "/S /RESTART /D=" + directory
-}
-
 // OpenRelease opens the public release page for a direct macOS or Linux download. It intentionally
 // does not install anything: Homebrew owns the app when that is how it was installed, and a Linux
 // archive was unpacked wherever its reader chose.
@@ -189,17 +207,6 @@ func (a *UpdateAPI) OpenRelease() error {
 	}
 	wailsruntime.BrowserOpenURL(a.ctx, info.ReleaseURL)
 	return nil
-}
-
-func updatePlatform() update.Platform {
-	switch runtime.GOOS {
-	case "windows":
-		return update.Windows
-	case "linux":
-		return update.Linux
-	default:
-		return update.MacOS
-	}
 }
 
 func updateFailure(action string, err error) error {

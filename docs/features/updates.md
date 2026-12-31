@@ -5,7 +5,7 @@ Vibe DB has one release source and three installation paths:
 | Platform | Distribution | Update action |
 | --- | --- | --- |
 | Windows 10/11 x64 | NSIS installer from this repository's Releases | The [update button](#the-update-button) downloads the next installer and restarts into it |
-| Windows 10/11 x64, portable | ZIP holding `vibe-db.exe` alone, from Releases | Replace the exe by hand with the next ZIP's |
+| Windows 10/11 x64, portable | ZIP holding `vibe-db.exe` alone, from Releases | The [update button](#the-update-button) downloads the next ZIP and [swaps the exe](#how-a-portable-copy-replaces-itself) |
 | macOS 12+ Intel/Apple Silicon | ZIP from Releases, or the Cask in `Casks/vibe-db.rb` here | Homebrew runs `brew upgrade --cask vibe-db`; a direct download is replaced manually |
 | Linux x64 | `.tar.gz` from Releases | The [update button](#the-update-button) opens the release page; the archive is unpacked over the previous copy |
 
@@ -47,15 +47,37 @@ up-to-date Windows 10 already have; where it is missing, the installer is the bu
 Portable means *no installation*, not *no trace*: profiles, history, snippets and the window's own
 [preferences](../frontend.md#where-a-preference-is-kept) live in the user's configuration directory
 (`%APPDATA%\vibe-db`) and secrets in Windows Credential Manager, exactly as for an installed copy, so
-the two share them — and a portable copy renamed or moved to another folder still finds them all. The update button in a portable copy still offers the installer; a reader who
-wants to stay portable downloads the next ZIP and replaces the exe instead.
+the two share them — and a portable copy renamed or moved to another folder still finds them all.
+
+### How a portable copy replaces itself
+
+A copy with no `uninstall.exe` beside it is a portable one, and is replaced from the portable ZIP rather
+than by the installer. Windows will not write over a program that is running but lets it be renamed, so
+`Restart to update`:
+
+1. checks the ZIP against its checksum again and unpacks the new exe beside the running one, as `.new`;
+2. renames the running exe to `.old` and gives the new one its name — the name the reader's copy has,
+   which need not be `vibe-db.exe`;
+3. closes the app as its close button does and, **once everything is shut**, opens the new version, so two
+   copies never fire the same scheduled job or write the same file at once.
+
+A failure at any of these puts the old exe back. In the first two the app stays open and the button says
+why: a folder that cannot be written is the usual reason. If Windows will not start the new exe, the old one is
+restored and opened instead. A new version that starts and *then* fails is not noticed. No step needs administrator
+rights.
+
+`.old` is deleted when the new version opens. One still in use — a [`vibe-db mcp`](mcp.md) an agent
+started before the update — is left for a later start, and the next update uses `.old1` beside it.
+
+**A portable copy of 1.16.0 or earlier offers the installer instead**, so it has to be replaced by hand
+once.
 
 ## What Settings → Updates checks
 
 A check asks the release source for its latest version and is given thirty seconds. Installing is
-given **fifteen minutes**, because it downloads the installer as well and a slow line takes minutes
+given **fifteen minutes**, because it downloads the installer or the portable ZIP as well and a slow line takes minutes
 over that; what is held to thirty seconds there is how long a server may take to *start* answering.
-The installer is compared with the release's `checksums.txt` before it is started, which proves the
+The download is compared with the release's `checksums.txt` before it is used, which proves the
 download arrived whole — it is not a signature, so it proves nothing about who published the release.
 
 ## Publishing a version
@@ -96,7 +118,7 @@ in one is the download the other shows.
 
 | The button says | Pressing it |
 | --- | --- |
-| `Update to 1.13.0` | Windows: downloads the installer and checks it against `checksums.txt`. macOS and Linux: opens the release page |
+| `Update to 1.13.0` | Windows: downloads the installer, or the ZIP for a portable copy, and checks it against `checksums.txt`. macOS and Linux: opens the release page |
 | `Downloading…` | Nothing, until it is done |
 | `Update failed, retry` | Downloads again; the reason is in the hover and in Options → Updates |
 | `Restart to update` | Closes the app, installs, and opens the new version |
@@ -114,16 +136,15 @@ calls the latest release is the one published most recently rather than the high
 same rule read from the other end. Builds before `0.1.8` accepted a higher version only, so a copy
 installed from one of those has to be replaced by hand once.
 
-**Restarting runs the installer silently, into the directory the app is running from** (`/S /RESTART
+**Restarting an installed copy runs the installer silently, into the directory the app is running from** (`/S /RESTART
 /D=…`, answered by `build/windows/installer/project.nsi`). Its checksum is checked again first, because
 it has been waiting in a directory any program can write to and is about to run as administrator. That
 manifest requests administrator, which `CreateProcess` refuses outright, so it is started through the
 shell: Windows shows its elevation prompt, and declining it leaves the app open with the button still
 there. The installer waits up to 20 seconds for the app to close; if another copy still holds the file —
 a [`vibe-db mcp`](mcp.md) an agent is running — that one is renamed to `vibe-db.exe.old` and carries on.
-Restarting closes the window as its own close button does, so an open transaction is rolled back. An
-installer downloaded and never run is removed when the app closes. A portable copy, which has no
-`uninstall.exe` beside it, gets the installer's wizard instead.
+Restarting closes the window as its own close button does, so an open transaction is rolled back. A
+download never installed is removed when the app closes.
 
 macOS only displays the Homebrew command or the release page because this project has no Apple Developer
 certificate or notarization; Gatekeeper may require the first launch to be confirmed manually. Linux
@@ -172,4 +193,4 @@ Ubuntu 22.04, which is the runner the release job uses so the binary keeps that 
 distribution carrying only WebKit2GTK 4.1 needs `wails build -tags webkit2_41` instead.
 
 Run `go test ./...` before tagging. The updater logic is covered by focused tests in
-`internal/update/service_test.go`.
+`internal/update`, which CI also runs on Windows, where one of them replaces an exe that is running.

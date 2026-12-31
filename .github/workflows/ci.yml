@@ -35,6 +35,18 @@ jobs:
       - name: Test
         run: go test ./internal/...
 
+  # A portable copy is updated by renaming the exe that is running, which only Windows can say it
+  # allows.
+  windows-update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: go test -count=1 -v ./internal/update
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -102,7 +102,8 @@ protected your PC"*, choose **More info → Run anyway**. Later versions install
 **Settings → Updates**.
 
 **Portable, no installer:** download `vibe-db-<version>-windows-x64-portable.zip`, unzip it anywhere
-(a USB stick works) and run `vibe-db.exe`. It needs no administrator rights. Connections, history
+(a USB stick works) and run `vibe-db.exe`. It needs no administrator rights and updates itself in
+place. Connections, history
 and settings are still kept in your user profile, not next to the exe. See
 [the portable Windows build](docs/features/updates.md#the-portable-windows-build).
 

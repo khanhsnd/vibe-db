@@ -16,7 +16,7 @@ interface UpdatesState {
 
   /** A quiet check is one nobody pressed for, so its failure is not reported. */
   check: (options?: { quiet?: boolean }) => Promise<void>
-  /** Downloads the installer on Windows, and opens the release page everywhere else. */
+  /** Downloads the new version on Windows, and opens the release page everywhere else. */
   update: () => Promise<void>
   restart: () => Promise<void>
 }
@@ -67,11 +67,11 @@ export const useUpdatesStore = create<UpdatesState>((set, get) => ({
     if (get().phase !== 'ready') return
     set({ phase: 'restarting', error: null })
     try {
-      // Free when the installer is still there, and fetches it again when something removed it.
+      // Free when the download is still there, and fetches it again when something removed it.
       await updates.download()
       await updates.install()
     } catch (thrown) {
-      // Declining the elevation prompt lands here too, and the installer is still waiting.
+      // Declining the elevation prompt lands here too, and the download is still waiting.
       set({ phase: 'ready', error: toAppError(thrown) })
     }
   },

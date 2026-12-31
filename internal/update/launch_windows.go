@@ -1,11 +1,11 @@
-package app
+package update
 
 import "golang.org/x/sys/windows"
 
 // The NSIS installer's manifest requests administrator, and CreateProcess — which exec.Command
 // starts a program with — refuses such a program outright rather than asking for elevation. Only
 // the shell raises the prompt, so an installer is started the way Explorer would start it.
-func startInstaller(path, arguments string) error {
+func launchElevated(path, arguments string) error {
 	verb, err := windows.UTF16PtrFromString("runas")
 	if err != nil {
 		return err

@@ -173,6 +173,7 @@ func (a *App) Startup(ctx context.Context) {
 	// The clock starts once the window is up, and not before: a job that fires has a list to report
 	// to, and nothing here is a service — see internal/app/scheduler.go.
 	a.Connections.scheduler.start(ctx)
+	a.Updates.start()
 }
 
 func (a *App) Shutdown(context.Context) {
@@ -189,6 +190,7 @@ func (a *App) Shutdown(context.Context) {
 	a.Updates.close()
 	a.sessions.CloseAll()
 	a.values.Close()
+	a.Updates.finish()
 }
 
 func (a *App) Bindings() []any {

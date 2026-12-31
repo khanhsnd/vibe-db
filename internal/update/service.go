@@ -1,4 +1,4 @@
-// Package update finds the latest public release and downloads a verified Windows installer.
+// Package update finds the latest public release and replaces this copy of the app with it.
 package update
 
 import (
@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -21,18 +22,10 @@ const LatestURL = "https://github.com/khanhsnd/vibe-db/releases/latest"
 
 var ErrDevelopmentBuild = errors.New("development builds do not update")
 
-type Platform string
-
-const (
-	Windows Platform = "windows"
-	MacOS   Platform = "darwin"
-	Linux   Platform = "linux"
-)
-
 type Release struct {
 	Version    string
 	ReleaseURL string
-	Installer  Asset
+	Package    Asset
 	Checksums  Asset
 }
 
@@ -41,27 +34,27 @@ type Asset struct {
 	URL  string
 }
 
-// Installer is a downloaded installer and the checksum it was published with.
-type Installer struct {
+// Download is a downloaded package and the checksum it was published with.
+type Download struct {
 	Path     string
 	checksum string
 }
 
-// Verify reads the file again and answers whether it is still the one that was published. An
-// installer waits in a directory any program of the reader's can write to, and is then run as
+// Verify reads the file again and answers whether it is still the one that was published. A download
+// waits in a directory any program of the reader's can write to, and an installer is then run as
 // administrator, so what was true when it was downloaded is not enough.
-func (i Installer) Verify() error {
-	file, err := os.Open(i.Path)
+func (d Download) Verify() error {
+	file, err := os.Open(d.Path)
 	if err != nil {
-		return fmt.Errorf("open installer: %w", err)
+		return fmt.Errorf("open update: %w", err)
 	}
 	defer file.Close()
 	hash := sha256.New()
 	if _, err := io.Copy(hash, file); err != nil {
-		return fmt.Errorf("read installer: %w", err)
+		return fmt.Errorf("read update: %w", err)
 	}
-	if !strings.EqualFold(hex.EncodeToString(hash.Sum(nil)), i.checksum) {
-		return errors.New("the downloaded installer is not the published one")
+	if !strings.EqualFold(hex.EncodeToString(hash.Sum(nil)), d.checksum) {
+		return errors.New("the downloaded update is not the published one")
 	}
 	return nil
 }
@@ -73,7 +66,7 @@ type Service struct {
 
 func New() *Service {
 	return &Service{
-		// No Timeout on the client: that would bound the whole body, and an installer on a slow
+		// No Timeout on the client: that would bound the whole body, and a package on a slow
 		// line takes minutes. The caller's context bounds a request end to end; what is bounded here
 		// is how long a server may take to start answering.
 		client: &http.Client{Transport: &http.Transport{
@@ -88,7 +81,7 @@ func New() *Service {
 // Latest answers the release the latest page redirects to. The tag is the last part of where that
 // ends, and an asset's address is spelled from it, so no list of assets is read: one that was not
 // published is found out when it is downloaded.
-func (s *Service) Latest(ctx context.Context, platform Platform) (Release, error) {
+func (s *Service) Latest(ctx context.Context, installation Installation) (Release, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodHead, s.latestURL, nil)
 	if err != nil {
 		return Release{}, err
@@ -115,30 +108,27 @@ func (s *Service) Latest(ctx context.Context, platform Platform) (Release, error
 	return Release{
 		Version:    version,
 		ReleaseURL: page,
-		Installer:  asset(installerName(version, platform)),
+		Package:    asset(installation.Asset(version)),
 		Checksums:  asset("checksums.txt"),
 	}, nil
 }
 
-func (s *Service) DownloadWindowsInstaller(ctx context.Context, release Release) (Installer, error) {
-	if release.Installer.Name != installerName(release.Version, Windows) {
-		return Installer{}, errors.New("release does not contain the Windows installer")
+// Download fetches a release's package and answers it only when it is the one checksums.txt names.
+func (s *Service) Download(ctx context.Context, release Release) (Download, error) {
+	checksum, err := s.checksum(ctx, release.Checksums, release.Package.Name)
+	if err != nil {
+		return Download{}, err
 	}
 
-	checksum, err := s.checksum(ctx, release.Checksums, release.Installer.Name)
+	response, err := s.get(ctx, release.Package.URL)
 	if err != nil {
-		return Installer{}, err
-	}
-
-	response, err := s.get(ctx, release.Installer.URL)
-	if err != nil {
-		return Installer{}, fmt.Errorf("download installer: %w", err)
+		return Download{}, fmt.Errorf("download update: %w", err)
 	}
 	defer response.Body.Close()
 
-	file, err := os.CreateTemp("", "vibe-db-*.exe")
+	file, err := os.CreateTemp("", "vibe-db-*"+filepath.Ext(release.Package.Name))
 	if err != nil {
-		return Installer{}, fmt.Errorf("create installer file: %w", err)
+		return Download{}, fmt.Errorf("create update file: %w", err)
 	}
 	path := file.Name()
 	keep := false
@@ -151,16 +141,16 @@ func (s *Service) DownloadWindowsInstaller(ctx context.Context, release Release)
 	hash := sha256.New()
 	if _, err = io.Copy(io.MultiWriter(file, hash), response.Body); err != nil {
 		_ = file.Close()
-		return Installer{}, fmt.Errorf("save installer: %w", err)
+		return Download{}, fmt.Errorf("save update: %w", err)
 	}
 	if err = file.Close(); err != nil {
-		return Installer{}, fmt.Errorf("close installer: %w", err)
+		return Download{}, fmt.Errorf("close update: %w", err)
 	}
 	if actual := hex.EncodeToString(hash.Sum(nil)); !strings.EqualFold(actual, checksum) {
-		return Installer{}, errors.New("installer checksum does not match the published release")
+		return Download{}, errors.New("update checksum does not match the published release")
 	}
 	keep = true
-	return Installer{Path: path, checksum: checksum}, nil
+	return Download{Path: path, checksum: checksum}, nil
 }
 
 func (s *Service) checksum(ctx context.Context, asset Asset, name string) (string, error) {
@@ -202,17 +192,6 @@ func (s *Service) do(request *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("%s", response.Status)
 	}
 	return response, nil
-}
-
-func installerName(version string, platform Platform) string {
-	switch platform {
-	case Windows:
-		return "vibe-db-" + version + "-windows-x64-setup.exe"
-	case Linux:
-		return "vibe-db-" + version + "-linux-x64.tar.gz"
-	default:
-		return "vibe-db-" + version + "-macos-universal.zip"
-	}
 }
 
 // Differs answers whether the published release is a different version from the one running, which

@@ -66,7 +66,7 @@ func site(t *testing.T, tag string, files map[string]string) *Service {
 
 func TestLatestReadsTheTagTheReleasePageRedirectsTo(t *testing.T) {
 	service := site(t, "v1.12.0", nil)
-	release, err := service.Latest(context.Background(), Windows)
+	release, err := service.Latest(context.Background(), setupInstaller{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestLatestReadsTheTagTheReleasePageRedirectsTo(t *testing.T) {
 	want := Release{
 		Version:    "1.12.0",
 		ReleaseURL: base + "/tag/v1.12.0",
-		Installer: Asset{
+		Package: Asset{
 			Name: "vibe-db-1.12.0-windows-x64-setup.exe",
 			URL:  base + "/download/v1.12.0/vibe-db-1.12.0-windows-x64-setup.exe",
 		},
@@ -86,7 +86,7 @@ func TestLatestReadsTheTagTheReleasePageRedirectsTo(t *testing.T) {
 }
 
 func TestLatestRefusesAnAnswerThatNamesNoRelease(t *testing.T) {
-	if _, err := site(t, "nightly", nil).Latest(context.Background(), Linux); err == nil {
+	if _, err := site(t, "nightly", nil).Latest(context.Background(), manual{}); err == nil {
 		t.Error("a tag that is not a version was accepted")
 	}
 
@@ -95,7 +95,7 @@ func TestLatestRefusesAnAnswerThatNamesNoRelease(t *testing.T) {
 	defer page.Close()
 	service := New()
 	service.latestURL = page.URL + "/releases/latest"
-	if _, err := service.Latest(context.Background(), Linux); err == nil {
+	if _, err := service.Latest(context.Background(), manual{}); err == nil {
 		t.Error("a page that is not a release was accepted")
 	}
 }
@@ -107,12 +107,12 @@ func TestLatestReportsTheStatusOfARefusal(t *testing.T) {
 	defer refusal.Close()
 	service := New()
 	service.latestURL = refusal.URL
-	if _, err := service.Latest(context.Background(), Windows); err == nil || !strings.Contains(err.Error(), "403") {
+	if _, err := service.Latest(context.Background(), setupInstaller{}); err == nil || !strings.Contains(err.Error(), "403") {
 		t.Errorf("error = %v, want the 403", err)
 	}
 }
 
-func TestDownloadWindowsInstallerVerifiesTheChecksum(t *testing.T) {
+func TestDownloadVerifiesTheChecksum(t *testing.T) {
 	const name, body = "vibe-db-1.12.0-windows-x64-setup.exe", "installer"
 	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(body)))
 	for _, test := range []struct {
@@ -122,26 +122,26 @@ func TestDownloadWindowsInstallerVerifiesTheChecksum(t *testing.T) {
 		service := site(t, "v1.12.0", map[string]string{
 			name: body, "checksums.txt": test.checksum + "  " + name + "\n",
 		})
-		release, err := service.Latest(context.Background(), Windows)
+		release, err := service.Latest(context.Background(), setupInstaller{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		installer, err := service.DownloadWindowsInstaller(context.Background(), release)
+		download, err := service.Download(context.Background(), release)
 		if (err == nil) != test.ok {
 			t.Errorf("checksum %s: err = %v, want ok = %t", test.checksum, err, test.ok)
 		}
 		if err != nil {
 			continue
 		}
-		defer os.Remove(installer.Path)
-		if err := installer.Verify(); err != nil {
-			t.Errorf("an untouched installer was refused: %v", err)
+		defer os.Remove(download.Path)
+		if err := download.Verify(); err != nil {
+			t.Errorf("an untouched download was refused: %v", err)
 		}
-		if err := os.WriteFile(installer.Path, []byte("something else"), 0o600); err != nil {
+		if err := os.WriteFile(download.Path, []byte("something else"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if installer.Verify() == nil {
-			t.Error("an installer changed after its download was accepted")
+		if download.Verify() == nil {
+			t.Error("a file changed after its download was accepted")
 		}
 	}
 }

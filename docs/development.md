@@ -38,7 +38,8 @@ Testing Library exists — add the dependency first, or verify frontend behaviou
 ## What CI runs
 
 `.github/workflows/ci.yml` runs on every push to a branch: the format check, `go vet` and the tests
-over `internal/`, the frontend's build, and **the live runs of MySQL, PostgreSQL, MongoDB and Redis**,
+over `internal/`, [the updater's tests again on Windows](features/updates.md#how-a-portable-copy-replaces-itself),
+the frontend's build, and **the live runs of MySQL, PostgreSQL, MongoDB and Redis**,
 each against a server in a container that is thrown away afterwards. SQLite needs no server and runs
 with the rest. SQL Server and Oracle have no live run yet, and the object store's is by hand.
 

@@ -1,9 +1,9 @@
 //go:build !windows
 
-package app
+package update
 
 import "errors"
 
-func startInstaller(string, string) error {
+func launchElevated(string, string) error {
 	return errors.New("automatic installation is available on Windows only")
 }
