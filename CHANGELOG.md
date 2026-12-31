@@ -8,6 +8,8 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-31
+
 ### Changed
 - The portable Windows build updates itself: the update button downloads the new ZIP, checks it, swaps
   the exe in place and opens it again, with no installer and no administrator prompt. If the new exe
