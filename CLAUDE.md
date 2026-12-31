@@ -408,6 +408,7 @@ either. What each engine has and has not got is [docs/features/engines.md](docs/
 | Touch the SQL editor or completion | [docs/editor.md](docs/editor.md) |
 | Change the window's arrangement — the sidebar's sections, moving the tree | [docs/features/window.md](docs/features/window.md) |
 | Change what is kept of a closed query tab, or the sidebar's History section | [docs/features/closed-tabs.md](docs/features/closed-tabs.md) |
+| Change a radius, a duration, or anything that moves | [docs/features/look-and-motion.md](docs/features/look-and-motion.md) |
 | Change the start page shown when no tab is open | [docs/features/start-page.md](docs/features/start-page.md) |
 | Change how an update is found, offered or installed | [docs/features/updates.md](docs/features/updates.md) |
 | Touch the record panel of a table tab | [docs/features/record-panel.md](docs/features/record-panel.md) |

@@ -11,5 +11,10 @@ export function RunStrip({ tabId }: { tabId: string }) {
   const fetched = useQueriesStore((s) => s.arriving[tabId]?.fetched)
   if (startedAt === undefined) return null
 
-  return <BusyBar label="Running…" since={startedAt} fetched={fetched} />
+  return (
+    <>
+      <BusyBar label="Running…" since={startedAt} fetched={fetched} />
+      <span aria-hidden className="run-edge" />
+    </>
+  )
 }

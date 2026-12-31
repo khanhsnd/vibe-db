@@ -25,6 +25,7 @@ import { environmentInfo, namespaceLabel, type Profile } from '@/bridge/connecti
 import { colourTint } from '@/features/connections/ConnectionColour'
 import { EnvironmentBadge, EnvironmentStripe } from '@/features/connections/EnvironmentDot'
 import { cn } from '@/lib/cn'
+import { ActiveMarker } from '@/shared/ui/ActiveMarker'
 import { IconButton } from '@/shared/ui/IconButton'
 import { ContextMenu, type MenuItem } from '@/shared/ui/ContextMenu'
 import { ICON } from '@/shared/ui/menuIcons'
@@ -104,8 +105,13 @@ export function TabBar({
   return (
     <div
       role="tablist"
-      className="scroll-thin flex h-8 shrink-0 items-stretch overflow-x-auto border-b border-line bg-panel"
+      className="scroll-none relative flex h-9 shrink-0 items-start gap-1 overflow-x-auto px-0.5 pt-0.5"
     >
+      <ActiveMarker
+        track={`${activeId} ${tabs.map((tab) => tab.id).join(' ')}`}
+        className="tab-marker rounded-md"
+      />
+
       {tabs.map((tab, index) => {
         const profile = profiles.find((one) => one.id === tab.profileId)
         const connection = identity ? tabConnection(tab, profiles, stores) : null
@@ -159,7 +165,7 @@ export function TabBar({
         )
       })}
 
-      <div className="flex items-center px-1">
+      <div className="flex h-7 items-center px-1">
         <IconButton label="New query" icon={<Plus size={14} />} onClick={onNewQuery} />
       </div>
     </div>
@@ -300,14 +306,13 @@ function TabItem({
         if (e.button === MIDDLE_BUTTON) onClose()
       }}
       className={cn(
-        'group relative isolate flex',
+        'group relative isolate flex h-7 overflow-hidden rounded-md',
         identity ? 'max-w-[320px]' : 'max-w-[260px]',
         'min-w-0 shrink-0 cursor-default items-center gap-1.5',
-        'border-r border-line px-3 text-sm whitespace-nowrap transition-colors',
-        active ? 'bg-canvas text-fg' : 'text-muted hover:bg-hover hover:text-fg',
+        'px-3 text-sm whitespace-nowrap transition-colors',
+        active ? 'text-fg' : 'text-muted hover:bg-hover hover:text-fg',
       )}
       >
-        {active ? <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" /> : null}
         {/* The connection's own colour, washed over the tab exactly as it is over the
             connection's row in the tree: behind the text and in front of the tab's background,
             so hovering and the tab in front still read through it. */}

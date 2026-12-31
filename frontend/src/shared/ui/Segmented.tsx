@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
+import { ActiveMarker } from './ActiveMarker'
+
 /**
  * One control, two or three mutually exclusive answers — and the answer is **readable without
  * opening anything**, which is the whole reason it is a row of buttons rather than a `select`.
@@ -34,8 +36,9 @@ export function Segmented<T extends string>({
     <div className="flex shrink-0 items-center gap-1.5">
       {prefix ? <span className="text-xs text-muted">{prefix}</span> : null}
 
-      <div role="group" aria-label={label} className="flex shrink-0 rounded-md border border-line">
-        {options.map((option, at) => {
+      <div role="group" aria-label={label} className="relative flex shrink-0 rounded-md border border-line">
+        <ActiveMarker track={value} className="rounded-[8px] bg-(image:--accent-gradient)" />
+        {options.map((option) => {
           const Icon = option.icon
           const chosen = option.id === value
 
@@ -48,10 +51,9 @@ export function Segmented<T extends string>({
               title={option.label}
               onClick={() => onChange(option.id)}
               className={cn(
-                'flex h-6 max-w-[160px] items-center gap-1.5 px-2 text-xs font-medium transition-colors',
-                at === 0 ? 'rounded-l-md' : 'border-l border-line',
-                at === options.length - 1 && 'rounded-r-md',
-                chosen ? 'bg-accent-solid text-on-accent' : 'text-muted hover:bg-hover hover:text-fg',
+                'relative flex h-6 max-w-[160px] items-center gap-1.5 px-2 text-xs font-medium transition-colors',
+                'rounded-[8px]',
+                chosen ? 'text-on-accent' : 'text-muted hover:bg-hover hover:text-fg',
               )}
             >
               {Icon ? <Icon size={13} className="shrink-0" /> : null}

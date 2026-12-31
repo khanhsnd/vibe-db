@@ -280,7 +280,7 @@ export function QueryWorkspace({
   }, [])
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       <QueryToolbar
         sessionId={sessionId}
         engine={engine}

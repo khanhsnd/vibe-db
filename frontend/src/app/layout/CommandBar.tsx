@@ -73,7 +73,7 @@ export function CommandBar({
   // their natural width and the search box takes what is left, centred in it — so it can never ride
   // over a button, and a narrow window shortens the box rather than the labels on the buttons.
   return (
-    <header className="grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-panel px-2">
+    <header className="arrive-top grid h-12 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-2">
       <div className="flex items-center gap-2">
         <AppMenu />
 

@@ -42,6 +42,21 @@ the thing the reader opened the surface to read is the thing they cannot see. Th
 | Row for deletion | A row that `isDeleted` answers for is banded in `--grid-row-deleted` and struck through — set on the row, so every cell inherits it — and its gutter number turns `text-danger`. Deletion wins over the selection band, because it is the more consequential fact. It is a predicate for the same reason `isDirty` is one: a call site that pages answers in its own coordinates. |
 | Row of a comparison | A row `markRow` answers for is washed in its own `--grid-diff-*` colour and its gutter carries a bar of that colour: **added** (on the right and not the left), **removed** (the other way about), **changed**, and **absent** — the blank standing opposite a row this side has not got, which is a fourth thing and neither a value nor an empty one. A row the two sides agree about is not marked at all. On a `changed` row, every cell `markCell` answers for is drawn deeper still (`--grid-diff-cell`), so a row of forty columns says *which* of them moved. They are their own colour family and not the success and danger ones reused: nothing about a comparison has gone wrong or gone right. Deletion wins over a mark, and no surface is ever both — a comparison is read-only. |
 
+## What moves in it
+
+Three things, and scrolling, paging and sorting are none of them. The rest of the app's movement is
+[features/look-and-motion.md](features/look-and-motion.md).
+
+- **The first screenful is dealt in** when a grid is first filled, and again for a different run —
+  `dealOn`, which a query result passes its request as. A refresh, another page and another order are
+  the same read, and `rowsSeen` says a tab was come back to; a `dense` grid and a `strip` never deal
+  (`useDeal`).
+- **A frame runs from the cell the focus was on to the one it is on now**, and is gone when it gets
+  there (`FocusGlide`). The focused cell has already changed: the frame marks where it went and is
+  never itself the mark, so none is left to slide over the sticky gutter.
+- **A cell the server has just taken is green for a moment** — `isSaved`, a predicate for the reason
+  `isDirty` is one.
+
 ## How it behaves
 
 - **Dragging selects cells, never text.** The body owns one pointer handler that reads the row from

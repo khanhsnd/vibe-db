@@ -9,6 +9,9 @@ import { pendingChanges } from './pendingChanges'
 import { cellKey, primaryKeyOf, type CellRef } from './resultSet'
 
 const NO_ROWS: Cell[][] = []
+const NOTHING_SAVED: Record<string, Cell> = {}
+/** How long a cell the server has just taken is marked as such. */
+const SAVED_MS = 1000
 
 /** The stored table a grid's rows came from, and so what a write names. */
 export interface EditTarget {
@@ -46,6 +49,7 @@ export function useGridEdits(
   const clear = useGridEditsStore((s) => s.discard)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<AppError | null>(null)
+  const [saved, setSaved] = useState(NOTHING_SAVED)
 
   const base = source?.rows ?? NO_ROWS
   const width = source?.columns.length ?? 0
@@ -74,6 +78,19 @@ export function useGridEdits(
   /** Every cell of a row that does not exist on the server yet counts as pending. */
   const isDirty = (row: number, column: number) =>
     row >= base.length || dirtyKeys.has(cellKey(row, column))
+
+  // Kept with the value that was written, so a read that has put another row in that place is not
+  // marked for it.
+  const isSaved = (row: number, column: number) => {
+    const key = cellKey(row, column)
+    return key in saved && (rows[row]?.[column] ?? null) === saved[key]
+  }
+
+  useEffect(() => {
+    if (saved === NOTHING_SAVED) return
+    const forgotten = setTimeout(() => setSaved(NOTHING_SAVED), SAVED_MS)
+    return () => clearTimeout(forgotten)
+  }, [saved])
 
   const count = changeCount(staged)
   const pending = count > 0
@@ -192,7 +209,9 @@ export function useGridEdits(
           key: primaryKeyOf(columns, row),
           ...(edit.valueType === undefined ? {} : { valueType: edit.valueType }),
         })
-        unstageCell(cellKey(edit.ref.row, edit.ref.column))
+        const key = cellKey(edit.ref.row, edit.ref.column)
+        unstageCell(key)
+        setSaved((current) => ({ ...current, [key]: edit.value }))
       }
 
       for (const draft of drafts) {
@@ -230,6 +249,7 @@ export function useGridEdits(
     saving,
     error,
     isDirty,
+    isSaved,
     setCell,
     originalOf,
     addRow,

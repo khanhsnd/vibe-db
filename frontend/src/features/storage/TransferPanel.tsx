@@ -49,7 +49,7 @@ export function TransferPanel() {
       <button
         type="button"
         onClick={() => show(true)}
-        className="flex h-6 shrink-0 items-center gap-2 border-t border-line bg-bar px-2 text-2xs text-muted transition-colors hover:text-fg"
+        className="mx-2 mt-2 flex h-6 shrink-0 items-center gap-2 rounded-md border border-line bg-bar px-2 text-2xs text-muted transition-colors hover:text-fg"
       >
         <ChevronUp size={12} className="shrink-0" />
         <span>
@@ -71,7 +71,7 @@ export function TransferPanel() {
   }
 
   return (
-    <div className="flex h-56 shrink-0 flex-col border-t border-line bg-panel">
+    <div className="card rise-in mx-2 mt-2 flex h-56 shrink-0 flex-col bg-panel">
       <div className="flex h-7 shrink-0 items-center gap-1 border-b border-line bg-bar px-1.5">
         <span className="flex-1 text-xs font-medium">
           Transfers

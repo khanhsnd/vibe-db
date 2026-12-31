@@ -192,24 +192,22 @@
 
   /** A reader who asked for less motion still has to be able to tell a query that is running from an
       app that has frozen — and Windows asks for it on the reader's behalf whenever its animation
-      effects are off. So nothing *travels*: the line stands across the whole track and breathes, and
+      effects are off (see `applyMotion`). So nothing *travels*: the line stands across the whole track and breathes, and
       the cat goes on running on the spot, slower, without its bob or its tail. */
-  @media (prefers-reduced-motion: reduce) {
-    .busy-bar::after {
-      inline-size: 100%;
-      background: var(--accent);
-      animation: busy-breathe 1.6s ease-in-out infinite alternate;
-    }
+  :root[data-motion='off'] .busy-bar::after {
+    inline-size: 100%;
+    background: var(--accent);
+    animation: busy-breathe 1.6s ease-in-out infinite alternate;
+  }
 
-    .cat-run .cat-frame-a,
-    .cat-run .cat-frame-b {
-      animation-duration: 0.6s;
-    }
+  :root[data-motion='off'] .cat-run .cat-frame-a,
+  :root[data-motion='off'] .cat-run .cat-frame-b {
+    animation-duration: 0.6s;
+  }
 
-    .cat-run .cat-bob,
-    .cat-run .cat-tail {
-      animation: none;
-    }
+  :root[data-motion='off'] .cat-run .cat-bob,
+  :root[data-motion='off'] .cat-run .cat-tail {
+    animation: none;
   }
 
   @keyframes busy-breathe {
@@ -264,4 +262,274 @@
   .scroll-none::-webkit-scrollbar {
     display: none;
   }
+
+  /** ---- The look: cards over a light, and what moves. Written down in
+      docs/features/look-and-motion.md. Only `transform`, `translate`, `scale` and `opacity` are
+      animated, which the compositor does without laying out or painting the page again. ---- */
+
+  .ambient-light {
+    background:
+      radial-gradient(34% 42% at 28% 26%, var(--ambient-1), transparent 70%),
+      radial-gradient(32% 40% at 74% 74%, var(--ambient-2), transparent 70%),
+      radial-gradient(22% 28% at 66% 22%, var(--ambient-3), transparent 70%);
+    transition: transform var(--motion-slow) var(--ease-glide);
+  }
+
+  .card {
+    overflow: hidden;
+    border: 1px solid var(--card-line);
+    border-radius: var(--radius-lg);
+  }
+
+  .pressable {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      scale var(--motion-press) var(--ease-glide);
+  }
+
+  :root[data-motion='on'] .pressable:active {
+    scale: 0.94;
+  }
+
+  /** The filled button, and the light that crosses it under the pointer. */
+  .accent-fill {
+    position: relative;
+    overflow: hidden;
+    background-image: var(--accent-gradient);
+    box-shadow: 0 6px 16px -8px var(--accent-glow);
+  }
+
+  .accent-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.32) 50%, transparent 65%);
+    transform: translateX(-110%);
+  }
+
+  :root[data-motion='on'] .accent-fill:hover::after {
+    transform: translateX(110%);
+    transition: transform 550ms ease-out;
+  }
+
+  .active-marker {
+    transition:
+      transform var(--motion-in) var(--ease-spring),
+      width var(--motion-in) var(--ease-spring);
+  }
+
+  .tab-marker {
+    background-color: var(--marker);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent),
+      0 4px 14px -8px var(--accent-glow);
+  }
+
+  /** A menu or a panel hung off a control, growing out of the corner it is hung from. Radix keeps it
+      mounted until the leaving animation has ended. */
+  .overlay-pop {
+    transform-origin: var(
+      --radix-context-menu-content-transform-origin,
+      var(
+        --radix-dropdown-menu-content-transform-origin,
+        var(--radix-popover-content-transform-origin, center)
+      )
+    );
+  }
+
+  :root[data-motion='on'] .overlay-pop[data-state='open'] {
+    animation: pop-in var(--motion-quick) var(--ease-spring);
+  }
+
+  :root[data-motion='on'] .overlay-pop[data-state='closed'] {
+    animation: pop-in var(--motion-out) ease-in reverse forwards;
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.92;
+    }
+  }
+
+  /** A dialog comes out of the button that asked for it and goes back into it. Where that is, is
+      `--from-x` and `--from-y`, which `Dialog` reads off the press. */
+  :root[data-motion='on'] .dialog-surface[data-state='open'] {
+    animation: dialog-in var(--motion-in) var(--ease-spring);
+  }
+
+  :root[data-motion='on'] .dialog-surface[data-state='closed'] {
+    animation: dialog-in var(--motion-out) ease-in reverse forwards;
+  }
+
+  :root[data-motion='on'] .dialog-veil[data-state='open'] {
+    animation: fade-in var(--motion-quick) ease-out;
+  }
+
+  :root[data-motion='on'] .dialog-veil[data-state='closed'] {
+    animation: fade-in var(--motion-out) ease-in reverse forwards;
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translate(var(--from-x, 0), var(--from-y, 12px)) scale(var(--from-scale, 0.96));
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /** A strip that appears because of something the reader did, coming up from the edge it sits on. */
+  .rise-in {
+    animation: rise-in var(--motion-in) var(--ease-spring);
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+
+  /** The window putting itself together, once, as it opens. */
+  .arrive-top,
+  .arrive-side,
+  .arrive-work {
+    animation: arrive calc(620ms * var(--motion)) var(--ease-spring) backwards;
+  }
+
+  .arrive-top {
+    --arrive: 0 -24px;
+  }
+
+  .arrive-side {
+    --arrive: -40px 0;
+    animation-delay: calc(70ms * var(--motion));
+  }
+
+  .arrive-work {
+    --arrive: 0 36px;
+    animation-delay: calc(140ms * var(--motion));
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: var(--arrive);
+    }
+  }
+
+  /** A row of the tree is placed by `transform`, so a folder opening above it slides it down, and a
+      row that is new uses `translate` to come in without disturbing that. */
+  .tree-row {
+    transition: transform var(--motion-quick) var(--ease-glide);
+  }
+
+  .tree-row-new {
+    animation: row-in var(--motion-quick) var(--ease-glide) backwards;
+  }
+
+  .tree-caret {
+    transition: rotate var(--motion-quick) var(--ease-spring);
+  }
+
+  .tree-glow {
+    opacity: 0;
+    background-color: var(--surface-hover);
+    transition:
+      transform var(--motion-press) var(--ease-glide),
+      opacity 150ms;
+  }
+
+  [role='tree']:hover .tree-glow {
+    opacity: 1;
+  }
+
+  /** The first screenful of a grid that has just been filled, dealt in from below. */
+  .grid-row-dealt {
+    animation: row-in var(--motion-in) var(--ease-glide) backwards;
+    animation-delay: calc(var(--deal) * 14ms * var(--motion));
+  }
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /** A cell the server has just taken. It colours the cell rather than moving it, so it plays
+      whether or not anything else does. */
+  .cell-saved {
+    animation: cell-saved 900ms ease-out;
+  }
+
+  @keyframes cell-saved {
+    from,
+    20% {
+      background-color: var(--success);
+      color: var(--surface-canvas);
+    }
+  }
+
+  /** The light that goes round a tab while its statement is out. The gradient is one small square
+      scaled up and turned, so a statement that takes an hour paints nothing for an hour. */
+  .run-edge {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    padding: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  .run-edge::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 128px);
+    left: calc(50% - 128px);
+    inline-size: 256px;
+    block-size: 256px;
+    background: conic-gradient(
+      transparent 0 45%,
+      var(--kind-table) 72%,
+      var(--accent) 90%,
+      var(--spark) 98%,
+      transparent
+    );
+    will-change: transform;
+    animation: run-edge 1.4s linear infinite;
+  }
+
+  @keyframes run-edge {
+    from {
+      transform: scale(16) rotate(0deg);
+    }
+    to {
+      transform: scale(16) rotate(1turn);
+    }
+  }
+
+  :root[data-motion='off'] .run-edge {
+    display: none;
+  }
+}
+
+/** A change of theme is drawn by `revealTheme` as a circle opening over the old one, so the browser's
+    own cross-fade between the two is off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

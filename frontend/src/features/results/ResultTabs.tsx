@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
+import { ActiveMarker } from '@/shared/ui/ActiveMarker'
 
 export interface ResultPaneDef {
   id: string
@@ -32,8 +33,9 @@ export function ResultTabs({ panes, selectedId, onSelect }: ResultTabsProps) {
     <div className="flex h-full min-h-0 flex-col">
       <div
         role="tablist"
-        className="flex h-8 shrink-0 items-end gap-0.5 border-b border-line bg-panel px-1"
+        className="relative flex h-8 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-1"
       >
+        <ActiveMarker track={active?.id ?? ''} className="tab-marker rounded-md" />
         {panes.map((pane) => (
           <button
             key={pane.id}
@@ -42,10 +44,10 @@ export function ResultTabs({ panes, selectedId, onSelect }: ResultTabsProps) {
             aria-selected={pane.id === active?.id}
             onClick={() => select(pane.id)}
             className={cn(
-              'h-7 rounded-t-md border border-b-0 px-3 text-xs font-medium transition-colors',
+              'relative h-6 rounded-md px-3 text-xs font-medium transition-colors',
               pane.id === active?.id
-                ? 'border-line bg-canvas text-fg'
-                : 'border-transparent text-muted hover:bg-hover hover:text-fg',
+                ? 'text-fg'
+                : 'text-muted hover:bg-hover hover:text-fg',
             )}
           >
             {pane.label}

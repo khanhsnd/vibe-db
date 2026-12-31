@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn'
 type Variant = 'primary' | 'default' | 'subtle' | 'toolbar' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent-solid text-on-accent hover:bg-accent-solid-hover border-transparent',
+  primary: 'accent-fill bg-accent-solid text-on-accent border-transparent',
   default: 'bg-elevated text-fg border-line-strong hover:bg-hover',
   subtle: 'bg-transparent text-muted border-transparent hover:bg-hover hover:text-fg',
   /** A bar's own action: borderless like `subtle`, but in full foreground, so a word on a bar of
@@ -25,7 +25,7 @@ export function Button({ variant = 'default', icon, className, children, ...rest
       type="button"
       className={cn(
         'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5',
-        'text-sm font-medium whitespace-nowrap transition-colors',
+        'pressable text-sm font-medium whitespace-nowrap',
         'disabled:pointer-events-none disabled:opacity-45',
         VARIANTS[variant],
         // A toggle that is **on** says so by shape as well as colour — an accent border round an

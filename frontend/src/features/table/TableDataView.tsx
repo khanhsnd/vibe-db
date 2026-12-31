@@ -177,6 +177,8 @@ export function TableDataView({
   // refused, and a cell that takes what is typed and then throws it away is worse than one that
   // never opened. See `domain.Access`.
   const editable = !readOnly && columns.some((column) => column.primaryKey)
+  /** A tab come back to still holds the rows it was left on. */
+  const [seen] = useState(data !== null)
   const edits = useGridEdits(tabId, sourceOf(data, namespace, table), sessionId, refresh)
 
   /** The columns in the reader's own order, each keeping the place it holds in a row. */
@@ -767,6 +769,11 @@ export function TableDataView({
               isDirty={(row, column) => {
                 const at = realRow(row)
                 return at >= 0 && edits.isDirty(at, realColumn(column))
+              }}
+              rowsSeen={seen}
+              isSaved={(row, column) => {
+                const at = realRow(row)
+                return at >= 0 && edits.isSaved(at, realColumn(column))
               }}
               isDeleted={(row) => {
                 const at = realRow(row)

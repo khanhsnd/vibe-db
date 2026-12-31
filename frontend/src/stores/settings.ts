@@ -9,11 +9,14 @@ import {
   type DataFont,
   type Theme,
 } from '@/shared/theme/appearance'
+import { applyMotion, type Motion } from '@/shared/theme/motion'
 
 /** Every preference the reader can set, which is the whole of what the Options dialog edits. */
 export interface Settings {
   theme: Theme
   font: DataFont
+  /** Whether the window moves, which is the system's answer until the reader gives one. */
+  motion: Motion
   /** Whether an over-long SQL line is wrapped or scrolled to. */
   wordWrap: boolean
   /** How many rows a page holds when a tab opens — a table read and a query result alike. */
@@ -23,6 +26,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   font: DEFAULT_DATA_FONT,
+  motion: 'system',
   wordWrap: true,
   pageSize: DEFAULT_PAGE_SIZE,
 }
@@ -71,6 +75,7 @@ function commit(settings: Settings): Settings {
   prefs.setItem(SETTINGS_KEY, JSON.stringify(settings))
   applyTheme(settings.theme)
   applyDataFont(settings.font)
+  applyMotion(settings.motion)
   return settings
 }
 
@@ -90,3 +95,4 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
 applyTheme(useSettingsStore.getState().settings.theme)
 applyDataFont(useSettingsStore.getState().settings.font)
+applyMotion(useSettingsStore.getState().settings.motion)

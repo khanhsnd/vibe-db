@@ -49,7 +49,7 @@ export function PendingBar({ count, list, busy, onApply, onDiscard }: PendingBar
   return (
     <div
       role="status"
-      className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-t border-warn/60 bg-grid-pending px-3 py-1"
+      className="rise-in flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-t border-warn/60 bg-grid-pending px-3 py-1"
     >
       <span className="text-sm font-semibold text-warn">{changes}</span>
       <span className="min-w-0 truncate text-xs text-muted">

@@ -15,7 +15,7 @@ export function IconButton({ label, icon, className, ...rest }: IconButtonProps)
       title={label}
       className={cn(
         'inline-grid h-6 w-6 shrink-0 place-items-center rounded-md',
-        'text-muted transition-colors hover:bg-hover hover:text-fg',
+        'pressable text-muted hover:bg-hover hover:text-fg',
         'disabled:pointer-events-none disabled:opacity-45',
         className,
       )}

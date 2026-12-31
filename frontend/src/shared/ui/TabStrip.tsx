@@ -1,5 +1,7 @@
 import { cn } from '@/lib/cn'
 
+import { ActiveMarker } from './ActiveMarker'
+
 /**
  * The strip across the top of a dialog that is **tabs and not a wizard**.
  *
@@ -21,7 +23,8 @@ export function TabStrip<T extends string>({
   onMove: (to: T) => void
 }) {
   return (
-    <div role="tablist" className="flex shrink-0 gap-1 border-b border-line bg-bar px-2 pt-1.5">
+    <div role="tablist" className="relative flex shrink-0 gap-1 border-b border-line bg-bar px-2 py-1.5">
+      <ActiveMarker track={at} className="tab-marker rounded-md" />
       {tabs.map((tab) => (
         <button
           key={tab}
@@ -30,10 +33,9 @@ export function TabStrip<T extends string>({
           aria-selected={tab === at}
           onClick={() => onMove(tab)}
           className={cn(
-            '-mb-px rounded-t-md border border-b-0 px-3 py-1.5 text-xs font-medium',
+            'relative rounded-md px-3 py-1 text-xs font-medium transition-colors',
             tab === at
-              ? 'border-line bg-elevated text-fg'
-              : 'border-transparent text-muted hover:text-fg',
+              ? 'text-fg' : 'text-muted hover:text-fg',
           )}
         >
           {tab}

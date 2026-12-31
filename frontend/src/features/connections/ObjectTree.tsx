@@ -1,4 +1,4 @@
-import { useMemo, useRef, type KeyboardEvent } from 'react'
+import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   Activity,
@@ -6,7 +6,6 @@ import {
   ArrowDownAZ,
   Boxes,
   CalendarClock,
-  ChevronDown,
   ChevronRight,
   Cloud,
   Columns3,
@@ -41,6 +40,7 @@ import { EngineIcon } from './EngineIcon'
 import { EnvironmentStripe } from './EnvironmentDot'
 import { StatusDot } from './StatusDot'
 import { flatten, isFolder, type NodeKind, type PickHow, type TreeNode } from './tree'
+import { useNewRows } from './useNewRows'
 
 /**
  * A folder is drawn as a folder, open or shut, and never as the thing inside it: a `Tables` folder
@@ -142,7 +142,7 @@ const COLOURS: Record<NodeKind, string> = {
 }
 
 const INDENT_PER_DEPTH = 12
-const BASE_INDENT = 6
+const BASE_INDENT = 2
 
 /**
  * The glyph a kind of catalogue object is drawn as, in its own colour — the tree's, and anywhere
@@ -194,7 +194,9 @@ export function ObjectTree({
   menuItemsFor,
 }: ObjectTreeProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const glow = useRef<HTMLSpanElement>(null)
   const rows = useMemo(() => flatten(roots, expanded), [roots, expanded])
+  const added = useNewRows(useMemo(() => rows.map((row) => row.node.id), [rows]))
 
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -215,15 +217,30 @@ export function ObjectTree({
     rename.onSelect()
   }
 
+  // The highlight under the pointer is one element that is moved rather than a colour on each row, and
+  // it is moved here rather than through state: a pointer crossing the tree redraws nothing.
+  const onPointerOver = (event: PointerEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element) || glow.current === null) return
+    const top = event.target.closest<HTMLElement>('[data-top]')?.dataset.top
+    if (top !== undefined) glow.current.style.transform = `translateY(${top}px)`
+  }
+
   return (
     <div
       ref={scrollRef}
       tabIndex={0}
       onKeyDown={onKeyDown}
+      onPointerOver={onPointerOver}
       className="scroll-thin h-full overflow-auto"
       role="tree"
     >
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+        <span
+          ref={glow}
+          aria-hidden
+          style={{ height: TREE_ROW_HEIGHT }}
+          className="tree-glow pointer-events-none absolute inset-x-1 top-0 rounded-sm"
+        />
         {virtualizer.getVirtualItems().map((item) => {
           const row = rows[item.index]
           if (!row) return null
@@ -250,6 +267,7 @@ export function ObjectTree({
             <ContextMenu key={node.id} items={menuItemsFor?.(node) ?? []}>
               <div
                 role="treeitem"
+                data-top={item.start}
                 aria-level={depth + 1}
                 aria-selected={picked}
                 aria-expanded={expandable ? isOpen : undefined}
@@ -272,9 +290,10 @@ export function ObjectTree({
                       : node.label
                 }
                 className={cn(
-                  'group absolute top-0 left-0 flex w-full items-center gap-1 pr-1.5',
+                  'tree-row group absolute inset-x-1 top-0 flex items-center gap-1 rounded-sm pr-1.5',
+                  added.has(node.id) && 'tree-row-new',
                   'cursor-default text-xs whitespace-nowrap',
-                  picked ? 'bg-selected text-fg' : 'text-fg hover:bg-hover',
+                  picked ? 'bg-selected text-fg' : 'text-fg',
                 )}
                 style={{
                   height: TREE_ROW_HEIGHT,
@@ -289,7 +308,7 @@ export function ObjectTree({
                   <span
                     aria-hidden
                     style={{ background: tint }}
-                    className="pointer-events-none absolute inset-0 -z-10"
+                    className="pointer-events-none absolute -inset-x-1 inset-y-0 -z-10"
                   />
                 ) : null}
 
@@ -309,7 +328,7 @@ export function ObjectTree({
                     onDoubleClick={(e) => e.stopPropagation()}
                     className="grid h-4 w-3.5 shrink-0 place-items-center text-muted hover:text-fg"
                   >
-                    {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                    <ChevronRight size={12} className={cn('tree-caret', isOpen && 'rotate-90')} />
                   </button>
                 ) : (
                   <span className="w-3.5 shrink-0" />

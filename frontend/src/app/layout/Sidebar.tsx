@@ -126,10 +126,10 @@ export function Sidebar({
   )
 
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-panel">
+    <aside className="card arrive-side flex h-full min-h-0 flex-col bg-glass">
       {/* The filter bar, over both sections: it narrows the tree, and the History section below is
           short enough to be read without one. */}
-      <div className="flex h-8 shrink-0 items-center gap-1 border-b border-line bg-bar pr-1 pl-1.5">
+      <div className="flex h-8 shrink-0 items-center gap-1 border-b border-line bg-bar/60 pr-1 pl-1.5">
         <div className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-line bg-canvas px-1.5 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
           <Search size={12} className="shrink-0 text-faint" />
           <input
@@ -218,7 +218,7 @@ function SectionHeader({
       type="button"
       aria-expanded={open}
       onClick={() => onToggle(section)}
-      className="flex h-6 w-full shrink-0 items-center gap-1.5 bg-bar px-1.5 text-left hover:bg-hover"
+      className="flex h-6 w-full shrink-0 items-center gap-1.5 bg-bar/60 px-1.5 text-left hover:bg-hover"
     >
       {open ? <ChevronDown size={13} className="text-faint" /> : <ChevronRight size={13} className="text-faint" />}
       {icon}

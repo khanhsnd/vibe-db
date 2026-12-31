@@ -1,5 +1,6 @@
 import { TransferPanel } from '@/features/storage/TransferPanel'
 
+import { AmbientLight } from './AmbientLight'
 import { CommandBar } from './CommandBar'
 import type { ShellProps } from './shell'
 import { Sidebar } from './Sidebar'
@@ -13,14 +14,16 @@ import { WorkArea } from './WorkArea'
  */
 export function ClassicShell({ actions, status, sidebar, sidebarRef, onSidebarResize }: ShellProps) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden">
+      <AmbientLight />
+
       <CommandBar {...actions} status={status} />
 
       <SidebarSplit
         id="vibe-db.shell"
         sidebarRef={sidebarRef}
         onSidebarResize={onSidebarResize}
-        className="min-h-0 flex-1"
+        className="min-h-0 flex-1 px-2"
         sidebar={<Sidebar {...sidebar} dock={<SidebarGrip />} />}
         work={<WorkArea actions={actions} identity />}
       />

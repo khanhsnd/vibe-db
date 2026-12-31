@@ -8,6 +8,15 @@ as that release's notes, so write a change under **Unreleased** as it lands — 
 
 ## [Unreleased]
 
+### Added
+- The app moves: tabs slide, a dialog grows out of the button that opened it, menus, folders and new
+  results come in, a light circles a tab while its statement runs, a saved cell turns green for a moment,
+  and the other theme opens as a circle from its button.
+- **Options → General → Animations** follows the system's setting, or turns all of it on or off here.
+
+### Changed
+- A rounder look: the sidebar and the work area are two cards over a soft light, in both themes.
+
 ## [1.17.0] - 2026-12-31
 
 ### Changed

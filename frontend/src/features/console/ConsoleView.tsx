@@ -55,7 +55,7 @@ export function ConsoleView({
   }, [rerun, tab.id, sessionId])
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       <div
         role="toolbar"
         className="flex h-9 shrink-0 items-center gap-1.5 border-b border-line bg-bar px-2"

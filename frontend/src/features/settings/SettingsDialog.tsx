@@ -7,6 +7,8 @@ import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { ErrorStrip } from '@/shared/ui/ErrorStrip'
 import { Checkbox, Field, SelectInput } from '@/shared/ui/Field'
+import { revealTheme } from '@/shared/theme/revealTheme'
+import type { Motion } from '@/shared/theme/motion'
 import { useSettingsStore, type Settings } from '@/stores/settings'
 import { useUpdatesStore } from '@/stores/updates'
 
@@ -136,6 +138,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+const motionOf = (value: string): Motion => (value === 'on' || value === 'off' ? value : 'system')
+
 function General({ settings, update }: SectionProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -146,12 +150,30 @@ function General({ settings, update }: SectionProps) {
             <SelectInput
               id={controlId}
               value={settings.theme}
-              onChange={(event) => update({ theme: event.target.value === 'light' ? 'light' : 'dark' })}
+              onChange={(event) => {
+                const theme = event.target.value === 'light' ? 'light' : 'dark'
+                revealTheme(() => update({ theme }))
+              }}
             >
               <option value="dark">Dark</option>
               <option value="light">Light</option>
             </SelectInput>
           </div>
+          )}
+        </Field>
+        <Field label="Animations" inline hint="System follows the animation effects setting of the operating system.">
+          {(controlId) => (
+            <div className="w-32">
+              <SelectInput
+                id={controlId}
+                value={settings.motion}
+                onChange={(event) => update({ motion: motionOf(event.target.value) })}
+              >
+                <option value="system">System</option>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </SelectInput>
+            </div>
           )}
         </Field>
       </Group>

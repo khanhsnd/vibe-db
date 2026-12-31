@@ -112,6 +112,7 @@ to reach the one they came for. How the docs are laid out is written down in
 | The window's one arrangement, the sidebar's two sections, moving the tree to either edge | [features/window.md](features/window.md) |
 | Closed query tabs, `Ctrl`+`Shift`+`T`, and the sidebar's History section | [features/closed-tabs.md](features/closed-tabs.md) |
 | The update button, how a release is found and installed, and publishing one | [features/updates.md](features/updates.md) |
+| The rounded cards, the light behind them, everything that moves and turning it off | [features/look-and-motion.md](features/look-and-motion.md) |
 | The start page: recent connections, recent queries and saved queries when no tab is open | [features/start-page.md](features/start-page.md) |
 
 ## Grid behaviour

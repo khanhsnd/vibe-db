@@ -211,7 +211,7 @@
   over a frozen app as over a busy one, and a climbing number does not. Nothing outside the strip
   re-renders while it runs (`.busy-bar` and `.cat-run` in `index.css`), and its two colours are the accent and the danger
   tone the app already uses for *go* and *stop*, so a line in motion cannot be read as a red strip
-  saying something is wrong. A reader who asked for less motion (`prefers-reduced-motion`) gets the
+  saying something is wrong. A reader who asked for less motion ([Animations](features/look-and-motion.md#turning-it-off)) gets the
   line breathing across the whole track rather than sweeping it, and the cat running slower. **It never
   stands still**: Windows sets that preference for everybody who turned its animation effects off, and
   a strip that did not move told those readers the app had hung.

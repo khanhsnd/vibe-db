@@ -81,7 +81,8 @@ be.
 There are five, and they behave alike: **the sidebar against the work area**, **the editor against
 the output panel** in a query tab, in a table tab **the column list against the grid**, and **the
 grid against the cell editor** wherever there is one — a table tab and a query result both. Each is
-the one-pixel line between the two panels, and it goes
+the one-pixel line between the two panels — save the sidebar's, which is the gap between two
+[cards](look-and-motion.md) and is blank until it is held — and it goes
 `--accent` while the pointer is over it or holding it. The pointer is caught within ten pixels of the
 line, so the target is a good deal wider than the line looks.
 

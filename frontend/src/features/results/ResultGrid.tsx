@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -46,6 +47,8 @@ import { ExportMenu } from './ExportMenu'
 import { FilterSortButton } from './FilterSortButton'
 import { FilterSortPanel } from './FilterSortPanel'
 import { copyCells } from './copyCells'
+import { FocusGlide } from './FocusGlide'
+import { DEALT_ROWS, useDeal } from './useDeal'
 import { cellMenuItems, type CellMenuContext } from './cellMenu'
 import { ValueDialog } from './ValueDialog'
 import { ColumnTypeIcon, isNumeric, temporalPicker, type TemporalPicker } from './columnType'
@@ -242,6 +245,12 @@ export interface ResultGridProps {
    * call site that hides columns can answer in its own coordinates without rebuilding one.
    */
   isDirty?: (row: number, column: number) => boolean
+  /** Whether the server has just taken what this cell holds, which it says for a moment. */
+  isSaved?: (row: number, column: number) => boolean
+  /** What makes these rows a different read rather than the same one again — see `useDeal`. */
+  dealOn?: unknown
+  /** Whether the reader has already had these rows in front of them, on this tab. */
+  rowsSeen?: boolean
   /** Whether a row is marked for deletion but not written back yet. A predicate for the same
    * reason `isDirty` is one: a call site that pages answers in its own coordinates. */
   isDeleted?: (row: number) => boolean
@@ -425,6 +434,9 @@ export function ResultGrid({
   onSelectionChange,
   onEditCell,
   isDirty = NOTHING_DIRTY,
+  isSaved = NOTHING_DIRTY,
+  dealOn,
+  rowsSeen = false,
   isDeleted = NOTHING_DELETED,
   markRow = NOTHING_MARKED,
   markCell = NO_CELL_MARKED,
@@ -534,6 +546,11 @@ export function ResultGrid({
     return resized[column.name] ?? Math.max(own, need)
   })
   const lastColumn = result.columns.length - 1
+  const dealing = useDeal(result.rows, {
+    on: dealOn,
+    seen: rowsSeen,
+    enabled: !dense && !strip,
+  })
 
   const virtualizer = useVirtualizer({
     count: result.rows.length,
@@ -1053,6 +1070,19 @@ export function ResultGrid({
             className="relative"
             style={{ height: virtualizer.getTotalSize() }}
           >
+            <FocusGlide
+              box={
+                focus && !strip
+                  ? {
+                      left: edgeOf(widths, focus.column, size.gutter),
+                      top: focus.row * size.row,
+                      width: widths[focus.column] ?? DEFAULT_COLUMN_WIDTH,
+                      height: size.row,
+                    }
+                  : null
+              }
+            />
+
             {virtualizer.getVirtualItems().map((item) => {
               const row = result.rows[item.index]
               if (!row) return null
@@ -1068,12 +1098,15 @@ export function ResultGrid({
               // about. Deletion wins over it, being the more consequential fact — and no surface
               // is ever both a comparison and writable, so the two never actually meet.
               const mark = removed ? undefined : markRow(item.index)
+              const place = Math.max(0, item.index - (virtualizer.range?.startIndex ?? 0))
+              const dealt = dealing && place < DEALT_ROWS
 
               return (
                 <div
                   key={item.key}
                   className={cn(
                     'absolute top-0 left-0 flex w-full border-b border-line/60',
+                    dealt && 'grid-row-dealt',
                     removed
                       ? 'bg-grid-row-deleted line-through'
                       : banded
@@ -1082,7 +1115,13 @@ export function ResultGrid({
                           ? DIFF_ROW[mark]
                           : 'hover:bg-hover',
                   )}
-                  style={{ height: size.row, transform: `translateY(${item.start}px)` }}
+                  style={
+                    {
+                      height: size.row,
+                      transform: `translateY(${item.start}px)`,
+                      '--deal': place,
+                    } as CSSProperties
+                  }
                 >
                   {size.gutter > 0 ? (
                     <div
@@ -1144,6 +1183,7 @@ export function ResultGrid({
                         inRange={within(bounds, item.index, i)}
                         focused={focus?.row === item.index && focus.column === i}
                         edited={isDirty(item.index, i)}
+                        saved={isSaved(item.index, i)}
                         differs={mark !== undefined && markCell(item.index, i)}
                         row={item.index}
                         outline={column.outline}
@@ -1686,6 +1726,7 @@ interface CellViewProps {
   inRange: boolean
   focused: boolean
   edited: boolean
+  saved: boolean
   /** Whether a comparison found this cell's two sides different — see `markCell`. */
   differs: boolean
   /** Which row this is, which only an outlined cell needs: everything else is in `value`. */
@@ -1702,6 +1743,7 @@ function CellView({
   inRange,
   focused,
   edited,
+  saved,
   differs,
   row,
   outline,
@@ -1731,6 +1773,7 @@ function CellView({
               : differs && 'bg-grid-diff-cell',
         // The bar stays over a focused or selected cell, whose own colour hides the wash.
         edited && 'shadow-[inset_3px_0_0_0_var(--warn)]',
+        saved && 'cell-saved',
       )}
       style={{ width }}
     >

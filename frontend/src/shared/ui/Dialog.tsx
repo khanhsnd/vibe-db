@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
 import { IconButton } from './IconButton'
+import { pressOrigin } from './pressOrigin'
 
 /**
  * The tile behind the header icon, which is the one place a dialog says what kind it is.
@@ -33,8 +34,41 @@ interface DialogProps {
   onEscapeKeyDown?: (event: KeyboardEvent) => void
 }
 
-export function Dialog({
+/** The two things a stylesheet cannot know: how wide this one is, and where it was asked for. */
+type SurfaceStyle = CSSProperties & Record<`--from-${string}`, string | number>
+
+/** Where the press that opened a dialog was, as a distance from the middle of the window. */
+function comingFrom(): Partial<SurfaceStyle> {
+  const at = pressOrigin()
+  if (at === null) return {}
+
+  return {
+    '--from-x': `${Math.round(at.x - window.innerWidth / 2)}px`,
+    '--from-y': `${Math.round(at.y - window.innerHeight / 2)}px`,
+    '--from-scale': 0.12,
+  }
+}
+
+/**
+ * A dialog that is shut is on the screen a moment longer, going back where it came from — and most
+ * call sites have already dropped what it was about by then. So what is drawn while it leaves is what
+ * it held when it was last open.
+ */
+export function Dialog(props: DialogProps) {
+  const held = useRef(props)
+  const wasOpen = useRef(false)
+  const from = useRef<Partial<SurfaceStyle>>({})
+
+  if (props.open) held.current = props
+  if (props.open && !wasOpen.current) from.current = comingFrom()
+  wasOpen.current = props.open
+
+  return <DialogWindow {...held.current} open={props.open} from={from.current} />
+}
+
+function DialogWindow({
   open,
+  from,
   onOpenChange,
   title,
   description,
@@ -45,11 +79,11 @@ export function Dialog({
   width = 460,
   bodyClassName = 'px-4 py-3.5',
   onEscapeKeyDown,
-}: DialogProps) {
+}: DialogProps & { from: Partial<SurfaceStyle> }) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <RadixDialog.Overlay className="dialog-veil fixed inset-0 z-50 bg-black/50" />
         {/*
           A column, so the *body* is what gives when the window is short: the header and the footer
           keep their height and everything left over is the body's, which then scrolls inside it.
@@ -58,9 +92,9 @@ export function Dialog({
           shell had been given went unused.
         */}
         <RadixDialog.Content
-          style={{ width }}
+          style={{ ...from, width }}
           onEscapeKeyDown={(event) => onEscapeKeyDown?.(event)}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] max-w-[96vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-elevated shadow-[var(--shadow-overlay)]"
+          className="dialog-surface fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] max-w-[96vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-elevated shadow-[var(--shadow-overlay)]"
         >
           <div className="flex shrink-0 items-center gap-3 border-b border-line bg-bar px-4 py-3">
             {icon ? (

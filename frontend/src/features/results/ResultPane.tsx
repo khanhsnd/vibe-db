@@ -74,6 +74,8 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onStop }: ResultP
   const [cellShown, setCellShown] = useState(false)
   const [curlTarget, setCurlTarget] = useState<CurlTarget | null>(null)
   const { running, result, error } = run
+  /** The run whose rows were already here when the reader came back to this tab. */
+  const [seen] = useState(run.result === null ? null : run.request)
 
   const grid = result !== null && result.columns.length > 0 ? result : null
   // A script that stopped on a statement answers without throwing — what ran before it still ran —
@@ -275,6 +277,9 @@ export function ResultPane({ tabId, run, sessionId, onRefresh, onStop }: ResultP
               : undefined
           }
           isDirty={(row, column) => edits.isDirty(absolute(row), realColumn(column))}
+          isSaved={(row, column) => edits.isSaved(absolute(row), realColumn(column))}
+          dealOn={run.request}
+          rowsSeen={seen !== null && seen === run.request}
           isDeleted={(row) => edits.deleted.has(absolute(row))}
           sort={sort}
           onSortChange={changeSort}

@@ -35,7 +35,7 @@ export interface MenuItem {
  * utilities on one element would be settled by the stylesheet's order rather than by the call site.
  */
 export const MENU_SURFACE =
-  'z-50 rounded-md border border-line-strong bg-elevated shadow-[var(--shadow-overlay)]'
+  'overlay-pop z-50 rounded-md border border-line-strong bg-elevated shadow-[var(--shadow-overlay)]'
 
 /**
  * The look of a menu, in one place, so a menu raised by a right-click and one raised by a button

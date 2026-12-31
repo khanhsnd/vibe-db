@@ -77,7 +77,7 @@ export function SidebarSplit({
       {sidebar}
     </SplitPanel>
   )
-  const handle = <SplitHandle key="handle" orientation="horizontal" />
+  const handle = <SplitHandle key="handle" orientation="horizontal" gap />
   const main = (
     <SplitPanel key="work" id="work" minSize="30%">
       {work}

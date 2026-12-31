@@ -46,15 +46,25 @@ export function Split({ id, orientation, panelIds, className, children }: SplitP
  * only fire on the pixel itself, and a reader who is *already dragging* would never have seen the
  * handle light up. `focus` is the same line under the keyboard, which resizes with the arrow keys.
  */
-export function SplitHandle({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
+export function SplitHandle({
+  orientation,
+  gap = false,
+}: {
+  orientation: 'horizontal' | 'vertical'
+  /** Between two cards rather than two halves of one: the gap is the handle, and is blank until held. */
+  gap?: boolean
+}) {
   return (
     <Separator
       className={cn(
-        'shrink-0 bg-line transition-colors outline-none',
+        'shrink-0 transition-colors outline-none',
+        gap ? 'mx-0.5 my-4 rounded-full' : 'bg-line',
         'data-[separator=hover]:bg-accent',
         'data-[separator=active]:bg-accent',
         'data-[separator=focus]:bg-accent',
-        orientation === 'horizontal' ? 'w-px cursor-col-resize' : 'h-px cursor-row-resize',
+        orientation === 'horizontal'
+          ? cn('cursor-col-resize', gap ? 'w-1' : 'w-px')
+          : cn('cursor-row-resize', gap ? 'h-1' : 'h-px'),
       )}
     />
   )

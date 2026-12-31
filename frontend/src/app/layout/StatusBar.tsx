@@ -29,7 +29,7 @@ export function StatusBar({
   const down = status === 'error' || status === 'lost'
 
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-2 border-t border-line bg-panel px-2.5 text-xs text-muted">
+    <footer className="flex h-6 shrink-0 items-center gap-2 px-3.5 text-xs text-muted">
       {target ? (
         <Fact
           icon={down ? <TriangleAlert size={11} /> : <Globe size={11} />}
